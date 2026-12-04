@@ -1,6 +1,6 @@
 local _, PTK = ...
 
-PTK.version = "1.0.7"
+PTK.version = "1.0.8"
 -- Forever marking is player-triggered. The retained queue is never armed in this mode.
 PTK.assistedMarking = true
 PTK.timerKeys = {"seal", "ground", "justice", "holy", "bulwark"}
@@ -11,7 +11,8 @@ PTK.defaults = { enabled = true, locked = true, scale = 1, horizon = 30,
     trackSeal=true, trackGround=true, trackJustice=true, trackHoly=true, trackBulwark=true,
     showIronCreed=true, showSpellBlock=true, showBulwarkActive=true, forbearanceAware=true,
     warnCleanse=true, encounterCues=true, protectionExpiryCue=true, bulwarkFill=true,
-    warnMissingShield=true }
+    warnMissingShield=true,gearAdvice=true,
+    gearEnemyOffset=3,autoOpenNotes=true }
 PTK.definitions = {
     seal = { label = "Seal", ids = {
         20154, 21084, 20287, 20288, 20289, 20290, 20291, 20292, 20293,
@@ -70,6 +71,8 @@ function PTK:InitializeDB()
     self.db.scale = math.max(0.75, math.min(1.5, self.db.scale))
     if self.db.horizon ~= 15 and self.db.horizon ~= 30 and self.db.horizon ~= 60 then self.db.horizon = 30 end
     self.db.groundDuration = math.max(4, math.min(20, self.db.groundDuration))
+    if not self:Number(self.db.gearEnemyOffset) then self.db.gearEnemyOffset=3 end
+    self.db.gearEnemyOffset=math.max(0,math.min(3,math.floor(self.db.gearEnemyOffset)))
     if type(self.db.observedDurations)~="table" then self.db.observedDurations={} end
     self.memory, self.spells, self.byID, self.byName = {}, {}, {}, {}
     self.used, self.cooldownTimers, self.readyUntil = {}, {}, {}

@@ -1,12 +1,11 @@
-# Paladin TankKit 1.0.7
+# Paladin TankKit 1.0.8
 
-- Fixed upper protection icons failing to start when the first ability use occurs during combat and WoW hides the buff's numeric timing.
-- Added bounded, labeled confirmed-cast estimates for active Templar's Bulwark and its separate Forbearance timer. Readable player-buff timing immediately replaces estimates; readable removal/depletion clears them.
-- Added the same combat-start support for Iron Creed and Shieldsworn across all eight verified Holy Strike ranks. Estimates require cached learned talents and the relevant last-confirmed Fury/shield conditions. Random proc notifications and failed or unconfirmed requests cannot start protection.
-- Added Forbearance estimates for confirmed self-immunity casts and proven self-targeted Blessing of Protection. Casting Blessing on somebody else, an unknown target or a same-name character on another realm cannot start your lockout timer.
-- Retained observed durations when available, with verified duration references and cached Sacred Duty ranks for fallback. Observed Forbearance duration is not reused across a known talent-rank change.
-- Added a short application/refresh handoff so an old aura snapshot cannot immediately undo a new confirmed cast. Scans and target changes never restart timers, and recovering a long cooldown never invents an active shield.
-- Kept absorb strength and expiration emphasis dependent on real readable data. An estimated Bulwark timer never generates an absorb fill; the ~ prefix distinguishes estimates and remembered timing.
-- Preserved independent timers, middle-click hiding/restoration, full-colour artwork, the existing fixed layout and assisted marking.
+- Added a single, balanced Protection item score using weighted defensive and Holy-threat stats.
+- Item tooltips show just **Protection: Yes - +X% upgrade** or **Protection: No upgrade**. The percentage is the relative improvement over the equipped item's weighted score, not predicted DPS, threat or survivability.
+- Rings/trinkets give one answer, naming the equipped slot to replace only when beneficial. Equal-score items and downgrades show No without a negative percentage.
+- Removed the separate AoE/aggro/tankiness rows, stat-change lists, warnings, expanded Shift display and old verbose-display switches.
+- Fixed broad incomplete-data rejection of ordinary items with equip/use spells or no required-level field. The model scores readable static stats; unmodeled effects are not simulated. Genuinely missing/secret core data is retried without showing a false verdict or an incomplete-data block.
+- Kept useful hit/expertise weighting, native level conversions, shield/weapon setup and wearability guards, item caching and no automatic equips.
+- Supported boss plans open visibly on selection by default. Share party explicitly posts to PARTY, never automatically, with existing rate limits and private previews preserved.
 
-**Validation:** reproduced the first-cast failure before the fix; all 1,051 automated checks now pass, including 48 new combat-protection cases. Live Forever verification remains needed. Hidden early depletion or removal cannot be detected until the client exposes it; estimates end at their bounded deadline.
+Exact weights and percentage calculations are documented in PaladinTankKit/GEAR_MODEL.md. All 1,112 automated checks pass, including 44 one-line gear/scoring cases and 17 boss-plan discovery/sharing cases. The recommendation is a static item-score comparison; special effects and actual combat performance are not simulated.

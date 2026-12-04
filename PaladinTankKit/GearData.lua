@@ -1,0 +1,131 @@
+local _,P=...
+
+P.gearSlots={INVTYPE_HEAD={1},INVTYPE_NECK={2},INVTYPE_SHOULDER={3},INVTYPE_CHEST={5},INVTYPE_ROBE={5},
+    INVTYPE_WAIST={6},INVTYPE_LEGS={7},INVTYPE_FEET={8},INVTYPE_WRIST={9},INVTYPE_HAND={10},
+    INVTYPE_FINGER={11,12},INVTYPE_TRINKET={13,14},INVTYPE_CLOAK={15},INVTYPE_WEAPON={16},
+    INVTYPE_WEAPONMAINHAND={16},INVTYPE_2HWEAPON={16},INVTYPE_SHIELD={17},INVTYPE_HOLDABLE={17},INVTYPE_RELIC={18}}
+local aliases={
+    stamina={"ITEM_MOD_STAMINA_SHORT"},strength={"ITEM_MOD_STRENGTH_SHORT"},agility={"ITEM_MOD_AGILITY_SHORT"},
+    intellect={"ITEM_MOD_INTELLECT_SHORT"},armor={"RESISTANCE0_NAME","ITEM_MOD_ARMOR_SHORT","ITEM_MOD_EXTRA_ARMOR_SHORT"},
+    sp={"ITEM_MOD_SPELL_POWER_SHORT","ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"},holy={"ITEM_MOD_HOLY_DAMAGE_SHORT"},
+    ap={"ITEM_MOD_ATTACK_POWER_SHORT"},health={"ITEM_MOD_HEALTH_SHORT"},blockValue={"ITEM_MOD_BLOCK_VALUE_SHORT"},
+    defense={"ITEM_MOD_DEFENSE_SKILL_SHORT"},dps={"ITEM_MOD_DAMAGE_PER_SECOND_SHORT"}}
+local ratings={hit={"ITEM_MOD_HIT_RATING_SHORT",6},meleeHit={"ITEM_MOD_HIT_MELEE_RATING_SHORT",6},
+    spellHit={"ITEM_MOD_HIT_SPELL_RATING_SHORT",8},crit={"ITEM_MOD_CRIT_RATING_SHORT",9},
+    haste={"ITEM_MOD_HASTE_RATING_SHORT",18},dodge={"ITEM_MOD_DODGE_RATING_SHORT",3},
+    parry={"ITEM_MOD_PARRY_RATING_SHORT",4},block={"ITEM_MOD_BLOCK_RATING_SHORT",5},
+    defense={"ITEM_MOD_DEFENSE_SKILL_RATING_SHORT",2},expertise={"ITEM_MOD_EXPERTISE_RATING_SHORT",24}}
+local percentNames={hit={"chance to hit","hit chance"},meleeHit={"melee hit chance"},spellHit={"spell hit chance","spells to hit"},
+    crit={"critical strike","crit chance"},haste={"haste","attack speed"},dodge={"dodge"},parry={"parry"},block={"block"},expertise={"dodge and parry","dodged or parried","expertise"}}
+
+function P:ClearGearCache()self.gearCache={};self.gearContext=nil;self.gearCacheCount=0 end
+
+function P:GearTooltipData(link)
+    return self:Call(C_TooltipInfo and C_TooltipInfo.GetHyperlink,link)
+end
+
+function P:ReadGearItem(link)
+    if not self:Readable(link) or type(link)~="string" or not link:find("item:",1,true) then return end
+    self.gearCache=self.gearCache or {}
+    if self.gearCache[link] then return self.gearCache[link] end
+    local fn=C_Item and C_Item.GetItemInfo or GetItemInfo
+    if type(fn)~="function" then return end
+    local ok,name,_,_,_,required,_,_,_,equipLoc,_,_,classID,subclass=pcall(fn,link)
+    if not ok or not self:Readable(name) or type(name)~="string" or not self:Readable(equipLoc)
+        or type(equipLoc)~="string" or not self.gearSlots[equipLoc] then return end
+    local raw=self:Call(C_Item and C_Item.GetItemStats or GetItemStats,link)
+    if type(raw)~="table" then
+        self:Call(C_Item and C_Item.RequestLoadItemDataByID,tonumber(link:match("item:(%d+)")))
+        return
+    end
+    local item={link=link,name=name,equipLoc=equipLoc,stats={},warnings={},
+        required=self:Number(required) and required or nil,classID=self:Number(classID) and classID or nil,
+        subclass=self:Number(subclass) and subclass or nil}
+    -- No required-level field is normal for quest rewards. Optional item
+    -- metadata and an equip spell do not make ordinary armor unscoreable.
+    for key,keys in pairs(aliases)do
+        item.stats[key]=0
+        for _,token in ipairs(keys)do
+            local value,readable=self:Field(raw,token)
+            if not readable then item.partial=true;break
+            elseif value~=nil then
+                if self:Number(value) then item.stats[key]=value else item.partial=true end
+                break
+            end
+        end
+    end
+    local lines=self:Field(self:GearTooltipData(link),"lines")
+    local percents={}
+    local english=not GetLocale or self:Call(GetLocale)=="enUS" or self:Call(GetLocale)=="enGB"
+    if type(lines)=="table" then
+        for _,line in ipairs(lines)do
+            local value=self:Field(line,"leftText")
+            if type(value)=="string" then
+                value=value:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r",""):lower()
+                if english and value:find("^classes:") and not value:find("paladin",1,true) then item.unusable=true end
+                local number=tonumber(value:match("([%d%.]+)%%"))
+                -- Never parse set/proc/temporary bonuses as permanent item stats.
+                local conditional=value:find("set:",1,true) or value:find("use:",1,true) or value:find("chance on",1,true)
+                    or value:find(" for %d+ sec") or value:find("when ",1,true) or value:find("stack",1,true)
+                if conditional then item.effects=true;item.special=true end
+                if english and number and not conditional then
+                    local kind
+                    if value:find("spell",1,true) and (value:find("hit",1,true)) then kind="spellHit"
+                    elseif value:find("melee",1,true) and value:find("hit",1,true) then kind="meleeHit"
+                    elseif value:find("dodge and parry",1,true) then kind="expertise"
+                    else
+                        for _,key in ipairs({"hit","expertise","dodge","parry","block","crit","haste"})do
+                            for _,phrase in ipairs(percentNames[key])do if value:find(phrase,1,true) then kind=key;break end end
+                            if kind then break end
+                        end
+                    end
+                    if kind=="block" and value:find("value",1,true) then kind=nil;item.partial=true end
+                    if kind then percents[kind]=(percents[kind] or 0)+number end
+                end
+                if value:find("equip:",1,true) then item.effects=true end
+            end
+        end
+    end
+    for key,definition in pairs(ratings)do
+        local rawValue,readable=self:Field(raw,definition[1])
+        if not readable then item.partial=true end
+        if (key=="hit" or key=="meleeHit" or key=="spellHit") and (percents.hit or percents.meleeHit or percents.spellHit)
+            and percents[key]==nil then rawValue=nil end
+        if (key=="meleeHit" or key=="spellHit") and self:Field(raw,"ITEM_MOD_HIT_RATING_SHORT")~=nil then rawValue=nil end
+        if percents[key]~=nil then item.stats[key]=percents[key]
+        elseif rawValue~=nil then
+            local rating=self:Call(GetCombatRating,definition[2])
+            local bonus=self:Call(GetCombatRatingBonus,definition[2])
+            -- Native level conversion, never retail rating constants. Expertise
+            -- can be returned in skill units; require explicit percentage text.
+            if key~="expertise" and self:Number(rawValue) and self:Number(rating) and rating>0 and self:Number(bonus) and bonus>0 then
+                item.stats[key]=(item.stats[key] or 0)+rawValue*bonus/rating
+            elseif self:Number(rawValue) and rawValue==0 then item.stats[key]=item.stats[key] or 0
+            else item.partial=true;item.warnings[#item.warnings+1]="Unresolved "..key.." rating" end
+        else item.stats[key]=item.stats[key] or 0 end
+    end
+    if percents.expertise then item.stats.expertise=percents.expertise end
+    if not next(raw) then item.partial=true end
+    if self.gearCacheCount and self.gearCacheCount>150 then self.gearCache={};self.gearCacheCount=0 end
+    self.gearCache[link]=item;self.gearCacheCount=(self.gearCacheCount or 0)+1
+    return item
+end
+
+function P:GearCharacter()
+    -- Gear advice never reads combat-secret character values or adds polling.
+    if InCombatLockdown() then return end
+    local now=GetTime()
+    if self.gearContext and now-self.gearContext.at<.5 then return self.gearContext end
+    local context={at=now,level=self:Call(UnitLevel,"player"),
+        hpPerStamina=self:Call(UnitHPPerStamina,"player"),meleeHit=self:Call(GetHitModifier),
+        spellHit=self:Call(GetSpellHitModifier),expertise=self:Call(GetExpertise)}
+    if type(UnitDefenseSkill)=="function" then
+        local ok,base,bonus=pcall(UnitDefenseSkill,"player")
+        if ok and self:Number(base) and self:Number(bonus) then context.defense=base+bonus end
+    end
+    for _,key in ipairs({"level","hpPerStamina","meleeHit","spellHit","expertise"})do
+        if not self:Number(context[key]) then context[key]=nil end
+    end
+    self.gearContext=context
+    return context
+end

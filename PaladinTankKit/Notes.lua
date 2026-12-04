@@ -9,6 +9,7 @@ function PTK:CurrentBossNote()
     for _, unit in ipairs({"target", "boss1", "boss2", "boss3", "boss4", "boss5"}) do
         if self:Call(UnitExists, unit) == true and self:Call(UnitIsDeadOrGhost, unit) == false then
             local _, npcID, name = self:UnitIdentity(unit)
+            if not name then name=self:Call(UnitName,unit) end
             local e = self:CatalogEntry(instanceID, npcID, name)
             if e and e.boss and e.note then return self:BossPlan(e) end
         end
@@ -38,8 +39,7 @@ function PTK:ShareBossNote()
     end
     local message = self:BossNoteMessage(note)
     if #message > 255 then self:Print("That boss note is too long to share."); return end
-    local inInstanceGroup = self:Call(IsInGroup, LE_PARTY_CATEGORY_INSTANCE) == true
-    local channel = inInstanceGroup and "INSTANCE_CHAT" or "PARTY"
+    local channel = "PARTY"
     local ok = type(SendChatMessage) == "function" and pcall(SendChatMessage, message, channel)
     if ok then self.lastNoteShare = GetTime()
     else self:Print("WoW could not send that note.") end
@@ -79,7 +79,7 @@ function PTK:CreateNotesUI()
         GameTooltip:Show()
     end)
     card:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    local share = self:QuietButton(card,"Share",72,20,function() self:ShareBossNote() end)
+    local share = self:QuietButton(card,"Share party",72,20,function() self:ShareBossNote() end)
     share:SetPoint("RIGHT", -29, 0); self.noteShareButton=share
     local close = self:QuietButton(card,"x",20,20,function()
         self.notesOpen=false;self.dismissedCue=self.encounterCue and self.encounterCue.key;self:RenderNotes()
@@ -92,7 +92,8 @@ end
 function PTK:RenderNotes()
     local note = self:CurrentBossNote()
     if note ~= self.displayedNote then
-        self.notesOpen = false; self.displayedNote = note;self.dismissedCue=nil
+        self.notesOpen = not not (note and self.db.autoOpenNotes and not self.preview)
+        self.displayedNote = note;self.dismissedCue=nil
         self.noteProgress = 0; self.notesCard:Hide()
     end
     self.notesButton:SetShown(note ~= nil)
@@ -100,7 +101,8 @@ function PTK:RenderNotes()
     if not cue then self.dismissedCue=nil end
     local showCue=note and cue and cue.plan==note and cue.key~=self.dismissedCue
     self:AnimateNotes(note ~= nil and (self.notesOpen or showCue), GetTime())
-    self.noteShareButton.label:SetText(self.preview and "Preview" or "Share")
+    self.noteShareButton.label:SetText(self.preview and "Preview" or "Share party")
+    self.noteShareButton.glow:SetAlpha(self.db.effects and note and not self.preview and .10 or 0)
     if note then
         local body=showCue and cue.text or note.note
         self.noteBody:SetText((self.preview and "PREVIEW  |  " or "")..note.name .. "  |  " .. (body:gsub("{skull}", "Skull"):gsub("{cross}", "Cross")))

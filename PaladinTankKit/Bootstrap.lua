@@ -83,11 +83,21 @@ events:SetScript("OnEvent", function(_, event, ...)
             if encounterElapsed>=.2 then PTK:UpdateEncounterCue();encounterElapsed=0 end
             if animationElapsed >= 1/60 then PTK:Render(); animationElapsed = 0 end
         end)
+        for _,name in ipairs({"GET_ITEM_INFO_RECEIVED","PLAYER_LEVEL_UP","UNIT_STATS","UNIT_MAXHEALTH"})do events:RegisterEvent(name) end
+        PTK:InstallGearTooltips()
         PTK:UpdatePermissionAlert(); PTK:Render()
         PTK:Print("Loaded "..PTK.version..". /ptk for settings; bind Skull in WoW's Key Bindings.")
         return
     end
     if not PTK.isPaladin or not PTK.db then return end
+    if event=="PLAYER_EQUIPMENT_CHANGED" or event=="GET_ITEM_INFO_RECEIVED" or event=="PLAYER_LEVEL_UP"
+        or event=="PLAYER_ENTERING_WORLD" or event=="SPELLS_CHANGED" then PTK:ClearGearCache() end
+    if event=="UNIT_STATS" or event=="UNIT_MAXHEALTH" then
+        local unit=...
+        if PTK:Readable(unit) and unit=="player" then PTK.gearContext=nil end
+        return
+    end
+    if event=="GET_ITEM_INFO_RECEIVED" or event=="PLAYER_LEVEL_UP" then return end
     if event=="ADDON_ACTION_BLOCKED" or event=="ADDON_ACTION_FORBIDDEN" then
         PTK:MarkActionBlocked(...);PTK:Render();return
     end

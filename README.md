@@ -1,10 +1,10 @@
 # Paladin TankKit — WoW Forever
 
-**Mark. Track. Protect.** A compact Paladin tank companion for Forever Interface **16001**. Current build: **1.0.7**.
+**Mark. Track. Protect.** A compact Paladin tank companion for Forever Interface **16001**. Current build: **1.0.8**.
 
 ## Install
 
-Download this repository, then copy its inner `PaladinTankKit` folder into the game's `Interface/AddOns` folder. The resulting path should be `Interface/AddOns/PaladinTankKit/PaladinTankKit.toc`. Restart WoW after adding the addon. Developers can run `npm ci` and `npm run package` to build `dist/PaladinTankKit-1.0.7.zip`. Generated archives and local installation backups are excluded from this repository.
+Download this repository, then copy its inner `PaladinTankKit` folder into the game's `Interface/AddOns` folder. The resulting path should be `Interface/AddOns/PaladinTankKit/PaladinTankKit.toc`. Restart WoW after adding the addon. Developers can run `npm ci` and `npm run package` to build `dist/PaladinTankKit-1.0.8.zip`. Generated archives and local installation backups are excluded from this repository.
 
 ![Paladin TankKit settings](release/media/gallery/01-overview.png)
 
@@ -63,11 +63,17 @@ The buttons use Blizzard's secure raidtarget actions with fixed attributes confi
 
 Manual secure actions follow native target-marker semantics: they can mark your selected target, including a non-elite, rather than attempting an unsafe combat-time elite filter. Elite-only filtering applies to priority advice. Manual raid and outdoor marking remains available. Movement, scale and HUD visibility changes involving the secure controls are deferred until combat ends.
 
+## Protection gear recommendations
+
+Hover gear outside combat for one line: **Protection: Yes - +X% upgrade** or **Protection: No upgrade**. One balanced Protection score combines weighted defensive and Holy-threat stats. Rings/trinkets name the replacement slot only when beneficial. The percentage compares item scores; it is not a DPS/threat/health promise. Equal scores and downgrades do not show a negative percentage.
+
+There are no category rows, raw-stat lists, warning blocks or Shift expansions. Configure the display in **/ptk > Gear advice**. Read [the model](PaladinTankKit/GEAR_MODEL.md) for weights, cap handling, static-stat scope and limitations. Ordinary cloth and quest items with readable stats are scored normally. Missing/secret core data is retried silently; no invented verdict or incomplete-data block is shown.
+
 ## Boss notes and coverage
 
 The catalog includes **28 dungeon instances, 193 selected boss notes and 58 named priority enemies**, covering the original eleven and seventeen additional instance catalogs. Wing groups such as Blackrock Spire, Dire Maul and Stratholme share instance catalogs. See [COVERAGE.md](PaladinTankKit/COVERAGE.md) for the generated inventory and [SOURCES.md](PaladinTankKit/SOURCES.md) for research and confidence.
 
-Target a supported boss to reveal **Notes**. Notes start collapsed and open as a **720 × 28 single-line ribbon**. Hover for the full note if it is clipped. Opening notes sends no chat. Click **Share** or use `/ptk share` to explicitly send a short party plan, limited to once per 15 seconds. `/ptk notes` prints the current plan privately.
+Target a supported boss to reveal **Notes**. Supported boss plans now open by default as a **720 × 28 single-line ribbon**. Disable Open boss plans for manual opening. Hover for the full note if it is clipped. Opening notes sends no chat. Click the highlighted **Share party** button or use `/ptk share` to explicitly send a short plan to the **PARTY** channel, limited to once per 15 seconds. `/ptk notes` prints the current plan privately.
 
 This is selected encounter coverage, not a complete dungeon journal. Some notes and mob identities use exact English names; full localization is not claimed. Sunken Temple's inherited tactics are explicitly labeled **Classic reference**. Several Shaper's Terrace entries have limited-confidence preparation notes and manual ordering. Unconfirmed inherited dungeon availability is recorded in the source ledger. Unsupported bosses receive no invented strategy; readable elite/caster priority advice remains available in eligible dungeons.
 

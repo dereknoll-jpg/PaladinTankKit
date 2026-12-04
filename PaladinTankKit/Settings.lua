@@ -70,16 +70,17 @@ function P:ToggleSettings()
     self.restoreProtectionButton=self:QuietButton(protection,"Restore all",98,24,function()self:RestoreTimers()end)
     self.restoreProtectionButton:SetPoint("TOPRIGHT",0,0)
     local marking=page("marking","You choose the pull.","Select a target, then use Skull or X. Mouseover only scouts.")
+    local gear=page("gear","A clear upgrade answer.","One balanced Protection score. One tooltip line.")
     local appearance=page("appearance","A little light.","Soft edges and fluid motion, at your preferred scale.")
-    for i,tab in ipairs({{"general","Overview"},{"timers","Ability timers"},{"protection","Protection"},{"marking","Dungeon marking"},{"appearance","Appearance"}}) do
+    for i,tab in ipairs({{"general","Overview"},{"timers","Ability timers"},{"protection","Protection"},{"marking","Dungeon marking"},{"gear","Gear advice"},{"appearance","Appearance"}}) do
         local key=tab[1]
         local b=self:QuietButton(panel,tab[2],150,36,function() self:SelectSettingsPage(key) end)
-        b:SetPoint("TOPLEFT",22,-116-(i-1)*45); self.settingsTabs[key]=b
+        b:SetPoint("TOPLEFT",22,-116-(i-1)*39); self.settingsTabs[key]=b
     end
     label(panel,"PALADIN ONLY",9,.40,.45,.47):SetPoint("TOPLEFT",28,-361)
     label(panel,"/ptk help",11,.61,.57,.46):SetPoint("TOPLEFT",28,-381)
     local function toggle(parent,index,key,title,hint)
-        local compact=parent==general or parent==protection
+        local compact=parent==general or parent==protection or parent==marking
         local row=self:QuietButton(parent,"",440,compact and 34 or 44,function()
             self.db[key]=not self.db[key]
             if key=="autoMark" or key=="enabled" then self:ResetMarking() end
@@ -120,12 +121,18 @@ function P:ToggleSettings()
         toggle(protection,i,option[1],option[2],option[3])
     end
     toggle(marking,1,"autoMark","Priority glow","Subtle advice for your selected dungeon elite. No auto marks.")
-    toggle(marking,2,"bossNotes","Boss notes","Private first. Share only when you choose.")
+    toggle(marking,2,"bossNotes","Boss notes","Boss plan ribbon, with one-click Share party.")
     toggle(marking,3,"encounterCues","Encounter cues","Private, observed events from Forever sources.")
-    label(marking,"SELECT  >  MARK  >  FOCUS",11,.85,.70,.43):SetPoint("TOPLEFT",12,-205)
+    toggle(marking,4,"autoOpenNotes","Open boss plans","Show the plan when a supported boss is selected.")
+    label(marking,"SELECT  >  MARK  >  FOCUS",11,.85,.70,.43):SetPoint("TOPLEFT",12,-212)
     local explanation=label(marking,"Click Skull or X to mark your selected target.\nShift-click Skull: X. Ctrl-click either: clear.\nBind these secure actions under Paladin TankKit.\n\nWoW Key Bindings > Raid Targeting also works.\nGroup permissions apply. No automatic promotion.\nPriority glow is dungeon-only, for readable elites.",12,.63,.68,.70)
-    explanation:SetPoint("TOPLEFT",12,-227); explanation:SetJustifyH("LEFT")
-    local resume=self:QuietButton(marking,"Marking help",150,30,function() self:Print(select(2,self:MarkingStatus())) end); resume:SetPoint("TOPLEFT",12,-338)
+    explanation:SetPoint("TOPLEFT",12,-234); explanation:SetJustifyH("LEFT")
+    local resume=self:QuietButton(marking,"Marking help",150,30,function() self:Print(select(2,self:MarkingStatus())) end); resume:SetPoint("TOPLEFT",12,-332)
+    toggle(gear,1,"gearAdvice","Protection gear advice","Recommendations against what you are actually wearing.")
+    self.gearEnemyButton=self:QuietButton(gear,"",250,28,function()
+        self.db.gearEnemyOffset=(self.db.gearEnemyOffset+1)%4;self:ClearGearCache();self:SyncSettings()
+    end);self.gearEnemyButton:SetPoint("TOPLEFT",0,-117)
+    label(gear,"Yes: a higher weighted Protection item score, with a percent.\nNo: keep your equipped item. Rings name the replacement.\nThe percent is an item-score gain, not a DPS or health gain.\nNo automatic equips or background gear scans.",11,.55,.60,.63):SetPoint("TOPLEFT",0,-172)
     for i,option in ipairs({{"effects","Light effects","Soft halos, face lighting and feathered trails."},
         {"reducedMotion","Reduced motion","Keep the light. Remove pulses and travel effects."},
         {"idleFade","Fade while idle","Keep the HUD quiet between pulls."},
@@ -162,6 +169,7 @@ function P:SyncSettings()
     if not self.settings then return end
     self.scaleLabel:SetText(math.floor(self.db.scale*100+.5).."% scale")
     self.horizonButton.label:SetText(self.db.horizon.." second timeline")
+    self.gearEnemyButton.label:SetText("Compare vs enemy level +"..self.db.gearEnemyOffset)
     self.previewButton.label:SetText(self.preview and "End preview" or "Preview HUD")
     self.moveButton.label:SetText(self.db.locked and "Move HUD" or "Lock HUD")
     local status=self:MarkingStatus()

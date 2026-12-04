@@ -1,4 +1,5 @@
 local p,n=TEST_NS,0
+p.db.autoOpenNotes=false -- Exercise independent cue prompts with manual plans collapsed.
 local function check(v,message) assert(v,message);n=n+1 end
 local function mob(id,name,fields)
     local m={guid="Creature-0-1-36-1-"..id.."-a",name=name,hostile=true,combat=true,health=100,healthMax=100}

@@ -1,4 +1,4 @@
-Paladin TankKit 1.0.7 - WoW Forever (Interface 16001)
+Paladin TankKit 1.0.8 - WoW Forever (Interface 16001)
 Mark. Track. Protect.
 
 /ptk opens settings. /ptk version prints the currently loaded build.
@@ -80,3 +80,14 @@ Background scans share indexed aura reads within each refresh. Aura and absorb
 events refresh immediately; fallback is 1 second idle / .5 seconds in combat,
 with .2-second Seal/Holy Shield handoffs. Equipment events bypass shield polling
 limits. Animation updates remain smooth and independent.
+
+GEAR ADVICE: Out-of-combat tooltips show one weighted Protection verdict:
+Yes with a positive item-score percentage, or No upgrade without a negative percent.
+No goal rows, stat list or expanded Shift display. Rings name the beneficial
+replacement. /ptk > Gear advice controls it; GEAR_MODEL.md documents weights.
+The percentage compares item scores, not character DPS/threat/survivability.
+
+BOSS PLANS: Supported plans open on selection by default. Disable Open boss plans
+for manual opening. Share party always explicitly sends to PARTY; selecting a
+boss never automatically posts chat. Readable names can identify static notes
+when GUID data is hidden; identity-dependent live cues remain conservative.

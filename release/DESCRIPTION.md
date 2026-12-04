@@ -48,9 +48,15 @@ Party dungeons can play one debounced alert sound per missing tank-buff episode.
 
 An optional **missing-shield reminder** warns assigned group tanks to equip a shield. Separate durability warnings cover an equipped shield at **20% durability or below**, including a broken-shield warning. No missing-Seal or low-mana alerts.
 
+## Simple Protection gear upgrades
+
+Hover gear outside combat for **Protection: Yes - +X% upgrade** or **Protection: No upgrade**. One balanced score weighs defensive and Holy-threat stats against your actual equipped item. Rings and trinkets identify the beneficial slot to replace.
+
+The positive percentage is the improvement in weighted item score, not a promised increase in character damage, threat or survivability. No category rows, stat lists, warning blocks or Shift expansion clutter the tooltip. Turn the display on or off in **/ptk > Gear advice**.
+
 ## Compact boss notes and Paladin guidance
 
-Browse **193 selected boss notes across 28 dungeon instance catalogs** in a slim, single-line ribbon. Hover for details, print a plan privately, or explicitly share it with your party. Notes never auto-post to chat.
+Browse **193 selected boss notes across 28 dungeon instance catalogs** in a slim, single-line ribbon. Supported boss plans open on selection by default. Hover for details, print a plan privately, or click the highlighted **Share party** button to explicitly send it to **PARTY**. Automatic plan opening has its own switch. Notes never auto-post to chat.
 
 Fourteen reviewed encounter plans across Deadmines, Hall of Thanes, Ruins of Lordaeron and Wailing Caverns use **Wowhead Forever 1.60.1** sources. Six plans highlight Paladin tools, including Hammer of Justice opportunities, Purify/Cleanse guidance and curse-dispel limitations.
 

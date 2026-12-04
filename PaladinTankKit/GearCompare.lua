@@ -1,0 +1,107 @@
+local _,P=...
+local caps={{5,4},{5.5,6},{6,11},{8,17}}
+local slots={[11]="Ring 1",[12]="Ring 2",[13]="Trinket 1",[14]="Trinket 2"}
+local function clipped(x,cap)return math.max(0,math.min(cap,x))end
+
+-- One balanced Protection item score. Percentages compare item scores, not
+-- predicted character DPS/TPS/EH. See GEAR_MODEL.md for all fixed weights.
+function P:ProtectionGearScore(item,current,context)
+    if item.partial then return end
+    local st=item.stats
+    local hpPerStamina=self:Number(context.hpPerStamina) and context.hpPerStamina>0 and context.hpPerStamina<100
+        and context.hpPerStamina or 10
+    local score=2*st.stamina+.05*st.armor+.7*st.agility+.5*st.strength+st.sp+st.holy
+        +.2*st.intellect+.25*st.ap+12*st.crit+3*st.haste+6*st.block+8*st.dodge+8*st.parry
+        +.3*st.blockValue+2*st.dps+st.health*(2/hpPerStamina)
+    local function contribution(total,old,value,soft,hard,first,second)
+        if value==0 then return 0 end
+        if context.level~=60 or not self:Number(total) then return value*first end
+        local base=math.max(0,total-old)
+        local function f(x)return clipped(x,soft)*first+clipped(x-soft,hard-soft)*second end
+        return f(base+value)-f(base)
+    end
+    local cap=caps[(self.db.gearEnemyOffset or 3)+1]
+    local old=current.stats
+    score=score+contribution(context.meleeHit,old.hit+old.meleeHit,st.hit+st.meleeHit,cap[1],cap[1],12,0)
+        +contribution(context.spellHit,old.hit+old.spellHit,st.hit+st.spellHit,cap[2],cap[2],9,0)
+        +contribution(context.expertise,old.expertise,st.expertise,6.5,14,15,7.5)
+        +contribution(context.defense,old.defense,st.defense,440,10000,1.5,.75)
+    return math.max(0,score)
+end
+
+function P:ProtectionGearUpgrade(candidate,current,context)
+    local newScore=self:ProtectionGearScore(candidate,current,context)
+    local oldScore=self:ProtectionGearScore(current,current,context)
+    if not newScore or not oldScore then return end
+    local blocked=candidate.unusable or (candidate.required and context.level and candidate.required>context.level)
+        or candidate.equipLoc=="INVTYPE_2HWEAPON" or current.equipLoc=="INVTYPE_2HWEAPON"
+        or (current.equipLoc=="INVTYPE_SHIELD" and candidate.equipLoc~="INVTYPE_SHIELD")
+        or (candidate.classID==4 and candidate.subclass==4 and context.level and context.level<40)
+    local gain=newScore-oldScore
+    return {yes=not blocked and gain>0.0001,percent=oldScore>0 and math.max(0,gain/oldScore*100) or nil,
+        gain=gain,newScore=newScore,oldScore=oldScore}
+end
+
+function P:AddGearComparison(tooltip,link)
+    if not self.isPaladin or not self.db.enabled or not self.db.gearAdvice or not self:IsForeverNotesClient() then return end
+    if tooltip~=GameTooltip and tooltip~=ItemRefTooltip then return end
+    if tooltip.ptkGearDone or self.gearReading or InCombatLockdown() then return end
+    self.gearReading=true
+    local candidate=self:ReadGearItem(link)
+    local context=candidate and self:GearCharacter()
+    self.gearReading=nil
+    if not candidate or not context or not context.level then return end
+    local compareSlots=self.gearSlots[candidate.equipLoc]
+    for _,slot in ipairs(compareSlots)do if self:Call(GetInventoryItemLink,"player",slot)==link then return end end
+    if #compareSlots>1 then
+        for _,slot in ipairs(compareSlots)do
+            local equipped=self:Call(GetInventoryItemLink,"player",slot)
+            if type(equipped)=="string" and equipped:match("item:(%d+)")==link:match("item:(%d+)") then compareSlots={slot};break end
+        end
+    end
+    local best
+    for _,slot in ipairs(compareSlots)do
+        local equipped,readable=self:Call(GetInventoryItemLink,"player",slot)
+        if not readable then return end
+        local current=self:ReadGearItem(equipped)
+        if not current then return end -- Missing data is retried, never reported as No.
+        local result=self:ProtectionGearUpgrade(candidate,current,context)
+        if not result then return end
+        result.slot=slot
+        if not best or (result.yes and not best.yes) or (result.yes==best.yes and result.gain>best.gain) then best=result end
+    end
+    if not best then return end
+    tooltip.ptkGearDone=true
+    if best.yes then
+        local amount=best.percent and string.format(" +%.1f%%",best.percent) or ""
+        if best.percent and best.percent<.1 then amount=" <0.1%" end
+        local which=#compareSlots>1 and (" (replace "..slots[best.slot]..")") or ""
+        tooltip:AddLine("Protection: Yes -"..amount.." upgrade"..which,.45,1,.5,true)
+    else tooltip:AddLine("Protection: No upgrade",.85,.65,.50,true) end
+end
+
+function P:InstallGearTooltips()
+    if self.gearHooksInstalled then return end
+    self.gearHooksInstalled=true
+    for _,tooltip in ipairs({GameTooltip,ItemRefTooltip})do
+        if tooltip and type(tooltip.HookScript)=="function" then
+            tooltip:HookScript("OnTooltipCleared",function(t)t.ptkGearDone=nil end)
+        end
+    end
+    local function append(tooltip,data)
+        if not tooltip or self.gearReading or InCombatLockdown() then return end
+        local link=self:Field(data,"hyperlink")
+        if type(link)~="string" and type(tooltip.GetItem)=="function" then
+            local ok,_,itemLink=pcall(tooltip.GetItem,tooltip)
+            if ok and self:Readable(itemLink) then link=itemLink end
+        end
+        self:AddGearComparison(tooltip,link)
+    end
+    if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item,append)
+    else
+        for _,tooltip in ipairs({GameTooltip,ItemRefTooltip})do
+            if tooltip and type(tooltip.HookScript)=="function" then pcall(tooltip.HookScript,tooltip,"OnTooltipSetItem",append) end
+        end
+    end
+end

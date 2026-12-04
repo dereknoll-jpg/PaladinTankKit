@@ -9,3 +9,5 @@
 - For 1.0.6, use only the annotated tag `PaladinTankKit-1.0.6.zip`, carrying the full `release/RELEASE_NOTES.md` message. This matches the archive-style display convention confirmed for 1.0.5. Do not also publish a v1.0.6 tag.
 
 - For 1.0.7, publish only the annotated tag `PaladinTankKit-1.0.7.zip` using `release/RELEASE_NOTES.md` as its message. Keep the TOC and archive at 1.0.7; do not also push v1.0.7.
+
+- For 1.0.8, use only the annotated tag `PaladinTankKit-1.0.8.zip`, carrying `release/RELEASE_NOTES.md` as its full message. This preserves the established CurseForge archive-style display name. Do not also publish v1.0.8.
