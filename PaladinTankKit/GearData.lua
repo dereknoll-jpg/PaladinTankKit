@@ -18,7 +18,7 @@ local ratings={hit={"ITEM_MOD_HIT_RATING_SHORT",6},meleeHit={"ITEM_MOD_HIT_MELEE
 local percentNames={hit={"chance to hit","hit chance"},meleeHit={"melee hit chance"},spellHit={"spell hit chance","spells to hit"},
     crit={"critical strike","crit chance"},haste={"haste","attack speed"},dodge={"dodge"},parry={"parry"},block={"block"},expertise={"dodge and parry","dodged or parried","expertise"}}
 
-function P:ClearGearCache()self.gearCache={};self.gearContext=nil;self.gearCacheCount=0 end
+function P:ClearGearCache()self.gearCache={};self.gearContext=nil;self.gearCacheCount=0;self.gearSetCounts=nil end
 
 function P:GearTooltipData(link)
     return self:Call(C_TooltipInfo and C_TooltipInfo.GetHyperlink,link)
@@ -30,7 +30,7 @@ function P:ReadGearItem(link)
     if self.gearCache[link] then return self.gearCache[link] end
     local fn=C_Item and C_Item.GetItemInfo or GetItemInfo
     if type(fn)~="function" then return end
-    local ok,name,_,_,_,required,_,_,_,equipLoc,_,_,classID,subclass=pcall(fn,link)
+    local ok,name,_,_,_,required,_,_,_,equipLoc,_,_,classID,subclass,_,_,setID=pcall(fn,link)
     if not ok or not self:Readable(name) or type(name)~="string" or not self:Readable(equipLoc)
         or type(equipLoc)~="string" or not self.gearSlots[equipLoc] then return end
     local raw=self:Call(C_Item and C_Item.GetItemStats or GetItemStats,link)
@@ -38,7 +38,8 @@ function P:ReadGearItem(link)
         self:Call(C_Item and C_Item.RequestLoadItemDataByID,tonumber(link:match("item:(%d+)")))
         return
     end
-    local item={link=link,name=name,equipLoc=equipLoc,stats={},warnings={},
+    local item={link=link,id=tonumber(link:match("item:(%d+)")),name=name,equipLoc=equipLoc,stats={},warnings={},
+        setID=self:Number(setID) and setID or nil,
         required=self:Number(required) and required or nil,classID=self:Number(classID) and classID or nil,
         subclass=self:Number(subclass) and subclass or nil}
     -- No required-level field is normal for quest rewards. Optional item
@@ -56,9 +57,12 @@ function P:ReadGearItem(link)
     end
     local lines=self:Field(self:GearTooltipData(link),"lines")
     local percents={}
+    local displayedArmor,displayedBonusArmor
     local english=not GetLocale or self:Call(GetLocale)=="enUS" or self:Call(GetLocale)=="enGB"
     if type(lines)=="table" then
         for _,line in ipairs(lines)do
+            local right=self:Field(line,"rightText")
+            if english and type(right)=="string" then item.speed=tonumber(right:lower():match("speed%s+([%d%.]+)")) or item.speed end
             local value=self:Field(line,"leftText")
             if type(value)=="string" then
                 value=value:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r",""):lower()
@@ -68,6 +72,17 @@ function P:ReadGearItem(link)
                 local conditional=value:find("set:",1,true) or value:find("use:",1,true) or value:find("chance on",1,true)
                     or value:find(" for %d+ sec") or value:find("when ",1,true) or value:find("stack",1,true)
                 if conditional then item.effects=true;item.special=true end
+                -- Forever's displayed +Defense is skill, not a rating requiring
+                -- a nonzero character rating-to-bonus ratio. Never sum aliases.
+                if english and not conditional then
+                    local defense=tonumber(value:match("^equip:%s*increased defense%s*%+(%d+)"))
+                    if defense then percents.defense=defense end
+                    local base=tonumber(value:match("^(%d+)%s+armor$"))
+                    local bonus=tonumber(value:match("^%+(%d+)%s+armor$"))
+                    if base then displayedArmor=base end
+                    if bonus then displayedBonusArmor=(displayedBonusArmor or 0)+bonus end
+                end
+                if english then item.speed=tonumber(value:match("speed%s+([%d%.]+)")) or item.speed end
                 if english and number and not conditional then
                     local kind
                     if value:find("spell",1,true) and (value:find("hit",1,true)) then kind="spellHit"
@@ -86,6 +101,10 @@ function P:ReadGearItem(link)
             end
         end
     end
+    -- Native tooltips can split intrinsic and extra armor (188 Armor, +80 Armor).
+    -- Use their displayed total when both are present; raw stat aliases may
+    -- already include the bonus and must never be summed with it again.
+    if displayedArmor and displayedBonusArmor then item.stats.armor=displayedArmor+displayedBonusArmor end
     for key,definition in pairs(ratings)do
         local rawValue,readable=self:Field(raw,definition[1])
         if not readable then item.partial=true end
@@ -107,7 +126,9 @@ function P:ReadGearItem(link)
     if percents.expertise then item.stats.expertise=percents.expertise end
     if not next(raw) then item.partial=true end
     if self.gearCacheCount and self.gearCacheCount>150 then self.gearCache={};self.gearCacheCount=0 end
-    self.gearCache[link]=item;self.gearCacheCount=(self.gearCacheCount or 0)+1
+    -- Tooltip/stat data may arrive on different frames. Do not retain a partial
+    -- read forever when a later hover could resolve it.
+    if not item.partial then self.gearCache[link]=item;self.gearCacheCount=(self.gearCacheCount or 0)+1 end
     return item
 end
 
@@ -118,7 +139,18 @@ function P:GearCharacter()
     if self.gearContext and now-self.gearContext.at<.5 then return self.gearContext end
     local context={at=now,level=self:Call(UnitLevel,"player"),
         hpPerStamina=self:Call(UnitHPPerStamina,"player"),meleeHit=self:Call(GetHitModifier),
-        spellHit=self:Call(GetSpellHitModifier),expertise=self:Call(GetExpertise)}
+        spellHit=self:Call(GetSpellHitModifier)}
+    -- Skill units must never be fed into percentage caps.
+    if type(GetExpertisePercent)=="function" then
+        local ok,mh=pcall(GetExpertisePercent)
+        if ok and self:Number(mh) then context.expertise=mh end
+    end
+    context.furyKnown=false
+    for _,id in ipairs({1311649,1311656,20163,20419,20421,20422,20423})do
+        if self:IsKnownSpell(id)==true then context.furyKnown=true;break end
+    end
+    context.spellBlockKnown=self.protectionTalentKnown and self.protectionTalentKnown.block==true
+    context.talents=self.talentRanks or {}
     if type(UnitDefenseSkill)=="function" then
         local ok,base,bonus=pcall(UnitDefenseSkill,"player")
         if ok and self:Number(base) and self:Number(bonus) then context.defense=base+bonus end

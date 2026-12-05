@@ -30,6 +30,9 @@ function P:AttachTimerEffects(tile)
     if tile.iconMask then tile.sweep:AddMaskTexture(tile.iconMask) end
     tile.rim = tile:CreateTexture(nil, "ARTWORK", nil, 5)
     tile.rim:SetAllPoints(); tile.rim:SetTexture(media .. "IconRim")
+    tile.inset = tile:CreateTexture(nil,"ARTWORK",nil,6)
+    tile.inset:SetAllPoints();tile.inset:SetTexture(media.."MetalInset");tile.inset:SetVertexColor(.02,.025,.035)
+    tile.inset:SetAlpha(0)
     tile.pin = self.frame:CreateTexture(nil, "OVERLAY")
     tile.pin:SetColorTexture(1, 1, 1, 0.35); tile.pin:SetSize(2, 4)
 end
@@ -77,13 +80,15 @@ function P:PresentTimer(key, state, aura, now, label)
     local shown = state ~= "hidden"
     local target = shown and 1 or 0
     local animated = self.db.effects
-    if animated then m.alpha = approach(m.alpha, target, dt, self.db.reducedMotion and 36 or 20)
+    local transitions=animated and self.db.stateAnimations
+    if transitions and not self.db.reducedMotion then m.alpha = approach(m.alpha, target, dt, 20)
     else m.alpha = target end
+    if not transitions or self.db.reducedMotion then m.refreshAt=nil end
     if shown then tile:Show() end
     if not shown and m.alpha <= 0.002 then tile:Hide(); tile.pin:Hide() end
     local x = shown and self:TimerDisplayX(key, aura, now) or m.x or l.start
     local age = now-m.entered
-    if m.refreshAt and animated and not self.db.reducedMotion then
+    if m.refreshAt and transitions and not self.db.reducedMotion then
         local blend = ease((now-m.refreshAt)/0.28)
         x = m.fromX + (x-m.fromX)*blend
         if blend >= 1 then m.refreshAt = nil end
@@ -101,11 +106,13 @@ function P:PresentTimer(key, state, aura, now, label)
     if locked then r,g,b=1,.67,.35 end
     local warning = state == "active" and remaining and remaining > 0 and remaining <= 5
     local pulse = 0
-    if animated and not self.db.reducedMotion then
-        if warning then pulse = (math.sin(age*4.2)+1)*0.5
+    if changed or refresh then m.expiryAt=nil end
+    if warning and not m.expiryAt then m.expiryAt=now end
+    if transitions and not self.db.reducedMotion then
+        if warning then pulse = math.sin(clamp((now-m.expiryAt)/.8)*math.pi)
         elseif state == "ready" and not locked and age < 1.25 then pulse = math.sin(clamp(age/1.25)*math.pi) end
     end
-    local reveal = animated and not self.db.reducedMotion and math.max(0, 1-age/0.48) or 0
+    local reveal = transitions and not self.db.reducedMotion and math.max(0, 1-age/0.48) or 0
     tile.halo:SetVertexColor(r, g, b); tile.trail:SetVertexColor(r, g, b)
     tile.halo:SetAlpha(animated and shown and state ~= "unknown" and (state == "cooldown" and 0.09 or (0.16 + pulse*0.10 + reveal*0.10)) or 0)
     local trailSpace = math.max(0, l.start+l.length-x-8)
@@ -115,20 +122,40 @@ function P:PresentTimer(key, state, aura, now, label)
     tile.sweep:SetAlpha(animated and state ~= "unknown" and reveal > 0 and math.sin(clamp(age/0.48)*math.pi)*0.5 or 0)
     local lit = animated and shown and state ~= "unknown"
     tile.rim:SetVertexColor(r, g, b); tile.rim:SetAlpha(state == "unknown" and 0.25 or (0.65 + pulse*0.12))
-    tile.shade:SetAlpha(0.44)
+    self:ApplyMetalSkin(tile,r,g,b,lit)
+    tile.shade:SetAlpha(self.db.metalSkin and .24 or .44)
     tile.wash:SetVertexColor(r, g, b); tile.wash:SetAlpha(lit and state ~= "cooldown" and 0.12 or 0)
     tile.faceLight:SetVertexColor(r, g, b); tile.faceLight:SetAlpha(lit and (state == "cooldown" and 0.055 or (0.16+reveal*0.06+pulse*0.025)) or 0)
     -- Timer state belongs in the countdown, never in washed-out spell artwork.
     tile.icon:SetDesaturated(false)
     tile.icon:SetAlpha(1)
     tile.count:SetTextColor(warning and 1 or 0.88, warning and 0.6 or 0.86, warning and 0.35 or 0.8)
-    local settle = animated and not self.db.reducedMotion and (1 + reveal*0.07 + pulse*0.015) or 1
+    local settle = transitions and not self.db.reducedMotion and (1 + reveal*0.045 + pulse*0.01) or 1
     tile:SetScale(settle); tile:SetAlpha(m.alpha)
     tile.pin:ClearAllPoints(); tile.pin:SetPoint("CENTER", self.frame, "TOPLEFT", self:TimerX(aura, now), l.y)
     tile.pin:SetShown(state == "active"); tile.pin:SetVertexColor(r, g, b)
 end
 
+function P:ApplyMetalSkin(tile,r,g,b,lit)
+    local metal=self.db.metalSkin
+    if tile.motion.metal~=metal then
+        tile.rim:SetTexture(media..(metal and "MetalRim" or "IconRim"));tile.motion.metal=metal
+    end
+    if metal then tile.rim:SetVertexColor(.96,.79,.48) end
+    tile.inset:SetAlpha(metal and .65 or 0)
+end
+
 function P:CreateMarkEffects()
+    -- These textures never alter the secure buttons, hit areas or positions.
+    self.markDock=self.frame:CreateTexture(nil,"BACKGROUND",nil,-5)
+    self.markDock:SetTexture(media.."IconFace");self.markDock:SetVertexColor(.035,.044,.055,.95)
+    self.markDock:SetPoint("TOPLEFT",self.frame,"TOPLEFT",-6,-3);self.markDock:SetSize(50,28)
+    self.markDockRim=self.frame:CreateTexture(nil,"BACKGROUND",nil,-4)
+    self.markDockRim:SetTexture(media.."MetalRim");self.markDockRim:SetVertexColor(.84,.67,.37,.7)
+    self.markDockRim:SetPoint("TOPLEFT",self.frame,"TOPLEFT",-6,-3);self.markDockRim:SetSize(50,28)
+    self.markBridge=self.frame:CreateTexture(nil,"BACKGROUND",nil,-5)
+    self.markBridge:SetTexture(media.."Rail");self.markBridge:SetVertexColor(.84,.67,.37,.45)
+    self.markBridge:SetPoint("LEFT",self.frame,"TOPLEFT",42,self.layout.y);self.markBridge:SetSize(34,2)
     self.markGlow = self.skull:CreateTexture(nil, "BACKGROUND")
     self.markGlow:SetTexture(media .. "Halo"); self.markGlow:SetBlendMode("ADD")
     self.markGlow:SetPoint("CENTER"); self.markGlow:SetSize(50, 50); self.markGlow:SetAlpha(0)
@@ -145,6 +172,8 @@ function P:QueueMarkFeedback(unit, icon, promotion)
 end
 
 function P:TickMarkEffects(now)
+    local dock=self.db.metalSkin and 1 or 0
+    self.markDock:SetAlpha(dock);self.markDockRim:SetAlpha(dock);self.markBridge:SetAlpha(dock)
     local pending = self.markFeedback
     if pending and now >= (pending.checkAt or 0) then
         pending.checkAt = now+0.08
@@ -156,12 +185,12 @@ function P:TickMarkEffects(now)
     local t = flash and (now-flash.at)/0.5 or 1
     if self.assistedMarking then
         local glow=self.markAdvice and self.db.effects and .13 or 0
-        if glow>0 and not self.db.reducedMotion then glow=glow+.035*(1+math.sin(now*2.5)) end
+        if glow>0 and self.db.stateAnimations and not self.db.reducedMotion then glow=glow+.035*(1+math.sin(now*2.5)) end
         self.markGlow:SetVertexColor(1,.78,.42)
         self.markGlow:SetAlpha(glow);self.markGhost:SetAlpha(0)
         return
     end
-    if not self.db.effects or self.db.reducedMotion or t >= 1 then
+    if not self.db.effects or not self.db.stateAnimations or self.db.reducedMotion or t >= 1 then
         self.markGlow:SetAlpha(0); self.markGhost:SetAlpha(0); return
     end
     self.markGlow:SetVertexColor(1, 0.78, 0.42)
@@ -174,7 +203,7 @@ end
 function P:HUDOpacity(target, now)
     local dt = math.max(0, math.min(0.25, now-(self.lastHUDTime or now)))
     self.lastHUDTime = now
-    self.hudAlpha = self.db.effects and approach(self.hudAlpha or target, target, dt, 14) or target
+    self.hudAlpha = self.db.effects and self.db.stateAnimations and not self.db.reducedMotion and approach(self.hudAlpha or target, target, dt, 14) or target
     self.frame:SetAlpha(self.hudAlpha)
 end
 
@@ -182,7 +211,7 @@ function P:AnimateNotes(show, now)
     local target = show and 1 or 0
     local dt = math.max(0, math.min(0.1, now-(self.noteMotionAt or now)))
     self.noteMotionAt = now
-    self.noteProgress = self.db.effects and not self.db.reducedMotion
+    self.noteProgress = self.db.effects and self.db.stateAnimations and not self.db.reducedMotion
         and approach(self.noteProgress or 0, target, dt, 23) or target
     if show then self.notesCard:Show() end
     self.notesCard:SetAlpha(self.noteProgress)

@@ -35,10 +35,11 @@ function P:SelectSettingsPage(key)
         b.label:SetTextColor(b.selected and .96 or .63,b.selected and .81 or .66,b.selected and .55 or .66)
         b.glow:SetAlpha(b.selected and .08 or 0)
     end
+    if key=="farm" then self:RefreshFarmList() end
 end
 
 function P:ToggleSettings()
-    if self.settings then self.settings:SetShown(not self.settings:IsShown()); self:SyncSettings(); return end
+    if self.settings then self.settings:SetShown(not self.settings:IsShown()); self:SyncSettings();self:RefreshFarmList();return end
     local panel=CreateFrame("Frame","PaladinTankKitSettings",UIParent,"BackdropTemplate")
     self.settings=panel
     panel:SetSize(660,540); panel:SetPoint("CENTER"); panel:SetFrameStrata("DIALOG")
@@ -70,20 +71,23 @@ function P:ToggleSettings()
     self.restoreProtectionButton=self:QuietButton(protection,"Restore all",98,24,function()self:RestoreTimers()end)
     self.restoreProtectionButton:SetPoint("TOPRIGHT",0,0)
     local marking=page("marking","You choose the pull.","Select a target, then use Skull or X. Mouseover only scouts.")
-    local gear=page("gear","A clear upgrade answer.","One balanced Protection score. One tooltip line.")
+    local gear=page("gear","A clear upgrade answer.","Simple verdicts. Gold highlights for listed pre-raid BiS.")
+    local farm=page("farm","Your next piece.","Level 60 pre-raid lists. Progress guide recommendations.")
     local appearance=page("appearance","A little light.","Soft edges and fluid motion, at your preferred scale.")
-    for i,tab in ipairs({{"general","Overview"},{"timers","Ability timers"},{"protection","Protection"},{"marking","Dungeon marking"},{"gear","Gear advice"},{"appearance","Appearance"}}) do
+    for i,tab in ipairs({{"general","Overview"},{"timers","Ability timers"},{"protection","Protection"},{"marking","Dungeon marking"},{"gear","Gear advice"},{"farm","BiS farm list"},{"appearance","Appearance"}}) do
         local key=tab[1]
         local b=self:QuietButton(panel,tab[2],150,36,function() self:SelectSettingsPage(key) end)
         b:SetPoint("TOPLEFT",22,-116-(i-1)*39); self.settingsTabs[key]=b
     end
-    label(panel,"PALADIN ONLY",9,.40,.45,.47):SetPoint("TOPLEFT",28,-361)
-    label(panel,"/ptk help",11,.61,.57,.46):SetPoint("TOPLEFT",28,-381)
+    label(panel,"PALADIN ONLY",9,.40,.45,.47):SetPoint("TOPLEFT",28,-430)
+    label(panel,"/ptk help",11,.61,.57,.46):SetPoint("TOPLEFT",28,-450)
     local function toggle(parent,index,key,title,hint)
-        local compact=parent==general or parent==protection or parent==marking
+        local compact=parent~=timers
         local row=self:QuietButton(parent,"",440,compact and 34 or 44,function()
             self.db[key]=not self.db[key]
             if key=="autoMark" or key=="enabled" then self:ResetMarking() end
+            if key=="smartGear" or key=="gearSetGuard" then self:ClearGearCache() end
+            if key=="farmList" then self:RefreshFarmList() end
             self:SyncSettings(); self:Render()
         end)
         row:SetPoint("TOPLEFT",0,-53-(index-1)*(compact and 38 or 48)); row.label:Hide()
@@ -99,10 +103,15 @@ function P:ToggleSettings()
     toggle(general,1,"enabled","Tank mode","Enable the toolkit on this Paladin.")
     toggle(general,2,"warnings","Reminders","Master switch for buff, shield and cleanse reminders.")
     toggle(general,3,"warnFury","Righteous Fury","Assigned tank: flashing missing-buff reminder.")
-    toggle(general,4,"warnAura","Devotion Aura","Accepts another group Paladin's equal/higher rank.")
+    toggle(general,4,"warnAura","Chosen tank aura","Accepts another group Paladin's equal/higher rank.")
     toggle(general,5,"warnShield","Equipped shield","Warn at 20% durability or below.")
     toggle(general,6,"warningSounds","Dungeon alert sound","One sound per missing tank-buff episode.")
     toggle(general,7,"warnMissingShield","Missing shield","Assigned tank: equip-shield reminder.")
+    self.auraChoiceButton=self:QuietButton(general,"",440,26,function()
+        local keys={"devotion","retribution","fire","frost","shadow"}
+        for index,key in ipairs(keys)do if self.db.preferredAura==key then self.db.preferredAura=keys[index%#keys+1];break end end
+        self.buffAlertEpisodes=nil;self:RefreshTankBuffs();self:SyncSettings();self:Render()
+    end);self.auraChoiceButton:SetPoint("TOPLEFT",0,-329)
     for i,option in ipairs({{"trackSeal","Active Seal","Uses Blizzard's actual buff expiration."},
         {"trackGround","Consecration","Ground-effect estimate, then remaining cooldown."},
         {"trackJustice","Hammer of Justice","Cooldown after use; clears after readiness."},
@@ -129,22 +138,34 @@ function P:ToggleSettings()
     explanation:SetPoint("TOPLEFT",12,-234); explanation:SetJustifyH("LEFT")
     local resume=self:QuietButton(marking,"Marking help",150,30,function() self:Print(select(2,self:MarkingStatus())) end); resume:SetPoint("TOPLEFT",12,-332)
     toggle(gear,1,"gearAdvice","Protection gear advice","Recommendations against what you are actually wearing.")
+    toggle(gear,2,"smartGear","Smart comparisons","Goal, level, talents and Fury weapon speed.")
+    toggle(gear,3,"gearSetGuard","Protect set bonuses","Deathbone / Soulforge stats; preserve proc breakpoints.")
+    toggle(gear,4,"allowLighterArmor","Allow lighter armor swaps","Off: avoid cloth / leather swaps from heavier tank armor.")
+    toggle(gear,5,"bisHighlights","Gold pre-raid BiS highlights","Farm, Realistic, Tier 0.5 and Max Threat setups.")
+    self.gearProfileButton=self:QuietButton(gear,"",440,28,function()
+        local keys={"balanced","survival","threat"}
+        for index,key in ipairs(keys)do if self.db.gearProfile==key then self.db.gearProfile=keys[index%#keys+1];break end end
+        self:ClearGearCache();self:SyncSettings()
+    end);self.gearProfileButton:SetPoint("TOPLEFT",0,-251)
     self.gearEnemyButton=self:QuietButton(gear,"",250,28,function()
         self.db.gearEnemyOffset=(self.db.gearEnemyOffset+1)%4;self:ClearGearCache();self:SyncSettings()
-    end);self.gearEnemyButton:SetPoint("TOPLEFT",0,-117)
-    label(gear,"Yes: a higher weighted Protection item score, with a percent.\nNo: keep your equipped item. Rings name the replacement.\nThe percent is an item-score gain, not a DPS or health gain.\nNo automatic equips or background gear scans.",11,.55,.60,.63):SetPoint("TOPLEFT",0,-172)
+    end);self.gearEnemyButton:SetPoint("TOPLEFT",0,-285)
+    label(gear,"Percent means item-score gain. Gold means listed pre-raid BiS.\nMax Threat & Damage = Full Gold & Farm.\nSet protection preserves procs without guessing uptime.",10,.55,.60,.63):SetPoint("TOPLEFT",0,-324)
+    self:CreateFarmSettings(farm,label,toggle)
     for i,option in ipairs({{"effects","Light effects","Soft halos, face lighting and feathered trails."},
         {"reducedMotion","Reduced motion","Keep the light. Remove pulses and travel effects."},
         {"idleFade","Fade while idle","Keep the HUD quiet between pulls."},
-        {"locked","Lock HUD position","Unlock to drag the HUD anchor."}}) do toggle(appearance,i,option[1],option[2],option[3]) end
-    local minus=self:QuietButton(appearance,"-",30,28,function() self:SetScale(self.db.scale-.05) end); minus:SetPoint("TOPLEFT",12,-260)
-    self.scaleLabel=label(appearance,"",12); self.scaleLabel:SetPoint("TOPLEFT",51,-268)
-    local plus=self:QuietButton(appearance,"+",30,28,function() self:SetScale(self.db.scale+.05) end); plus:SetPoint("TOPLEFT",132,-260)
+        {"locked","Lock HUD position","Unlock to drag the HUD anchor."},
+        {"metalSkin","Illuminated metal","Warm bevels, inner light and mounted Skull / X."},
+        {"stateAnimations","State transitions","One arrival sweep and a gentle expiration pulse."}}) do toggle(appearance,i,option[1],option[2],option[3]) end
+    local minus=self:QuietButton(appearance,"-",30,28,function() self:SetScale(self.db.scale-.05) end); minus:SetPoint("TOPLEFT",12,-295)
+    self.scaleLabel=label(appearance,"",12); self.scaleLabel:SetPoint("TOPLEFT",51,-303)
+    local plus=self:QuietButton(appearance,"+",30,28,function() self:SetScale(self.db.scale+.05) end); plus:SetPoint("TOPLEFT",132,-295)
     self.horizonButton=self:QuietButton(appearance,"",180,28,function()
         self.db.horizon=self.db.horizon==15 and 30 or (self.db.horizon==30 and 60 or 15)
         self:SyncSettings(); self:Render()
-    end); self.horizonButton:SetPoint("TOPLEFT",182,-260)
-    local reset=self:QuietButton(appearance,"Reset position",150,28,function() self.db.position=nil; self:Position() end); reset:SetPoint("TOPLEFT",12,-303)
+    end); self.horizonButton:SetPoint("TOPLEFT",182,-295)
+    local reset=self:QuietButton(appearance,"Reset position",150,28,function() self.db.position=nil; self:Position() end); reset:SetPoint("TOPLEFT",12,-333)
     local footer=panel:CreateTexture(nil,"ARTWORK"); footer:SetTexture(media.."Rail"); footer:SetSize(616,1); footer:SetPoint("TOPLEFT",22,-483); footer:SetVertexColor(.84,.67,.36,.22)
     self.settingsStatus=label(panel,"",10,.55,.59,.60); self.settingsStatus:SetPoint("BOTTOMLEFT",24,22)
     self.previewButton=self:QuietButton(panel,"Preview HUD",126,30,function() self:TogglePreview() end); self.previewButton:SetPoint("BOTTOMRIGHT",-22,14)
@@ -170,6 +191,8 @@ function P:SyncSettings()
     self.scaleLabel:SetText(math.floor(self.db.scale*100+.5).."% scale")
     self.horizonButton.label:SetText(self.db.horizon.." second timeline")
     self.gearEnemyButton.label:SetText("Compare vs enemy level +"..self.db.gearEnemyOffset)
+    self.gearProfileButton.label:SetText("Goal: "..self.gearProfiles[self.db.gearProfile].label..(not self.db.smartGear and " (smart comparisons off)" or ""))
+    self.auraChoiceButton.label:SetText("Preferred: "..self:PreferredAura().name)
     self.previewButton.label:SetText(self.preview and "End preview" or "Preview HUD")
     self.moveButton.label:SetText(self.db.locked and "Move HUD" or "Lock HUD")
     local status=self:MarkingStatus()

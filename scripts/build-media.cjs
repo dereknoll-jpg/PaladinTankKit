@@ -29,6 +29,15 @@ texture('IconRim',64,64,(x,y)=>{
   const d=rounded((x-.5)*20,(y-.5)*20);
   return clamp(.5-d)*clamp(d+1.05)*(.5+.5*(1-(x+y)*.5));
 });
+// A narrow outer ridge and a separate recessed inner edge create a metal bevel.
+texture('MetalRim',64,64,(x,y)=>{
+  const d=rounded((x-.5)*20,(y-.5)*20);
+  return clamp(.55-d)*clamp(d+1.5)*(.38+.62*clamp(1.2-y*.8-x*.35));
+});
+texture('MetalInset',64,64,(x,y)=>{
+  const d=rounded((x-.5)*20,(y-.5)*20,9,1.6);
+  return face(x,y)*clamp(.5-d)*clamp(d+1.15)*(.35+.65*clamp((x+y)*.6));
+});
 texture('IconLight',64,64,(x,y)=>face(x,y)*clamp(.15+.85*(1-(x+y)*.5)));
 texture('IconShade',64,64,(x,y)=>{
   const d=rounded((x-.5)*20,(y-.5)*20);

@@ -48,7 +48,10 @@ check(not upgrade(old,old).yes and not upgrade(old,better).yes,"Ties and downgra
 local cloth=add(103,{RESISTANCE0_NAME=40,ITEM_MOD_STAMINA_SHORT=2,ITEM_MOD_INTELLECT_SHORT=8},{subclass=1})
 check(upgrade(cloth,chain) and not upgrade(cloth,chain).yes,"Ordinary cloth receives No, not incomplete-data spam")
 local spellCloth=add(104,{RESISTANCE0_NAME=50,ITEM_MOD_STAMINA_SHORT=10,ITEM_MOD_SPELL_POWER_SHORT=50},{subclass=1})
-check(upgrade(spellCloth,old).yes,"Armor class alone cannot invalidate a genuine higher Protection score")
+check(not upgrade(spellCloth,old).yes,"Default tanking policy rejects a lighter armor-class swap even with a higher score")
+p.db.allowLighterArmor=true
+check(upgrade(spellCloth,old).yes,"A player can explicitly opt into lighter armor for a deliberate threat set")
+p.db.allowLighterArmor=false
 C_Item.GetItemSpell=function()return "Equip effect" end;p:ClearGearCache()
 check(upgrade(better,old).yes,"An equip spell does not invalidate readable ordinary item stats")
 C_Item.GetItemSpell=nil
@@ -92,9 +95,9 @@ check(not upgrade(offhand,shield).yes,"High Spell Power cannot endorse discardin
 local twohand=add(115,{ITEM_MOD_STRENGTH_SHORT=1000},{equipLoc="INVTYPE_2HWEAPON",classID=2})
 check(not upgrade(twohand,old).yes,"Two-handed weapon cannot be endorsed through a one-slot score")
 local plate=add(116,{RESISTANCE0_NAME=1000},{subclass=4})
-check(not upgrade(plate,old,{level=26}).yes,"Plate remains blocked before proficiency level")
+check(upgrade(plate,old,{level=26}).yes and upgrade(plate,old,{level=26}).requiresLevel==40,"Valuable Plate is recommended to keep before proficiency level")
 local high=add(117,{ITEM_MOD_STAMINA_SHORT=1000},{required=61})
-check(not upgrade(high,old).yes,"Unmet level requirement is No even for a higher score")
+check(not upgrade(high,old).yes,"Requirements beyond Forever's level cap are not recommended")
 
 GameTooltip.lines={}
 function GameTooltip:AddLine(line)self.lines[#self.lines+1]=line end
@@ -132,6 +135,74 @@ event("PLAYER_EQUIPMENT_CHANGED",7);check(not next(p.gearCache),"Equipment chang
 BUILD_VERSION="1.60.2";hover(leather);check(#GameTooltip.lines==0,"Forever model is not silently used on another client version")
 BUILD_VERSION="1.60.1";p:ToggleSettings();p:SelectSettingsPage("gear")
 check(p.settingsPages.gear:IsShown() and p.checks.gearAdvice and not p.checks.gearDetails,"Settings no longer offer the removed verbose display")
+local bisHelm=add(22411,{ITEM_MOD_STAMINA_SHORT=21},{equipLoc="INVTYPE_HEAD",subclass=4})
+equipment[1]=add(120,{ITEM_MOD_STAMINA_SHORT=30},{equipLoc="INVTYPE_HEAD",subclass=4})
+hover(bisHelm)
+check(#GameTooltip.lines==2 and GameTooltip.lines[1]:find("PROTECTION BiS",1,true) and GameTooltip.lines[2]=="Protection: No upgrade","A BiS membership never overrides a lower equipped-item score")
+equipment[1]=add(121,{ITEM_MOD_STAMINA_SHORT=10},{equipLoc="INVTYPE_HEAD",subclass=4})
+hover(bisHelm)
+check(#GameTooltip.lines==2 and GameTooltip.lines[2]:find("Yes - +110.0%",1,true),"BiS highlights coexist with the unchanged weighted upgrade verdict")
+-- User's level-35 screenshots: reproduce the old hit-heavy scores, but require
+-- the safer default verdict and resolve native fixed Defense without rating.
+function UnitLevel()return 35 end
+local oldRating,oldBonus=GetCombatRating,GetCombatRatingBonus
+function GetCombatRating()return 0 end
+function GetCombatRatingBonus()return 0 end
+local grips=add(286662,{RESISTANCE0_NAME=36,ITEM_MOD_STAMINA_SHORT=4},{equipLoc="INVTYPE_HAND",subclass=1})
+tooltipLines[grips]={{leftText="Equip: Improves your chance to hit by 1.0%."}}
+local gauntlets=add(9435,{RESISTANCE0_NAME=149,ITEM_MOD_STRENGTH_SHORT=13,ITEM_MOD_STAMINA_SHORT=5},{equipLoc="INVTYPE_HAND",subclass=3})
+p:ClearGearCache();equipment[10]=gauntlets;hover(grips)
+check(#GameTooltip.lines==1 and GameTooltip.lines[1]=="Protection: No upgrade","Deep-Dweller's cloth grips cannot trade 113 armor for hit under the default tank policy")
+local oath=add(274599,{RESISTANCE0_NAME=52,ITEM_MOD_AGILITY_SHORT=6},{equipLoc="INVTYPE_WRIST",subclass=2})
+tooltipLines[oath]={{leftText="Equip: Improves your chance to hit by 0.9%."}}
+local golden=add(6040,{RESISTANCE0_NAME=96,ITEM_MOD_STRENGTH_SHORT=6,ITEM_MOD_STAMINA_SHORT=5},{equipLoc="INVTYPE_WRIST",subclass=3})
+equipment[9]=golden;hover(oath)
+check(#GameTooltip.lines==1 and GameTooltip.lines[1]=="Protection: No upgrade","Oathbound leather bracers cannot sacrifice mail armor and Stamina for hit by default")
+local risen=add(287002,{RESISTANCE0_NAME=222,ITEM_MOD_STRENGTH_SHORT=8,ITEM_MOD_STAMINA_SHORT=15,ITEM_MOD_DEFENSE_SKILL_RATING_SHORT=8})
+tooltipLines[risen]={{leftText="Equip: Increased Defense +8."}}
+equipment[7]=chain;p:ClearGearCache()
+check(not p:ReadGearItem(risen).partial and p:ReadGearItem(risen).stats.defense==8,"Risen Sentry's fixed +8 Defense resolves even with zero rating conversion data")
+hover(risen)
+check(#GameTooltip.lines==1 and GameTooltip.lines[1]=="Protection: Yes - +35.8% upgrade","Risen Sentry's Links produce a clear positive Balanced verdict against the screenshot chain legs")
+items[risen].stats.ITEM_MOD_DEFENSE_SKILL_SHORT=8;p:ClearGearCache()
+check(p:ReadGearItem(risen).stats.defense==8,"Displayed Defense and raw stat aliases never double count")
+local cloak=add(123,{RESISTANCE0_NAME=40,ITEM_MOD_STAMINA_SHORT=10,ITEM_MOD_SPELL_POWER_SHORT=50},{equipLoc="INVTYPE_CLOAK",subclass=1})
+check(upgrade(cloak,old).yes,"Cloaks are not incorrectly rejected for their normal cloth classification")
+local late=add(122,{RESISTANCE0_NAME=50,ITEM_MOD_HASTE_RATING_SHORT=1})
+p:ClearGearCache();check(p:ReadGearItem(late).partial,"Unresolved secondary data initially remains quiet")
+tooltipLines[late]={{leftText="Equip: Increases haste by 1%."}}
+check(not p:ReadGearItem(late).partial,"A later readable tooltip retries instead of keeping a cached incomplete item forever")
+local mithril=add(7919,{RESISTANCE0_NAME=188,ITEM_MOD_EXTRA_ARMOR_SHORT=80,ITEM_MOD_STAMINA_SHORT=8},
+    {equipLoc="INVTYPE_HAND",subclass=4,required=40})
+tooltipLines[mithril]={{leftText="188 Armor"},{leftText="+8 Stamina"},{leftText="+80 Armor"}}
+p:ClearGearCache()
+check(p:ReadGearItem(mithril).stats.armor==268,"Heavy Mithril counts 188 base plus 80 bonus armor")
+equipment[10]=gauntlets;hover(mithril)
+check(#GameTooltip.lines==1 and GameTooltip.lines[1]=="Protection: Yes - +22.8% upgrade at level 40","Future Plate upgrades say Yes with their level rather than being marked as vendor gear")
+function UnitLevel()return 39 end
+p:ClearGearCache();hover(mithril)
+check(#GameTooltip.lines==1 and GameTooltip.lines[1]=="Protection: Yes - +22.8% upgrade at level 40","The user's level-39 example explicitly recommends keeping the level-40 gloves")
+function UnitLevel()return 40 end
+p:ClearGearCache();hover(mithril)
+check(#GameTooltip.lines==1 and GameTooltip.lines[1]=="Protection: Yes - +22.8% upgrade","At level 40 the screenshot Plate gloves become a Balanced upgrade over the mail gloves")
+items[mithril].stats.RESISTANCE0_NAME=268;p:ClearGearCache()
+check(p:ReadGearItem(mithril).stats.armor==268,"A native armor total that already contains the bonus is never doubled")
+items[mithril].stats.RESISTANCE0_NAME=188;tooltipLines[mithril]={{leftText="188 Armor"},{leftText="Set: +80 Armor"}}
+p:ClearGearCache()
+check(p:ReadGearItem(mithril).stats.armor==188,"Conditional set armor is not treated as a permanent bonus")
+local weakPlate=add(124,{RESISTANCE0_NAME=150,ITEM_MOD_STAMINA_SHORT=5},{equipLoc="INVTYPE_HAND",subclass=4,required=40})
+check(not upgrade(weakPlate,gauntlets).yes,"Reaching 40 does not automatically endorse a worse Plate piece over good mail")
+function UnitLevel()return 39 end
+p:ClearGearCache();hover(weakPlate)
+check(#GameTooltip.lines==1 and GameTooltip.lines[1]=="Protection: No upgrade","A future level requirement does not turn genuinely worse Plate into an upgrade")
+local futureMail=add(125,{RESISTANCE0_NAME=300,ITEM_MOD_STAMINA_SHORT=20},{equipLoc="INVTYPE_HAND",subclass=3,required=45})
+hover(futureMail)
+check(#GameTooltip.lines==1 and GameTooltip.lines[1]:find("Yes",1,true) and GameTooltip.lines[1]:find("at level 45",1,true),"Future-level handling applies to all equipment, not just Plate")
+local wrongClass=add(126,{RESISTANCE0_NAME=1000,ITEM_MOD_STAMINA_SHORT=100},{equipLoc="INVTYPE_HAND",subclass=4,required=45})
+tooltipLines[wrongClass]={{leftText="Classes: Warrior"}};hover(wrongClass)
+check(#GameTooltip.lines==1 and GameTooltip.lines[1]=="Protection: No upgrade","A future level cannot bypass permanent class restrictions")
+function UnitLevel()return 60 end
+GetCombatRating,GetCombatRatingBonus=oldRating,oldBonus;p:ClearGearCache()
 check(#MARKS==0 and #SENT_CHAT==0,"Gear advice still never equips or sends messages")
 UnitHealthMax=originalHealthMax
 print("PASS: "..n.." single-verdict Protection gear, score percentage and screenshot regressions.")

@@ -1,7 +1,12 @@
 local _,P=...
-local devotionIDs={465,10290,643,10291,1032,10292,10293}
-local devotionRanks={}
-for rank,id in ipairs(devotionIDs) do devotionRanks[id]=rank end
+P.auraChoices={
+    devotion={name="Devotion Aura",ids={465,10290,643,10291,1032,10292,10293}},
+    retribution={name="Retribution Aura",ids={7294,10298,10299,10300,10301}},
+    fire={name="Fire Resistance Aura",ids={19891,19899,19900}},
+    frost={name="Frost Resistance Aura",ids={19888,19897,19898}},
+    shadow={name="Shadow Resistance Aura",ids={19876,19895,19896}},
+}
+function P:PreferredAura()return self.auraChoices[self.db.preferredAura] or self.auraChoices.devotion end
 
 function P:IsAssignedTank()
     if not IsInGroup() then return false end
@@ -35,7 +40,10 @@ end
 
 function P:RefreshTankBuffs()
     self.devotionState={status="unknown"}
-    if not self:IsAssignedTank() then return end
+    if not self.db.enabled or not self.db.warnings or not self.db.warnAura or not self:IsAssignedTank() then return end
+    local choice=self:PreferredAura()
+    local devotionIDs,devotionRanks=choice.ids,{}
+    for rank,id in ipairs(devotionIDs)do devotionRanks[id]=rank end
     local stance=self.paladinAura
     if not stance or stance.uncertain or not stance.known then return end
     local best,unknown=0,false
@@ -43,7 +51,8 @@ function P:RefreshTankBuffs()
         local known=self:IsKnownSpell(id)
         if known==true then best=rank elseif known==nil then unknown=true end
     end
-    if InCombatLockdown() or unknown then best=math.max(best,self.bestDevotionRank or 0) end
+    self.bestAuraRanks=self.bestAuraRanks or {}
+    if InCombatLockdown() or unknown then best=math.max(best,self.bestAuraRanks[self.db.preferredAura] or 0) end
     local own=false
     local count=self:Call(GetNumShapeshiftForms)
     if self:Number(count) then
@@ -56,10 +65,11 @@ function P:RefreshTankBuffs()
         end
     end
     self.bestDevotionRank=best
+    self.bestAuraRanks[self.db.preferredAura]=best
     if best==0 then self.devotionState={status=unknown and "unknown" or "unlearned"};return end
     if own then self.devotionState={status="covered",own=true,rank=best};return end
     local coverage,uncertain=false,false
-    local names={["Devotion Aura"]=true}
+    local names={[choice.name]=true}
     for _,id in ipairs(devotionIDs) do
         local info=(self.spellInfoCache and self.spellInfoCache[id]) or self:SpellInfo(id)
         if info and info.name then names[info.name]=true end

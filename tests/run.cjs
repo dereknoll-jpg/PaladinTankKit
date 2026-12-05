@@ -43,6 +43,11 @@ const combatProtection = scenario('PALADIN');
 combatProtection(fs.readFileSync(path.join(__dirname, 'combat-protection.lua'), 'utf8'), 'First-cast combat protection');
 const gear = scenario('PALADIN');
 gear(fs.readFileSync(path.join(__dirname, 'gear-advice.lua'), 'utf8'), 'Protection gear recommendations');
+const bis = scenario('PALADIN');
+bis(fs.readFileSync(path.join(__dirname, 'bis-tooltips.lua'), 'utf8'), 'Gold pre-raid BiS highlights');
+for (const file of ['gear-profiles','farm-list','aura-choice','visual-polish']) {
+  scenario('PALADIN')(fs.readFileSync(path.join(__dirname, file+'.lua'), 'utf8'), file);
+}
 const discovery = scenario('PALADIN');
 discovery(fs.readFileSync(path.join(__dirname, 'boss-note-discovery.lua'), 'utf8'), 'Boss note discovery and sharing');
 run(fs.readFileSync(path.join(__dirname, 'behavior.lua'), 'utf8'), 'Behavior tests');
@@ -71,7 +76,7 @@ protection(fs.readFileSync(path.join(__dirname, 'protection.lua'), 'utf8'), 'Fix
 const encounterCues = scenario('PALADIN');
 encounterCues(fs.readFileSync(path.join(__dirname, 'encounter-cues.lua'), 'utf8'), 'Forever encounter cues');
 for (const [file, w, h] of [['Halo',64,64], ['Trail',128,8], ['Sweep',32,32],
-  ['IconFace',64,64], ['IconRim',64,64], ['IconLight',64,64], ['IconShade',64,64], ['IconGlow',64,64], ['Rail',256,4]]) {
+  ['IconFace',64,64], ['IconRim',64,64], ['MetalRim',64,64], ['MetalInset',64,64], ['IconLight',64,64], ['IconShade',64,64], ['IconGlow',64,64], ['Rail',256,4]]) {
   const b = fs.readFileSync(path.join(dir, 'Media', `${file}.tga`));
   assert.equal(b[2], 2); assert.equal(b[16], 32); assert.equal(b[17], 0x28);
   assert.equal(b.readUInt16LE(12), w); assert.equal(b.readUInt16LE(14), h);

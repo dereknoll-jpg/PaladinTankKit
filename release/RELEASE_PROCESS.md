@@ -11,3 +11,5 @@
 - For 1.0.7, publish only the annotated tag `PaladinTankKit-1.0.7.zip` using `release/RELEASE_NOTES.md` as its message. Keep the TOC and archive at 1.0.7; do not also push v1.0.7.
 
 - For 1.0.8, use only the annotated tag `PaladinTankKit-1.0.8.zip`, carrying `release/RELEASE_NOTES.md` as its full message. This preserves the established CurseForge archive-style display name. Do not also publish v1.0.8.
+
+- Version 1.1 uses 1.1.0 in the TOC, package metadata and archive. Publish only the annotated tag `PaladinTankKit-1.1.0.zip`, using release/RELEASE_NOTES.md as its message. The matching archive is PaladinTankKit-1.1.0.zip. Do not publish a second version tag.

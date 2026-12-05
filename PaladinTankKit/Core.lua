@@ -1,6 +1,6 @@
 local _, PTK = ...
 
-PTK.version = "1.0.8"
+PTK.version = "1.1.0"
 -- Forever marking is player-triggered. The retained queue is never armed in this mode.
 PTK.assistedMarking = true
 PTK.timerKeys = {"seal", "ground", "justice", "holy", "bulwark"}
@@ -11,7 +11,9 @@ PTK.defaults = { enabled = true, locked = true, scale = 1, horizon = 30,
     trackSeal=true, trackGround=true, trackJustice=true, trackHoly=true, trackBulwark=true,
     showIronCreed=true, showSpellBlock=true, showBulwarkActive=true, forbearanceAware=true,
     warnCleanse=true, encounterCues=true, protectionExpiryCue=true, bulwarkFill=true,
-    warnMissingShield=true,gearAdvice=true,
+    warnMissingShield=true,gearAdvice=true,bisHighlights=true,smartGear=true,gearSetGuard=true,
+    gearProfile="balanced",allowLighterArmor=false,farmList=true,bisProfile="farm",preferredAura="devotion",
+    metalSkin=true,stateAnimations=true,
     gearEnemyOffset=3,autoOpenNotes=true }
 PTK.definitions = {
     seal = { label = "Seal", ids = {
@@ -73,6 +75,10 @@ function PTK:InitializeDB()
     self.db.groundDuration = math.max(4, math.min(20, self.db.groundDuration))
     if not self:Number(self.db.gearEnemyOffset) then self.db.gearEnemyOffset=3 end
     self.db.gearEnemyOffset=math.max(0,math.min(3,math.floor(self.db.gearEnemyOffset)))
+    if not ({balanced=true,survival=true,threat=true})[self.db.gearProfile] then self.db.gearProfile="balanced" end
+    if not ({farm=true,realistic=true,tier05=true,threat=true})[self.db.bisProfile] then self.db.bisProfile="farm" end
+    if not ({devotion=true,retribution=true,fire=true,frost=true,shadow=true})[self.db.preferredAura] then self.db.preferredAura="devotion" end
+    if type(self.db.bisCollected)~="table" then self.db.bisCollected={} end
     if type(self.db.observedDurations)~="table" then self.db.observedDurations={} end
     self.memory, self.spells, self.byID, self.byName = {}, {}, {}, {}
     self.used, self.cooldownTimers, self.readyUntil = {}, {}, {}
@@ -180,7 +186,7 @@ function PTK:Warnings()
     local missing = {}
     local status=self:TankBuffStatus()
     if status and status.fury=="missing" then missing[#missing+1]="Righteous Fury" end
-    if status and status.devotion=="missing" then missing[#missing+1]="Devotion Aura" end
+    if status and status.devotion=="missing" then missing[#missing+1]=self:PreferredAura().name end
     local buffs = #missing > 0 and ("Missing: " .. table.concat(missing, " / ")) or ""
     return shield and (shield .. (buffs ~= "" and (" / " .. buffs) or "")) or buffs
 end

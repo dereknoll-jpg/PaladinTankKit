@@ -42,6 +42,10 @@ function P:CreateProtectionUI(makeTile,tooltip,makeText)
             tile.absorbFill:SetBlendMode("ADD");tile.absorbFill:SetVertexColor(.45,.85,.62,.28)
             tile.absorbFill:SetPoint("BOTTOMLEFT",tile,"BOTTOMLEFT",1,1)
             tile.absorbFill:Hide()
+            tile.absorbEdge=tile:CreateTexture(nil,"ARTWORK",nil,4)
+            tile.absorbEdge:SetTexture("Interface\\AddOns\\PaladinTankKit\\Media\\Rail")
+            tile.absorbEdge:SetBlendMode("ADD");tile.absorbEdge:SetVertexColor(.84,1,.74,.7)
+            tile.absorbEdge:SetSize(16,1.5);tile.absorbEdge:Hide()
         end
     end
     self.bulwarkTile.lock=makeText(self.bulwarkTile,10,1,.65,.28)
@@ -66,18 +70,22 @@ function P:RenderProtection(now,fb,suppressed)
             and (def.key=="cleanse" or (aura.expires and aura.expires>now))
         if def.key=="cleanse" and not self.db.warnings then visible=false end
         local m=tile.motion
-        if visible and m.state~="active" then m.entered=now end
+        local refreshed=visible and aura.expires and m.expiration and aura.expires>m.expiration+.5
+        if visible and (m.state~="active" or refreshed) then
+            m.entered=now;m.expiryAt=nil;tile.absorbFraction=nil
+        end
         local dt=math.max(0,math.min(.1,now-(m.at or now)))
         m.at=now;m.state=visible and "active" or "hidden"
+        m.expiration=visible and aura.expires or nil
         -- Disabling/hiding a feature is immediate; natural arrivals/departures ease.
-        local immediate=not self.db[def.option] or suppressed or not self.db.effects or self.db.reducedMotion
+        local immediate=not self.db[def.option] or suppressed or not self.db.effects or self.db.reducedMotion or not self.db.stateAnimations
         m.alpha=immediate and (visible and 1 or 0) or (m.alpha+((visible and 1 or 0)-m.alpha)*(1-math.exp(-22*dt)))
         if m.alpha<.002 then m.alpha=0 end
         tile:SetShown(visible or m.alpha>0);tile:SetAlpha(m.alpha)
         local age=now-m.entered
-        local animated=self.db.effects and not self.db.reducedMotion
+        local animated=self.db.effects and self.db.stateAnimations and not self.db.reducedMotion
         local arrival=animated and visible and math.max(0,1-age/.45) or 0
-        local glow=animated and visible and (math.sin(age*2.6)+1)*.025 or 0
+        local glow=0
         local r,g,b=.94,.79,.46
         if def.key=="block" then r,g,b=.61,.81,1 end
         if def.key=="absorb" then r,g,b=.74,.91,.69 end
@@ -85,10 +93,14 @@ function P:RenderProtection(now,fb,suppressed)
         tile.expiring=not not (visible and self.db.protectionExpiryCue and self.db.effects
             and (def.key=="iron" or def.key=="block") and not aura.estimated and aura.expires-now<=2)
         if tile.expiring then r,g,b=1,.56,.16 end
+        if tile.expiring and not m.expiryAt then m.expiryAt=now end
+        if animated and m.expiryAt then glow=math.sin(math.min(1,(now-m.expiryAt)/.7)*math.pi)*.08 end
         tile.halo:SetVertexColor(r,g,b);tile.halo:SetAlpha(self.db.effects and visible and (.13+glow+arrival*.12) or 0)
         tile.rim:SetVertexColor(r,g,b);tile.rim:SetAlpha(tile.expiring and 1 or .78)
+        self:ApplyMetalSkin(tile,r,g,b,visible)
         tile.faceLight:SetVertexColor(r,g,b);tile.faceLight:SetAlpha(self.db.effects and .13 or 0)
-        tile.shade:SetAlpha(.36);tile.wash:SetAlpha(0);tile.trail:SetAlpha(0);tile.pin:Hide()
+        tile.shade:SetAlpha(self.db.metalSkin and .21 or .36);tile.wash:SetAlpha(0);tile.trail:SetAlpha(0);tile.pin:Hide()
+        tile.sweep:ClearAllPoints();tile.sweep:SetPoint("CENTER",tile,"CENTER",tile.iconMask and (-8+(1-arrival)*16) or 0,0)
         tile.sweep:SetAlpha(arrival>0 and math.sin((1-arrival)*math.pi)*.35 or 0)
         tile.icon:SetDesaturated(false);tile.icon:SetAlpha(1)
         tile:SetScale(1+arrival*.045)
@@ -97,14 +109,16 @@ function P:RenderProtection(now,fb,suppressed)
             local show=visible and self.db.bulwarkFill and not aura.estimated and aura.amount and aura.capacity and aura.capacity>0
             if show then
                 local ratio=math.max(0,math.min(1,aura.amount/aura.capacity))
-                local smooth=self.db.effects and not self.db.reducedMotion
+                local smooth=self.db.effects and self.db.stateAnimations and not self.db.reducedMotion
                 tile.absorbFraction=smooth and tile.absorbFraction and
                     (tile.absorbFraction+(ratio-tile.absorbFraction)*(1-math.exp(-18*dt))) or ratio
                 local fill=tile.absorbFraction
                 tile.absorbFill:SetSize(16,math.max(.01,16*fill))
                 tile.absorbFill:SetTexCoord(0,1,1-fill,1)
                 tile.absorbFill:SetShown(fill>0)
-            else tile.absorbFill:Hide();tile.absorbFraction=nil end
+                tile.absorbEdge:ClearAllPoints();tile.absorbEdge:SetPoint("BOTTOMLEFT",tile,"BOTTOMLEFT",1,1+16*fill)
+                tile.absorbEdge:SetShown(fill>0 and self.db.effects)
+            else tile.absorbFill:Hide();tile.absorbEdge:Hide();tile.absorbFraction=nil end
         end
         if tile:IsShown() then any=true end
     end

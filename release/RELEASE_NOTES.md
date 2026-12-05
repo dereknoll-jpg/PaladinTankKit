@@ -1,11 +1,27 @@
-# Paladin TankKit 1.0.8
+# Paladin TankKit 1.1.0
 
-- Added a single, balanced Protection item score using weighted defensive and Holy-threat stats.
-- Item tooltips show just **Protection: Yes - +X% upgrade** or **Protection: No upgrade**. The percentage is the relative improvement over the equipped item's weighted score, not predicted DPS, threat or survivability.
-- Rings/trinkets give one answer, naming the equipped slot to replace only when beneficial. Equal-score items and downgrades show No without a negative percentage.
-- Removed the separate AoE/aggro/tankiness rows, stat-change lists, warnings, expanded Shift display and old verbose-display switches.
-- Fixed broad incomplete-data rejection of ordinary items with equip/use spells or no required-level field. The model scores readable static stats; unmodeled effects are not simulated. Genuinely missing/secret core data is retried without showing a false verdict or an incomplete-data block.
-- Kept useful hit/expertise weighting, native level conversions, shield/weapon setup and wearability guards, item caching and no automatic equips.
-- Supported boss plans open visibly on selection by default. Share party explicitly posts to PARTY, never automatically, with existing rate limits and private previews preserved.
+## Gear advice
 
-Exact weights and percentage calculations are documented in PaladinTankKit/GEAR_MODEL.md. All 1,112 automated checks pass, including 44 one-line gear/scoring cases and 17 boss-plan discovery/sharing cases. The recommendation is a static item-score comparison; special effects and actual combat performance are not simulated.
+- Added Balanced, Survival and Dungeon Threat profiles.
+- Higher-level gear now shows as an upgrade before it can be equipped. The tooltip includes the required level: Protection: Yes - +22.8% upgrade at level 40.
+- Added an optional safeguard against replacing heavier body armor with Mail, Leather or Cloth. Lighter armor swaps are off by default. Cloaks and jewelry are unaffected.
+- Fixed separate bonus armor being missed or counted twice, including Heavy Mithril Gauntlet.
+- Fixed flat Defense bonuses on items such as Risen Sentry's Links when rating conversion data is unavailable.
+- Incomplete item reads now retry instead of remaining cached.
+- Added level, talent and Fury weapon-speed weighting, useful hit/Expertise/Defense limits, and the current health-per-Stamina conversion.
+- Added Deathbone and Soulforge set handling. Static bonuses are included in comparisons; an optional safeguard preserves existing proc bonuses without estimating their uptime.
+- Upgrade percentages compare weighted item scores: (new score - equipped score) / equipped score x 100.
+
+## BiS gear
+
+- Added gold pre-raid BiS labels for Farm Only, Realistic, Tier 0.5 and Max Threat & Damage setups.
+- Added a personal farm checklist with item sources, saved checkmarks and ownership updates while the page is open.
+- BiS labels, the checklist and gear recommendations have separate switches.
+
+## Tank reminders and appearance
+
+- Added preferred Devotion, Retribution, Fire Resistance, Frost Resistance and Shadow Resistance aura settings. Equal or higher-rank coverage from another group Paladin prevents duplicate reminders.
+- Added optional metal icon rims, recessed edges, warm lighting and a fixed Skull/X mount.
+- Updated protection icons with arrival sweeps, a single expiration pulse and smooth readable absorb depletion.
+- Added separate material and animation controls. Reduced Motion, effects-off and middle-click hiding remain supported.
+- Added Gear advice and BiS farm list settings. The existing five sliding timer types and fixed protection row are unchanged.
