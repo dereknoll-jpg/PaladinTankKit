@@ -50,7 +50,7 @@ function P:ProtectionGearScore(item,current,context)
     return math.max(0,score)
 end
 
-function P:ProtectionGearUpgrade(candidate,current,context)
+function P:LegacyGearUpgrade(candidate,current,context)
     -- Value and eligibility are separate: a future upgrade is worth keeping.
     -- Compare both items at its earliest usable level, retaining today's known
     -- talents/outfit rather than inventing future equipment or talent points.
@@ -78,6 +78,22 @@ function P:ProtectionGearUpgrade(candidate,current,context)
     local gain=newScore-oldScore
     return {yes=not blocked and not protected and gain>0.0001,percent=oldScore>0 and math.max(0,gain/oldScore*100) or nil,
         gain=gain,newScore=newScore,oldScore=oldScore,requiresLevel=future}
+end
+
+function P:ProtectionGearUpgrade(candidate,current,context)
+    if not self.db.smartGear then return self:LegacyGearUpgrade(candidate,current,context) end
+    if InCombatLockdown() or candidate.partial or current.partial then return end
+    local result=self:CharacterGearUpgrade(candidate,current,context)
+    if not result then return end
+    local required=math.max(candidate.required or 0,candidate.classID==4 and candidate.subclass==4 and 40 or 0)
+    local blocked=candidate.unusable or required>60
+        or (not self.db.allowLighterArmor and bodyArmor[candidate.equipLoc] and candidate.classID==4 and current.classID==4
+            and self:Number(candidate.subclass) and self:Number(current.subclass)
+            and candidate.subclass>=1 and candidate.subclass<=4 and current.subclass<=4 and candidate.subclass<current.subclass)
+        or candidate.equipLoc=="INVTYPE_2HWEAPON" or current.equipLoc=="INVTYPE_2HWEAPON"
+        or (current.equipLoc=="INVTYPE_SHIELD" and candidate.equipLoc~="INVTYPE_SHIELD")
+    result.yes=result.yes and not blocked
+    return result
 end
 
 function P:AddGearComparison(tooltip,link)

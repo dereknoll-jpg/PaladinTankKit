@@ -1,4 +1,7 @@
 local p,n=TEST_NS,0
+-- Archived fixed-score regression suite. The default player-based model has
+-- its own native-snapshot and tooltip integration coverage in gear-character.lua.
+p.ProtectionGearUpgrade=p.LegacyGearUpgrade
 local function check(v,message)assert(v,message);n=n+1 end
 local function event(name,...)p.events.scripts.OnEvent(p.events,name,...)end
 local items,equipment,tooltipLines={},{},{}

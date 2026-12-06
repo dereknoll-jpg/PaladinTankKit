@@ -1,4 +1,8 @@
-# Protection gear scoring — 1.1.0
+# Protection gear calculations
+
+**Default in 1.1.1: [player-based calculations](GEAR_CHARACTER_MODEL.md).** The new model uses character snapshots and before/after outcomes, not the fixed item weights below. Its percentages describe the modeled change for the chosen goal. The remainder of this file documents the archived 1.1.0 evaluator and legacy opt-out, including historical fixture percentages; those are not target results for the new model.
+
+## Archived 1.1.0 fixed-score model
 
 December 5 research and the gold pre-raid BiS catalog are documented in [PROTECTION_RESEARCH.md](PROTECTION_RESEARCH.md). Smart comparisons are now optional and enabled by default. Gold membership is independent of the score and never forces an equip recommendation. All profiles remain declared heuristics, not combat simulation results.
 

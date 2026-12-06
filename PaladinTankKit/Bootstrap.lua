@@ -83,7 +83,8 @@ events:SetScript("OnEvent", function(_, event, ...)
             if encounterElapsed>=.2 then PTK:UpdateEncounterCue();encounterElapsed=0 end
             if animationElapsed >= 1/60 then PTK:Render(); animationElapsed = 0 end
         end)
-        for _,name in ipairs({"GET_ITEM_INFO_RECEIVED","PLAYER_LEVEL_UP","UNIT_STATS","UNIT_MAXHEALTH","BAG_UPDATE_DELAYED","BANKFRAME_CLOSED"})do events:RegisterEvent(name) end
+        for _,name in ipairs({"GET_ITEM_INFO_RECEIVED","PLAYER_LEVEL_UP","UNIT_STATS","UNIT_MAXHEALTH","BAG_UPDATE_DELAYED","BANKFRAME_CLOSED",
+            "UNIT_MAXPOWER","UNIT_ATTACK_POWER","UNIT_DAMAGE","COMBAT_RATING_UPDATE"})do events:RegisterEvent(name) end
         PTK:InstallGearTooltips()
         PTK:UpdatePermissionAlert(); PTK:Render()
         PTK:Print("Loaded "..PTK.version..". /ptk for settings; bind Skull in WoW's Key Bindings.")
@@ -95,7 +96,8 @@ events:SetScript("OnEvent", function(_, event, ...)
     if event=="PLAYER_EQUIPMENT_CHANGED" or event=="BAG_UPDATE_DELAYED" or event=="BANKFRAME_CLOSED"
         or event=="PLAYER_REGEN_ENABLED" then PTK:RefreshFarmList() end
     if event=="BAG_UPDATE_DELAYED" or event=="BANKFRAME_CLOSED" then return end
-    if event=="UNIT_STATS" or event=="UNIT_MAXHEALTH" then
+    if event=="COMBAT_RATING_UPDATE" then PTK.gearContext=nil;return end
+    if event=="UNIT_STATS" or event=="UNIT_MAXHEALTH" or event=="UNIT_MAXPOWER" or event=="UNIT_ATTACK_POWER" or event=="UNIT_DAMAGE" then
         local unit=...
         if PTK:Readable(unit) and unit=="player" then PTK.gearContext=nil end
         return
@@ -119,6 +121,7 @@ events:SetScript("OnEvent", function(_, event, ...)
     elseif event == "UNIT_AURA" or event=="UNIT_ABSORB_AMOUNT_CHANGED" then
         local unit = ...
         if not PTK:Readable(unit) or unit ~= "player" then return end
+        PTK.gearContext=nil
     elseif event == "SPELLS_CHANGED" or event == "PLAYER_TALENT_UPDATE" then
         if InCombatLockdown() then PTK.spellKnowledgeDirty=true;return end
         PTK:DiscoverSpells()
@@ -126,6 +129,7 @@ events:SetScript("OnEvent", function(_, event, ...)
     elseif event == "PLAYER_REGEN_DISABLED" then
         PTK.preview = false; PTK:SyncSettings()
     elseif event == "PLAYER_REGEN_ENABLED" then
+        PTK.gearContext=nil
         PTK:Position()
         PTK:ResetMarking()
         if PTK.spellKnowledgeDirty then PTK.spellKnowledgeDirty=nil;PTK:DiscoverSpells() end

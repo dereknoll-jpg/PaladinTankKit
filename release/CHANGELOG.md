@@ -1,3 +1,14 @@
+# 1.1.1
+
+- Replaced default fixed gear weights with before/after calculations using current player stats, shield block value, weapon damage and talents.
+- Added Spirit, MP5, mana pool and Reverence regeneration to gear comparisons.
+- Added capped block mitigation, Shield Specialization mana returns and native armor effectiveness.
+- Applied talent bonuses to replacement stats without multiplying existing character bonuses again.
+- Changed upgrade percentages to the estimated character improvement for the selected goal.
+- Kept one Yes/No tooltip line, future-level recommendations and optional legacy scoring.
+- Added Spirit/MP5 item parsing and separate shield block-value parsing.
+- Kept character reads on demand outside combat; relevant stat and aura events invalidate cached comparisons.
+
 # 1.1.0
 
 ## Gear advice

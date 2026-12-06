@@ -1,12 +1,15 @@
-Paladin TankKit 1.1.0 - WoW Forever 1.60.1 (Interface 16001)
+Paladin TankKit 1.1.1 - WoW Forever 1.60.1 (Interface 16001)
 Mark. Track. Protect.
 
 /ptk opens settings. /ptk version prints the installed version.
 
 Gear advice: Balanced, Survival or Dungeon Threat. A better item can show Yes
 before its required level; keep it for later. Bonus armor and fixed Defense are
-included. Lighter body-armor swaps require an opt-in. Percentages compare weighted
-item scores; see GEAR_MODEL.md for the calculations and supported set bonuses.
+included. Lighter body-armor swaps require an opt-in. Player-based comparisons use
+your health, armor, shield, talents, weapon damage and Spirit/mana regeneration.
+Percentages estimate the change for the selected goal under a reference encounter.
+They are not exact performance predictions. Disable Player-based comparisons to
+use legacy item weights. See GEAR_MODEL.md for calculations and limitations.
 
 BiS farm list: choose a pre-raid setup, track collected pieces and view sources.
 Gold BiS membership is independent of the equipped-item recommendation.

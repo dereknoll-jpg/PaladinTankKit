@@ -11,6 +11,25 @@ local sets={
 local setItems={[14624]=124,[14622]=124,[14620]=124,[14623]=124,[14621]=124,
     [226985]=1673,[226986]=1673,[226987]=1673,[226988]=1673,[226989]=1673,
     [226990]=1673,[226991]=1673,[226992]=1673,[226971]=1673}
+
+function P:CharacterGearSetDelta(candidate,current,context)
+    local delta={}
+    if not self.db.gearSetGuard then return delta,false end
+    local oldSet,newSet=self:GearItemSet(current),self:GearItemSet(candidate)
+    if oldSet==newSet then return delta,false end
+    if not context.setCounts then return end
+    local protected=false
+    for id,record in pairs(sets)do
+        local before=context.setCounts[id] or 0
+        local after=before+(newSet==id and 1 or 0)-(oldSet==id and 1 or 0)
+        for threshold,bonus in pairs(record.static)do
+            local change=(after>=threshold and 1 or 0)-(before>=threshold and 1 or 0)
+            for key,value in pairs(bonus)do delta[key]=(delta[key] or 0)+change*value end
+        end
+        if before>=record.proc and after<record.proc then protected=true end
+    end
+    return delta,protected
+end
 function P:GearItemSet(item)return item and (sets[item.setID] and item.setID or setItems[item.id]) end
 
 function P:GearSetCounts()

@@ -2,6 +2,8 @@
 
 Reviewed **December 5, 2026**. This is a dated evidence review, a gear-model audit, and a roadmap. It does not certify a universal optimum. Follow-up implementation 1.1.0 adds the BiS catalog, optional gear profiles/set protection, personal farm list, aura assignments and both visual proposals. The research findings below record the model as it stood during review; current implemented formulas are in GEAR_MODEL.md. Taunt recovery and pull debrief remain proposals.
 
+The 1.1.1 follow-up uses native player snapshots, shield mitigation, Spirit/MP5 regeneration and before/after goal ratios. Current formulas, encounter assumptions, source corrections and exclusions are documented in [GEAR_CHARACTER_MODEL.md](GEAR_CHARACTER_MODEL.md). The historical item-score values below are not calibration targets for that model.
+
 ## Which advice to trust
 
 Use dated Blizzard hotfixes for changes, current Forever spell/item records for identities and effects, then specialist guides for strategy. When a current tooltip and an older announcement disagree, prefer the current effect and validate against the live client. A guide's page update date does not mean every paragraph was retested. Retail, TBC, Wrath and Era formulas must not enter this model merely because an item/spell has the same name. Historical comments carried onto a Forever database page are not Forever evidence.

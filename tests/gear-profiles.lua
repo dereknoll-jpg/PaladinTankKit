@@ -1,4 +1,6 @@
 local p,n=TEST_NS,0
+-- Preserve 1.1.0 score/cap regressions independently of the new default model.
+p.ProtectionGearUpgrade=p.LegacyGearUpgrade
 local function check(v,message)assert(v,message);n=n+1 end
 local function near(a,b)return math.abs(a-b)<.00001 end
 local function item(id,values,loc)

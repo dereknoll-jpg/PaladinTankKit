@@ -45,7 +45,7 @@ const gear = scenario('PALADIN');
 gear(fs.readFileSync(path.join(__dirname, 'gear-advice.lua'), 'utf8'), 'Protection gear recommendations');
 const bis = scenario('PALADIN');
 bis(fs.readFileSync(path.join(__dirname, 'bis-tooltips.lua'), 'utf8'), 'Gold pre-raid BiS highlights');
-for (const file of ['gear-profiles','farm-list','aura-choice','visual-polish']) {
+for (const file of ['gear-profiles','gear-character','farm-list','aura-choice','visual-polish']) {
   scenario('PALADIN')(fs.readFileSync(path.join(__dirname, file+'.lua'), 'utf8'), file);
 }
 const discovery = scenario('PALADIN');

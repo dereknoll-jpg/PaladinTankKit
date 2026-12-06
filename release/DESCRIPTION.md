@@ -10,13 +10,13 @@ Compare loot against what you wear with a simple **Yes / No upgrade** recommenda
 
 Higher-level upgrades are worth keeping, too:
 
-**Protection: Yes - +22.8% upgrade at level 40**
+**Protection: Yes - +1.2% upgrade at level 40**
 
-Comparisons account for defensive and Holy-threat stats, bonus armor, useful stat limits and Fury weapon speed. Optional Deathbone and Soulforge safeguards protect set bonuses. Lighter body-armor swaps require an opt-in.
+Player-based comparisons use your health, armor, shield, avoidance, weapon damage, talents and mana regeneration, including Spirit and Reverence. Optional Deathbone and Soulforge safeguards protect set bonuses. Lighter body-armor swaps require an opt-in.
 
 Gold **pre-raid BiS** labels identify Farm Only, Realistic, Tier 0.5 and Max Threat & Damage gear. A personal checklist tracks collected pieces and shows where to find the rest.
 
-*Percentages show weighted item-score improvement, rather than a predicted increase in character damage or survivability.*
+*The example percentage is illustrative. Percentages estimate the change for your selected goal under a reference encounter; they are not exact combat-performance predictions. Player-based comparisons can be switched off to use legacy item weights.*
 
 ## Your protection, at a glance
 

@@ -6,7 +6,8 @@ P.gearSlots={INVTYPE_HEAD={1},INVTYPE_NECK={2},INVTYPE_SHOULDER={3},INVTYPE_CHES
     INVTYPE_WEAPONMAINHAND={16},INVTYPE_2HWEAPON={16},INVTYPE_SHIELD={17},INVTYPE_HOLDABLE={17},INVTYPE_RELIC={18}}
 local aliases={
     stamina={"ITEM_MOD_STAMINA_SHORT"},strength={"ITEM_MOD_STRENGTH_SHORT"},agility={"ITEM_MOD_AGILITY_SHORT"},
-    intellect={"ITEM_MOD_INTELLECT_SHORT"},armor={"RESISTANCE0_NAME","ITEM_MOD_ARMOR_SHORT","ITEM_MOD_EXTRA_ARMOR_SHORT"},
+    intellect={"ITEM_MOD_INTELLECT_SHORT"},spirit={"ITEM_MOD_SPIRIT_SHORT"},mp5={"ITEM_MOD_POWER_REGEN0_SHORT","ITEM_MOD_MANA_REGENERATION_SHORT"},
+    mana={"ITEM_MOD_MANA_SHORT"},armor={"RESISTANCE0_NAME","ITEM_MOD_ARMOR_SHORT","ITEM_MOD_EXTRA_ARMOR_SHORT"},
     sp={"ITEM_MOD_SPELL_POWER_SHORT","ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"},holy={"ITEM_MOD_HOLY_DAMAGE_SHORT"},
     ap={"ITEM_MOD_ATTACK_POWER_SHORT"},health={"ITEM_MOD_HEALTH_SHORT"},blockValue={"ITEM_MOD_BLOCK_VALUE_SHORT"},
     defense={"ITEM_MOD_DEFENSE_SKILL_SHORT"},dps={"ITEM_MOD_DAMAGE_PER_SECOND_SHORT"}}
@@ -57,7 +58,7 @@ function P:ReadGearItem(link)
     end
     local lines=self:Field(self:GearTooltipData(link),"lines")
     local percents={}
-    local displayedArmor,displayedBonusArmor
+    local displayedArmor,displayedBonusArmor,displayedBlock,displayedBonusBlock
     local english=not GetLocale or self:Call(GetLocale)=="enUS" or self:Call(GetLocale)=="enGB"
     if type(lines)=="table" then
         for _,line in ipairs(lines)do
@@ -67,6 +68,8 @@ function P:ReadGearItem(link)
             if type(value)=="string" then
                 value=value:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r",""):lower()
                 if english and value:find("^classes:") and not value:find("paladin",1,true) then item.unusable=true end
+                local displayedDPS=english and tonumber(value:match("([%d%.]+)%s+damage per second"))
+                if displayedDPS and item.stats.dps==0 then item.stats.dps=displayedDPS end
                 local number=tonumber(value:match("([%d%.]+)%%"))
                 -- Never parse set/proc/temporary bonuses as permanent item stats.
                 local conditional=value:find("set:",1,true) or value:find("use:",1,true) or value:find("chance on",1,true)
@@ -81,6 +84,12 @@ function P:ReadGearItem(link)
                     local bonus=tonumber(value:match("^%+(%d+)%s+armor$"))
                     if base then displayedArmor=base end
                     if bonus then displayedBonusArmor=(displayedBonusArmor or 0)+bonus end
+                    local block=tonumber(value:match("^(%d+)%s+block$"))
+                    if block then displayedBlock=block end
+                    local bonusBlock=tonumber(value:match("^equip: increases the block value of your shield by (%d+)"))
+                    if bonusBlock then displayedBonusBlock=bonusBlock end
+                    local mp5=tonumber(value:match("^equip: restores (%d+) mana per 5 sec"))
+                    if mp5 then item.stats.mp5=mp5 end
                 end
                 if english then item.speed=tonumber(value:match("speed%s+([%d%.]+)")) or item.speed end
                 if english and number and not conditional then
@@ -105,6 +114,9 @@ function P:ReadGearItem(link)
     -- Use their displayed total when both are present; raw stat aliases may
     -- already include the bonus and must never be summed with it again.
     if displayedArmor and displayedBonusArmor then item.stats.armor=displayedArmor+displayedBonusArmor end
+    if displayedBlock then item.stats.blockValue=displayedBonusBlock and displayedBlock+displayedBonusBlock
+        or math.max(item.stats.blockValue,displayedBlock)
+    elseif displayedBonusBlock then item.stats.blockValue=math.max(item.stats.blockValue,displayedBonusBlock) end
     for key,definition in pairs(ratings)do
         local rawValue,readable=self:Field(raw,definition[1])
         if not readable then item.partial=true end
@@ -158,6 +170,7 @@ function P:GearCharacter()
     for _,key in ipairs({"level","hpPerStamina","meleeHit","spellHit","expertise"})do
         if not self:Number(context[key]) then context[key]=nil end
     end
+    if self.db.smartGear then self:ReadGearCharacterStats(context) end
     self.gearContext=context
     return context
 end
