@@ -41,6 +41,7 @@ const polish = scenario('PALADIN');
 polish(fs.readFileSync(path.join(__dirname, 'protection-polish.lua'), 'utf8'), 'Protection polish and scan efficiency');
 const combatProtection = scenario('PALADIN');
 combatProtection(fs.readFileSync(path.join(__dirname, 'combat-protection.lua'), 'utf8'), 'First-cast combat protection');
+scenario('PALADIN')(fs.readFileSync(path.join(__dirname, 'hud-position.lua'), 'utf8'), 'HUD position persistence');
 const gear = scenario('PALADIN');
 gear(fs.readFileSync(path.join(__dirname, 'gear-advice.lua'), 'utf8'), 'Protection gear recommendations');
 const bis = scenario('PALADIN');

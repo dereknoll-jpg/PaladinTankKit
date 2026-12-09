@@ -1,3 +1,10 @@
+# 1.1.2
+
+- Fixed the HUD jumping after combat when moved at a non-default scale.
+- Saved new HUD positions independently of HUD scale and preserved existing saved positions.
+- Stopped reapplying the HUD anchor after every fight unless a layout change is pending.
+- Fixed interrupted drags losing their position when combat starts or the HUD is locked.
+
 # 1.1.1
 
 - Replaced default fixed gear weights with before/after calculations using current player stats, shield block value, weapon damage and talents.

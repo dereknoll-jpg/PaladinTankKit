@@ -41,8 +41,8 @@ Features have individual controls. Adjust the HUD scale and position, choose war
 
 ## Installation
 
-Extract `PaladinTankKit-1.1.1.zip` into `World of Warcraft/_forever_/Interface/AddOns/`. The addon file should be at `AddOns/PaladinTankKit/PaladinTankKit.toc`. Restart the game after a first installation; use `/reload` after an update. Settings are saved per character.
+Extract `PaladinTankKit-1.1.2.zip` into `World of Warcraft/_forever_/Interface/AddOns/`. The addon file should be at `AddOns/PaladinTankKit/PaladinTankKit.toc`. Restart the game after a first installation; use `/reload` after an update. Settings are saved per character.
 
 ## Development
 
-Run `npm ci`, `npm test`, and `npm run package`. The archive uses the version in the TOC. The current version is `1.1.1`. See [the gear model](PaladinTankKit/GEAR_MODEL.md), [research sources](PaladinTankKit/PROTECTION_RESEARCH.md) and [release notes](release/RELEASE_NOTES.md).
+Run `npm ci`, `npm test`, and `npm run package`. The archive uses the version in the TOC. The current version is `1.1.2`. See [the gear model](PaladinTankKit/GEAR_MODEL.md), [research sources](PaladinTankKit/PROTECTION_RESEARCH.md) and [release notes](release/RELEASE_NOTES.md).

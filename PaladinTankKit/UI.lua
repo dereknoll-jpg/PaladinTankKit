@@ -66,16 +66,51 @@ function PTK:RestoreTimers()
     self:Print("All timers and protection reminders restored. Inactive effects remain hidden.")
 end
 
+function PTK:SaveHUDPosition()
+    if InCombatLockdown() then return false end
+    local f=self.frame
+    local ok,x,y=pcall(f.GetCenter,f)
+    local parentOK,px,py=pcall(UIParent.GetCenter,UIParent)
+    local scale=self:Call(f.GetEffectiveScale,f)
+    local parentScale=self:Call(UIParent.GetEffectiveScale,UIParent)
+    if not ok or not parentOK or not self:Number(x) or not self:Number(y) or not self:Number(px) or not self:Number(py)
+        or not self:Number(scale) or scale<=0 or not self:Number(parentScale) or parentScale<=0 then return false end
+    -- GetCenter is in each frame's own coordinates. Save one shared space so
+    -- changing HUD scale cannot corrupt the offset restored after combat/reload.
+    local ratio=scale/parentScale
+    self.db.position={x=x*ratio-px,y=y*ratio-py,space="UIParent"}
+    return true
+end
+
+function PTK:FinishHUDDrag(discard)
+    if not self.draggingHUD then return false end
+    if discard then self.discardHUDDrag=true end
+    if InCombatLockdown() then self.pendingDragStop=true;return false end
+    self.frame:StopMovingOrSizing()
+    local saved=not self.discardHUDDrag and self:SaveHUDPosition()
+    self.draggingHUD,self.pendingDragStop,self.discardHUDDrag=nil,nil,nil
+    return saved
+end
+
 function PTK:Position()
     if InCombatLockdown() then self.pendingPosition=true; return end
     self.pendingPosition=nil
+    self:FinishHUDDrag()
     local f, p = self.frame, self.db.position
+    f:SetScale(self.db.scale)
+    local ratio=1
+    if type(p)=="table" and p.space=="UIParent" then
+        local scale=self:Call(f.GetEffectiveScale,f)
+        local parentScale=self:Call(UIParent.GetEffectiveScale,UIParent)
+        if not self:Number(scale) or scale<=0 or not self:Number(parentScale) or parentScale<=0 then return end
+        ratio=parentScale/scale
+    end
     f:ClearAllPoints()
     if type(p) == "table" and self:Number(p.x) and self:Number(p.y) then
-        -- Center offsets survive UI resolution changes; clamping keeps the anchor reachable.
-        f:SetPoint("CENTER", UIParent, "CENTER", p.x, p.y)
+        -- Unversioned positions retain their existing appearance. New drags use
+        -- UIParent offsets converted back to the HUD's own anchor coordinates.
+        f:SetPoint("CENTER", UIParent, "CENTER", p.x*ratio, p.y*ratio)
     else f:SetPoint("CENTER", UIParent, "CENTER", 0, -155) end
-    f:SetScale(self.db.scale)
 end
 
 function PTK:CreateUI()
@@ -86,13 +121,11 @@ function PTK:CreateUI()
     local anchor = CreateFrame("Button", nil, f)
     self.anchor = anchor
     anchor:SetAllPoints(); anchor:RegisterForDrag("LeftButton")
-    anchor:SetScript("OnDragStart", function() if not self.db.locked and not InCombatLockdown() then f:StartMoving() end end)
+    anchor:SetScript("OnDragStart", function()
+        if not self.db.locked and not InCombatLockdown() then self.draggingHUD=true;f:StartMoving() end
+    end)
     anchor:SetScript("OnDragStop", function()
-        if InCombatLockdown() then return end
-        f:StopMovingOrSizing()
-        local x, y = f:GetCenter()
-        local px, py = UIParent:GetCenter()
-        if x and y and px and py then self.db.position = {x = x - px, y = y - py} end
+        if self:FinishHUDDrag() then self:Position() end
     end)
     anchor:SetScript("OnClick", function(_, button) if button == "RightButton" then self:ToggleSettings() end end)
     anchor:RegisterForClicks("RightButtonUp")
@@ -236,6 +269,7 @@ function PTK:Render()
         or (seal and seal.active) or ground or justice or (holy and holy.active) or bulwark or warning ~= "" or (fb and fb.active)
         or next(self.protection or {})~=nil or self.personalCleanse~=nil
     self:HUDOpacity(active and 1 or (self.db.idleFade and 0.25 or 1), now)
+    if self.db.locked and self:FinishHUDDrag() then self:Position() end
     self.anchor:EnableMouse(not self.db.locked)
     self.anchorLabel:SetShown(not self.db.locked)
     self.anchorBG:SetShown(not self.db.locked)

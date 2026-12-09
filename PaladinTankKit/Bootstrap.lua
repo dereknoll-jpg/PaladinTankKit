@@ -39,7 +39,7 @@ function PTK:Command(message)
     elseif cmd == "version" then self:Print("Loaded version "..self.version);return
     elseif cmd == "restore" then self:RestoreTimers();return
     elseif cmd == "markstatus" then self:PrintMarkingStatus();return
-    elseif cmd == "reset" then self.db.position = nil; self.db.scale = 1; self:Position()
+    elseif cmd == "reset" then self:FinishHUDDrag(true);self.db.position = nil; self.db.scale = 1; self:Position()
     elseif cmd == "ground" then
         local seconds = tonumber(argument)
         if not seconds or seconds < 4 or seconds > 20 then self:Print("Use /ptk ground 4-20 (seconds)."); return end
@@ -127,10 +127,11 @@ events:SetScript("OnEvent", function(_, event, ...)
         PTK:DiscoverSpells()
         for _, key in ipairs({"ground", "justice", "holy", "bulwark"}) do PTK[key .. "Tile"].icon:SetTexture(PTK.spells[key].icon) end
     elseif event == "PLAYER_REGEN_DISABLED" then
+        if PTK.draggingHUD then PTK.pendingDragStop=true end
         PTK.preview = false; PTK:SyncSettings()
     elseif event == "PLAYER_REGEN_ENABLED" then
         PTK.gearContext=nil
-        PTK:Position()
+        if PTK.pendingPosition or PTK.pendingDragStop then PTK:Position() end
         PTK:ResetMarking()
         if PTK.spellKnowledgeDirty then PTK.spellKnowledgeDirty=nil;PTK:DiscoverSpells() end
         PTK:RecoverCooldowns();PTK:RefreshAuras()

@@ -91,6 +91,8 @@ function methods:GetChecked() return self.checked end
 function methods:EnableMouse(value) self.mouse = value end
 function methods:SetPoint(...) protectedMutation(self);self.point = {...} end
 function methods:SetScale(value) protectedMutation(self);self.scale = value end
+function methods:GetScale()return self.scale or 1 end
+function methods:GetEffectiveScale()return self:GetScale()*(self.parent and self.parent:GetEffectiveScale() or 1)end
 function methods:SetTexture(value) self.texture = value end
 function methods:AddMaskTexture(value) self.mask = value end
 function methods:SetSize(w, h) self.width, self.height = w, h end
