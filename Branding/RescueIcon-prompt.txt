@@ -1,0 +1,8 @@
+Custom DI emergency artwork for Paladin TankKit.
+Generated with the built-in image generator on December 11, 2026.
+Source: RescueIcon-source.png. Export: RescueIcon-64.png and ../PaladinTankKit/Media/RescueIcon.tga.
+
+Prompt:
+Create one original square fantasy game ability icon for an emergency Divine Intervention rescue button in a minimalist Protection Paladin addon. A bold luminous ivory-gold descending angelic wing sheltering a small radiant shield, a central blazing white rescue cross, deep charcoal/navy enamel background, a restrained dark crimson emergency accent at the perimeter, warm beveled antique gold metal. Hand-painted premium game ability artwork, dramatic readable silhouette at 28 pixels, centered tight composition filling the square, no letters, no words, no numbers, no external frame, no mockup, no UI, no watermarks. One icon only. Designed to remain clear when reduced to 64 by 64.
+
+The generated PNG was resized and exported to uncompressed BGRA TGA for the game. It is original generated artwork, not extracted Blizzard spell art.

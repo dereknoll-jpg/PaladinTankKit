@@ -1,6 +1,6 @@
 local _, PTK = ...
 
-PTK.version = "1.1.2"
+PTK.version = "1.2.0"
 -- Forever marking is player-triggered. The retained queue is never armed in this mode.
 PTK.assistedMarking = true
 PTK.timerKeys = {"seal", "ground", "justice", "holy", "bulwark"}
@@ -13,7 +13,7 @@ PTK.defaults = { enabled = true, locked = true, scale = 1, horizon = 30,
     warnCleanse=true, encounterCues=true, protectionExpiryCue=true, bulwarkFill=true,
     warnMissingShield=true,gearAdvice=true,bisHighlights=true,smartGear=true,gearSetGuard=true,
     gearProfile="balanced",allowLighterArmor=false,farmList=true,bisProfile="farm",preferredAura="devotion",
-    metalSkin=true,stateAnimations=true,
+    metalSkin=true,stateAnimations=true,showDI=false,diHealersOnly=false,diPreferred="",diPreferredOnly=false,wardrobe=true,
     gearEnemyOffset=3,autoOpenNotes=true }
 PTK.definitions = {
     seal = { label = "Seal", ids = {

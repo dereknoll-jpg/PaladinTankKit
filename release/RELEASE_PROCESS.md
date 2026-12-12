@@ -17,3 +17,5 @@
 - For 1.1.1, publish only the annotated tag `PaladinTankKit-1.1.1.zip` with the full release/RELEASE_NOTES.md message and `--cleanup=verbatim` to preserve Markdown headings. TOC, Core, package metadata and archive use 1.1.1. This retains the confirmed CurseForge archive-style naming convention; do not add a v1.1.1 tag.
 
 - For 1.1.2, publish only the annotated tag `PaladinTankKit-1.1.2.zip` with the full release/RELEASE_NOTES.md message and `--cleanup=verbatim`. Core, TOC, package metadata and archive use 1.1.2. Retain the established CurseForge display-name convention; do not add a v1.1.2 tag.
+
+- For 1.2.0, publish only the annotated tag `PaladinTankKit-1.2.0.zip`, with release/RELEASE_NOTES.md verbatim. Core, TOC, package metadata and archive use 1.2.0. Use the established archive-style CurseForge display-name convention; do not add a second version tag. Publication authorized December 12, 2026.

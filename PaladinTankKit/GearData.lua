@@ -13,6 +13,7 @@ local aliases={
     defense={"ITEM_MOD_DEFENSE_SKILL_SHORT"},dps={"ITEM_MOD_DAMAGE_PER_SECOND_SHORT"}}
 local ratings={hit={"ITEM_MOD_HIT_RATING_SHORT",6},meleeHit={"ITEM_MOD_HIT_MELEE_RATING_SHORT",6},
     spellHit={"ITEM_MOD_HIT_SPELL_RATING_SHORT",8},crit={"ITEM_MOD_CRIT_RATING_SHORT",9},
+    meleeCrit={"ITEM_MOD_CRIT_MELEE_RATING_SHORT",9},spellCrit={"ITEM_MOD_CRIT_SPELL_RATING_SHORT",11},
     haste={"ITEM_MOD_HASTE_RATING_SHORT",18},dodge={"ITEM_MOD_DODGE_RATING_SHORT",3},
     parry={"ITEM_MOD_PARRY_RATING_SHORT",4},block={"ITEM_MOD_BLOCK_RATING_SHORT",5},
     defense={"ITEM_MOD_DEFENSE_SKILL_RATING_SHORT",2},expertise={"ITEM_MOD_EXPERTISE_RATING_SHORT",24}}
@@ -94,7 +95,10 @@ function P:ReadGearItem(link)
                 if english then item.speed=tonumber(value:match("speed%s+([%d%.]+)")) or item.speed end
                 if english and number and not conditional then
                     local kind
-                    if value:find("spell",1,true) and (value:find("hit",1,true)) then kind="spellHit"
+                    if value:find("healing spell",1,true) and value:find("critical",1,true) then kind="healingCrit"
+                    elseif value:find("spell",1,true) and value:find("critical",1,true) then kind="spellCrit"
+                    elseif value:find("melee",1,true) and value:find("critical",1,true) then kind="meleeCrit"
+                    elseif value:find("spell",1,true) and (value:find("hit",1,true)) then kind="spellHit"
                     elseif value:find("melee",1,true) and value:find("hit",1,true) then kind="meleeHit"
                     elseif value:find("dodge and parry",1,true) then kind="expertise"
                     else
@@ -120,6 +124,7 @@ function P:ReadGearItem(link)
     for key,definition in pairs(ratings)do
         local rawValue,readable=self:Field(raw,definition[1])
         if not readable then item.partial=true end
+        if (key=="meleeCrit" or key=="spellCrit") and self:Field(raw,"ITEM_MOD_CRIT_RATING_SHORT")~=nil then rawValue=nil end
         if (key=="hit" or key=="meleeHit" or key=="spellHit") and (percents.hit or percents.meleeHit or percents.spellHit)
             and percents[key]==nil then rawValue=nil end
         if (key=="meleeHit" or key=="spellHit") and self:Field(raw,"ITEM_MOD_HIT_RATING_SHORT")~=nil then rawValue=nil end

@@ -1,3 +1,12 @@
+# 1.2.0
+
+- Added optional secure DI rescue with a fixed SOS button, original artwork and keybinding.
+- Added precombat party recipients, preferred/healer-only modes and a no-cast native recipient check.
+- Added a character-screen BiS wardrobe with profile goals, sources, equipment details and shared collection progress.
+- Separated spell/melee critical chance and corrected Righteous Fury and Holy Shield threat contributions in gear comparisons.
+- Shared farm/wardrobe ownership snapshots and removed duplicate regeneration/boss-note reads.
+- Limited settings animation to the visible page and retained complete gear caches across unrelated item arrivals.
+
 # 1.1.2
 
 - Fixed the HUD jumping after combat when moved at a non-default scale.

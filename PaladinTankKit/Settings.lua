@@ -68,28 +68,34 @@ function P:ToggleSettings()
     self.restoreTimersButton=self:QuietButton(timers,"Restore all",98,24,function()self:RestoreTimers()end)
     self.restoreTimersButton:SetPoint("TOPRIGHT",0,0)
     local protection=page("protection","Active protection.","Fixed icons above the rail. Middle-click to hide.")
+    local emergency=page("emergency","A last line of light.","A deliberate emergency click. Never an automatic cast.")
     self.restoreProtectionButton=self:QuietButton(protection,"Restore all",98,24,function()self:RestoreTimers()end)
     self.restoreProtectionButton:SetPoint("TOPRIGHT",0,0)
     local marking=page("marking","You choose the pull.","Select a target, then use Skull or X. Mouseover only scouts.")
     local gear=page("gear","A clear upgrade answer.","Simple verdicts. Gold highlights for listed pre-raid BiS.")
     local farm=page("farm","Your next piece.","Level 60 pre-raid lists. Progress guide recommendations.")
     local appearance=page("appearance","A little light.","Soft edges and fluid motion, at your preferred scale.")
-    for i,tab in ipairs({{"general","Overview"},{"timers","Ability timers"},{"protection","Protection"},{"marking","Dungeon marking"},{"gear","Gear advice"},{"farm","BiS farm list"},{"appearance","Appearance"}}) do
+    for i,tab in ipairs({{"general","Overview"},{"timers","Ability timers"},{"protection","Protection"},{"emergency","Emergency DI"},{"marking","Dungeon marking"},{"gear","Gear advice"},{"farm","BiS farm list"},{"appearance","Appearance"}}) do
         local key=tab[1]
         local b=self:QuietButton(panel,tab[2],150,36,function() self:SelectSettingsPage(key) end)
         b:SetPoint("TOPLEFT",22,-116-(i-1)*39); self.settingsTabs[key]=b
     end
-    label(panel,"PALADIN ONLY",9,.40,.45,.47):SetPoint("TOPLEFT",28,-430)
+    label(panel,"PALADIN ONLY",9,.40,.45,.47):SetPoint("TOPLEFT",28,-435)
     label(panel,"/ptk help",11,.61,.57,.46):SetPoint("TOPLEFT",28,-450)
     local function toggle(parent,index,key,title,hint)
         local compact=parent~=timers
         local row=self:QuietButton(parent,"",440,compact and 34 or 44,function()
+            if InCombatLockdown() and (key=="showDI" or key=="diHealersOnly" or key=="diPreferredOnly"
+                or (key=="enabled" and self.db.showDI)) then self:Print("Change emergency-button settings outside combat.");return end
             self.db[key]=not self.db[key]
+            if key=="showDI" or key=="diHealersOnly" or key=="diPreferredOnly" or key=="enabled" then self:RefreshRescue() end
             if key=="autoMark" or key=="enabled" then self:ResetMarking() end
             if key=="smartGear" or key=="gearSetGuard" then self:ClearGearCache() end
             if key=="farmList" then self:RefreshFarmList() end
+            if key=="farmList" or key=="enabled" then self:RefreshWardrobe(false) end
             self:SyncSettings(); self:Render()
         end)
+        row.settingsPage=parent
         row:SetPoint("TOPLEFT",0,-53-(index-1)*(compact and 38 or 48)); row.label:Hide()
         label(row,title,compact and 12 or 13):SetPoint("TOPLEFT",12,compact and -4 or -7)
         label(row,hint,compact and 9 or 10,.49,.55,.58):SetPoint("TOPLEFT",12,compact and -20 or -25)
@@ -100,6 +106,22 @@ function P:ToggleSettings()
         row.option=key;self.toggleRows[#self.toggleRows+1]=row
         return row
     end
+    toggle(emergency,1,"showDI","DI emergency rescue","Fixed SOS button and keybinding. Off by default.")
+    toggle(emergency,2,"diHealersOnly","Healer role only","Off: all four resurrection classes, regardless of role.")
+    toggle(emergency,3,"diPreferredOnly","Preferred recipient only","Use only your selected recipient, without fallbacks.")
+    self.diPreferredButton=self:QuietButton(emergency,"Preferred: automatic",440,28,function()
+        if InCombatLockdown() then self:Print("Change emergency recipients outside combat.");return end
+        local only,preferred=self.db.diPreferredOnly,self.db.diPreferred
+        self.db.diPreferredOnly=false;self.db.diPreferred=""
+        local list=self:BuildRescueCandidates();self.db.diPreferredOnly=only;self.db.diPreferred=preferred
+        local nextName=""
+        for i,entry in ipairs(list or {})do if self.db.diPreferred==entry.identity then nextName=list[i+1] and list[i+1].identity or "";break end end
+        if self.db.diPreferred=="" then nextName=list and list[1] and list[1].identity or "" end
+        self.db.diPreferred=nextName;self:RefreshRescue();self:SyncSettings()
+    end);self.diPreferredButton:SetPoint("TOPLEFT",0,-180)
+    label(emergency,"Living party members only. No raids or self-targeting.\nHealers first; preferred recipient takes priority.\nRecipients are prepared before combat.\n\nSpell rules still enforce range, line of sight and reagent.\nClass / level eligibility cannot prove trained resurrection.\nRight-click SOS for settings; bind it in WoW Key Bindings.\nNo current-target fallback. No automatic cast.",11,.60,.65,.68):SetPoint("TOPLEFT",0,-224)
+    self.diCheckButton=self:QuietButton(emergency,"Check recipients (no cast)",220,24,function()self:CheckRescueRecipients()end)
+    self.diCheckButton:SetPoint("BOTTOMLEFT",0,0)
     toggle(general,1,"enabled","Tank mode","Enable the toolkit on this Paladin.")
     toggle(general,2,"warnings","Reminders","Master switch for buff, shield and cleanse reminders.")
     toggle(general,3,"warnFury","Righteous Fury","Assigned tank: flashing missing-buff reminder.")
@@ -176,13 +198,16 @@ function P:ToggleSettings()
 end
 
 function P:TickSettings(elapsed)
+    if not self.settings or not self.settings:IsShown() then return end
     for _,row in ipairs(self.toggleRows or {}) do
+        if row.settingsPage:IsShown() then
         local key=row.option
         local target=self.db[key] and 1 or 0
         row.position=(not self.db.effects or self.db.reducedMotion) and target or ((row.position or target)+(target-(row.position or target))*(1-math.exp(-20*math.min(elapsed or .016,.1))))
         row.track:SetVertexColor(.88,.72,.43,.12+row.position*.23)
         row.knob:ClearAllPoints(); row.knob:SetPoint("LEFT",row.track,"LEFT",2+row.position*16,0)
         row.knob:SetVertexColor(.48+row.position*.47,.53+row.position*.26,.56-row.position*.06)
+        end
     end
 end
 
@@ -195,6 +220,7 @@ function P:SyncSettings()
     self.auraChoiceButton.label:SetText("Preferred: "..self:PreferredAura().name)
     self.previewButton.label:SetText(self.preview and "End preview" or "Preview HUD")
     self.moveButton.label:SetText(self.db.locked and "Move HUD" or "Lock HUD")
+    self.diPreferredButton.label:SetText("Preferred: "..(self.db.diPreferred~="" and self.db.diPreferred or "automatic"))
     local status=self:MarkingStatus()
     self.settingsStatus:SetText("v"..self.version.."  /  Marking: "..status.."  /  /ptk markstatus")
     self:TickSettings(.016)

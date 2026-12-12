@@ -48,16 +48,7 @@ function P:RefreshFarmList()
     local enabled=self.db.enabled and self.db.farmList and self:IsForeverNotesClient()
     local profile=self:FarmProfile()
     if enabled and not self.farmDisplayOnly and not InCombatLockdown() then
-        local equipped={}
-        for slot=1,18 do
-            local link=self:Call(GetInventoryItemLink,"player",slot)
-            local id=type(link)=="string" and tonumber(link:match("item:(%d+)"))
-            if id then equipped[id]=true end
-        end
-        for _,id in ipairs(profile.ids)do
-            local count=self:Call(C_Item and C_Item.GetItemCount or GetItemCount,id,true)
-            if equipped[id] or (self:Number(count) and count>0) then self.db.bisCollected[id]=true end
-        end
+        self:RefreshBisOwnership()
     end
     self.farmProfileButton.label:SetText(profile.label)
     local pages=math.ceil(#profile.ids/6)
@@ -82,6 +73,8 @@ function P:RefreshFarmList()
 end
 
 function P:CreateFarmSettings(page,label,toggle)
+    self.wardrobeOpenButton=self:QuietButton(page,"Wardrobe",108,24,function()self:ToggleWardrobe()end)
+    self.wardrobeOpenButton:SetPoint("TOPRIGHT",0,0)
     toggle(page,1,"farmList","Personal farm list","Track a pre-raid setup. Click a piece to check it off.")
     self.farmProfileButton=self:QuietButton(page,"",440,26,function()
         for index,profile in ipairs(self.bisProfiles)do

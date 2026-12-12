@@ -1,6 +1,8 @@
 # Player-based gear calculations
 
-Version 1.1.1. Reviewed December 5, 2026 for Forever 1.60.1.
+Version 1.2.0 audit update, December 11, 2026 for Forever 1.60.1.
+
+Audit corrections: separate melee-only/spell-only critical chance; exclude healing-only crit; include Righteous Fury's additional 1.9 Holy-threat multiplier once the spell is learned, assuming the normal tank buff is used; include Holy Shield's separate 1.2 threat multiplier. RF's global 1.8 threat multiplier cancels between before/after ratios, but its extra Holy component changes Holy-versus-white weighting and cannot be omitted. These changes do not turn the limited reference rotation into a full simulation.
 
 ## One verdict
 
@@ -38,11 +40,11 @@ Blocks require an equipped shield and cannot remove more than the hit. This is a
 
 ## Threat
 
-The reference uses actual main-hand damage/speed at 60% physical throughput, learned Consecration damage, Fury on-swing damage and Holy Shield block damage. Incremental AP, weapon DPS and haste change white damage/swing rate. Native spell descriptions anchor current rank damage; incremental SP/Holy damage uses .336 per full Consecration, .10 per Fury swing and .08 per Holy Shield hit. Improved Seals adjusts incremental Fury scaling. Consecration uses the selected goal's target count.
+The reference uses actual main-hand damage/speed at 60% physical throughput, learned Consecration damage, Fury on-swing damage and Holy Shield block damage. Incremental AP, weapon DPS and haste change white damage/swing rate. Native spell descriptions anchor current rank damage; incremental SP/Holy damage uses .336 per full Consecration, .10 per Fury swing and .08 per Holy Shield hit. Improved Seals adjusts incremental Fury scaling. Consecration uses the selected goal's target count. Holy damage receives RF's additional 1.9 threat multiplier once learned, assuming normal tank use; Holy Shield also receives its separate 1.2 threat multiplier. The global RF multiplier cancels in the ratio.
 
 Current crit, hit and Expertise affect expected landed damage. Melee miss references for offsets 0–3 are 5/5.5/6/8%; spell references are 4/6/11/17%. Dodge/parry reduction stops contributing when avoidance is exhausted. Holy Shield damage is limited to four blocks per ten seconds without assuming permanent bonus block uptime.
 
-This is a limited throughput proxy, not a complete rotation. Judgements, Holy Strike, Exorcism, proc trinkets, set procs, glancing blows, parry haste, threat multipliers and encounter armor differences are excluded. Native displayed spell text must be readable in English. Unknown learned damage text defers the comparison.
+This is a limited throughput proxy, not a complete rotation. Judgements, Holy Strike, Exorcism, proc trinkets, set procs, glancing blows, parry haste and encounter armor differences are excluded. Native displayed spell text must be readable in English. Unknown learned damage text defers the comparison.
 
 ## Spirit and mana
 

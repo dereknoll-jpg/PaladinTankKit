@@ -60,9 +60,10 @@ function P:ReadGearCharacterStats(c)
     c.crit=self:Call(GetCritChance);c.spellCrit=self:Call(GetSpellCritChance,2)
     c.haste=self:Call(GetMeleeHaste)
     if not self:Number(c.haste) then c.haste=self:Call(GetHaste) end
-    c.regen=nth(self,GetManaRegen,1);c.castingRegen=nth(self,GetManaRegen,2)
-    c.spiritRegen=nth(self,GetManaRegenFromSpirit,1)
-    c.spiritCasting=nth(self,GetManaRegenFromSpirit,2)
+    local regen=numbers(self,GetManaRegen)
+    c.regen=regen and regen[1];c.castingRegen=regen and regen[2]
+    local spiritRegen=numbers(self,GetManaRegenFromSpirit)
+    c.spiritRegen=spiritRegen and spiritRegen[1];c.spiritCasting=spiritRegen and spiritRegen[2]
     c.dodgeFromAgility=self:Call(GetDodgeChanceFromAttribute)
     c.critFromAgility=self:Call(GetCritChanceFromAgility,"player")
     if not self:Number(c.critFromAgility) and self:Number(c.agility) then
@@ -87,6 +88,9 @@ function P:ReadGearCharacterStats(c)
     c.blockMultiplier=1+.15*c.shieldTalent
     c.reverence=.15*self:GearTalent(c,"reverence",1310899,2)
     c.sealMultiplier=1+.03*self:GearTalent(c,"improved seals",20224,5)
+    -- The all-threat multiplier cancels in a before/after ratio. Holy's
+    -- additional multiplier does not cancel relative to white damage.
+    c.holyThreatMultiplier=self:IsKnownSpell(25780)==true and 1.9 or 1
     c.primaryMultiplier=1
     for _,id in ipairs({20217,25898})do
         local aura=self:Call(C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID,id)
@@ -127,8 +131,8 @@ function P:GearProjection(item,current,c,setDelta)
     a.parry=c.parry+delta("parry")+defenseChance
     a.block=c.hasShield and c.block+delta("block")+defenseChance or 0
     a.blockValue=c.hasShield and math.max(0,c.blockValue+(delta("blockValue")+strength/20)*c.blockMultiplier) or 0
-    a.crit=c.crit+delta("crit")+agility*c.critPerAgility
-    a.spellCrit=c.spellCrit+delta("crit")+intellect*c.critPerIntellect
+    a.crit=c.crit+delta("crit")+delta("meleeCrit")+agility*c.critPerAgility
+    a.spellCrit=c.spellCrit+delta("crit")+delta("spellCrit")+intellect*c.critPerIntellect
     a.meleeHit=c.meleeHit+delta("hit")+delta("meleeHit")
     a.spellHit=c.spellHit+delta("hit")+delta("spellHit")
     a.expertise=c.expertise+delta("expertise")
@@ -173,13 +177,14 @@ function P:GearMetrics(a,c,goal,level)
     local meleeCrit=clamp(a.crit/100,0,landed)
     local spellCrit=clamp(a.spellCrit/100,0,1)
     local threat=a.weaponDPS*.6*(landed+meleeCrit)
+    local holyThreat=self:Number(c.holyThreatMultiplier) and c.holyThreatMultiplier or 1
     local sp=a.spellDelta or 0
-    if c.groundDamage.known then threat=threat+math.max(0,c.groundDamage.damage+.336*sp)/8*goal.targets*spellLand end
-    if c.furyDamage.known then threat=threat+math.max(0,c.furyDamage.damage+.1*sp*c.sealMultiplier)/a.speed
+    if c.groundDamage.known then threat=threat+holyThreat*math.max(0,c.groundDamage.damage+.336*sp)/8*goal.targets*spellLand end
+    if c.furyDamage.known then threat=threat+holyThreat*math.max(0,c.furyDamage.damage+.1*sp*c.sealMultiplier)/a.speed
         *clamp(1-meleeMiss,0,1)*(1+meleeCrit) end
     if c.holyDamage.known and c.hasShield then
         local blocksPerSecond=math.min(.4,goal.targets*.5*block)
-        threat=threat+math.max(0,c.holyDamage.damage+.08*sp)*blocksPerSecond*spellLand*(1+.5*spellCrit)
+        threat=threat+holyThreat*1.2*math.max(0,c.holyDamage.damage+.08*sp)*blocksPerSecond*spellLand*(1+.5*spellCrit)
     end
     local procs=goal.targets*.5*block*.5*c.shieldTalent
     local blockMana=c.hasShield and a.mana*.04*procs/(1+3*procs) or 0

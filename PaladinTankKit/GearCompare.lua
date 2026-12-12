@@ -10,11 +10,12 @@ local function clipped(x,cap)return math.max(0,math.min(cap,x))end
 function P:ProtectionGearScore(item,current,context)
     if item.partial then return end
     local st=item.stats
+    local crit=st.crit+(st.meleeCrit or 0)+(st.spellCrit or 0)
     local hpPerStamina=self:Number(context.hpPerStamina) and context.hpPerStamina>0 and context.hpPerStamina<100
         and context.hpPerStamina or (self.db.smartGear and 15 or 10)
     local profile=self.db.smartGear and (self.gearProfiles[self.db.gearProfile] or self.gearProfiles.balanced)
     local score=2*st.stamina+.05*st.armor+.7*st.agility+.5*st.strength+st.sp+st.holy
-        +.2*st.intellect+.25*st.ap+12*st.crit+3*st.haste+6*st.block+8*st.dodge+8*st.parry
+        +.2*st.intellect+.25*st.ap+12*crit+3*st.haste+6*st.block+8*st.dodge+8*st.parry
         +.3*st.blockValue+2*st.dps+st.health*(2/hpPerStamina)
     if profile then
         local talents=context.talents or {}
@@ -24,7 +25,7 @@ function P:ProtectionGearScore(item,current,context)
         local sp=leveling and profile.sp*.65 or profile.sp
         score=profile.stamina*(st.stamina+st.health/hpPerStamina)+profile.armor*st.armor
             +.7*st.agility+.5*strength*st.strength+sp*(st.sp+st.holy)+.2*intellect*st.intellect
-            +profile.threat*(.25*st.ap+12*st.crit+7*st.haste+2*st.dps)
+            +profile.threat*(.25*st.ap+12*crit+7*st.haste+2*st.dps)
             +(profile.block+(context.spellBlockKnown and 1 or 0))*st.block
             +8*st.dodge+8*st.parry+.3*st.blockValue
         if context.furyKnown and self:Number(item.speed) and item.speed>=.5 and item.speed<=5

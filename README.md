@@ -2,6 +2,8 @@
 
 **Mark. Track. Protect.**
 
+Current release: **1.2.0**. Includes optional emergency DI and a BiS wardrobe.
+
 A clean tanking companion built for **Protection Paladins in WoW Forever**. Keep your timers, active defenses, target markers and gear advice together in one compact HUD.
 
 ## Know which gear to keep
@@ -15,6 +17,10 @@ Higher-level upgrades are worth keeping, too:
 Player-based comparisons use your health, armor, shield, avoidance, weapon damage, talents and mana regeneration, including Spirit and Reverence. Optional Deathbone and Soulforge safeguards protect set bonuses. Lighter body-armor swaps require an opt-in.
 
 Gold **pre-raid BiS** labels identify Farm Only, Realistic, Tier 0.5 and Max Threat & Damage gear. A personal checklist tracks collected pieces and shows where to find the rest.
+
+Open **/ptk wardrobe** for a character-screen view of the same goals, equipment slots, sources and collection progress. The character model and visual effects can be switched off.
+
+The optional **Emergency DI** page prepares eligible party recipients before combat. Its fixed SOS button and keybinding use secure living-party conditions, with no current-target fallback. Use **Check recipients (no cast)** before testing. The feature starts off; range, line of sight, cooldown and reagent rules still apply. Another player's resurrection training cannot be inspected.
 
 *The example percentage is illustrative. Percentages estimate the change for your selected goal under a reference encounter; they are not exact combat-performance predictions. Player-based comparisons can be switched off to use legacy item weights.*
 
@@ -41,8 +47,8 @@ Features have individual controls. Adjust the HUD scale and position, choose war
 
 ## Installation
 
-Extract `PaladinTankKit-1.1.2.zip` into `World of Warcraft/_forever_/Interface/AddOns/`. The addon file should be at `AddOns/PaladinTankKit/PaladinTankKit.toc`. Restart the game after a first installation; use `/reload` after an update. Settings are saved per character.
+Extract `PaladinTankKit-1.2.0.zip` into `World of Warcraft/_forever_/Interface/AddOns/`. The addon file should be at `AddOns/PaladinTankKit/PaladinTankKit.toc`. Restart the game after a first installation; use `/reload` after an update. Settings are saved per character.
 
 ## Development
 
-Run `npm ci`, `npm test`, and `npm run package`. The archive uses the version in the TOC. The current version is `1.1.2`. See [the gear model](PaladinTankKit/GEAR_MODEL.md), [research sources](PaladinTankKit/PROTECTION_RESEARCH.md) and [release notes](release/RELEASE_NOTES.md).
+Run `npm ci`, `npm test`, and `npm run package`. The archive uses the version in the TOC. See [the gear model](PaladinTankKit/GEAR_MODEL.md), [the current audit](release/AUDIT-1.2.0.md) and [development notes](release/NOTES-1.2.0.md). Full release notes are in release/RELEASE_NOTES.md.

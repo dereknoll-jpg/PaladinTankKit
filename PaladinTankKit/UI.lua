@@ -211,6 +211,7 @@ function PTK:CreateUI()
         "Forbearance is active. Certain protective abilities are unavailable.\n~ marks a remembered estimate.")
     self:AttachTimerHiding(self.forbearanceTile,"showForbearance")
     self:CreateProtectionUI(tile,tooltip,text)
+    self:CreateRescue()
     self:Position()
     self:CreateNotesUI()
 end
@@ -265,7 +266,8 @@ function PTK:Render()
     end
     local suppressed = UnitIsDeadOrGhost("player") or IsMounted()
     if suppressed and not self.preview then seal, ground, fb, warning, justice = nil, nil, nil, "", nil end
-    local active = self.preview or not self.db.locked or InCombatLockdown() or self:CurrentBossNote()
+    local bossNote=self:CurrentBossNote()
+    local active = self.preview or not self.db.locked or InCombatLockdown() or bossNote
         or (seal and seal.active) or ground or justice or (holy and holy.active) or bulwark or warning ~= "" or (fb and fb.active)
         or next(self.protection or {})~=nil or self.personalCleanse~=nil
     self:HUDOpacity(active and 1 or (self.db.idleFade and 0.25 or 1), now)
@@ -303,8 +305,9 @@ function PTK:Render()
     self:RenderProtection(now,fb,suppressed and not self.preview)
     local markingStatus=self:MarkingStatus()
     self.markStatus:SetText(markingStatus)
-    self:RenderNotes()
+    self:RenderNotes(bossNote,true)
     self:TickMarkEffects(now)
+    self:RenderRescue(now)
 end
 
 function PTK:SetScale(value)

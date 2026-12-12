@@ -2,6 +2,7 @@ local addonName, PTK = ...
 BINDING_HEADER_PALADINTANKKIT = "Paladin TankKit"
 _G["BINDING_NAME_CLICK PaladinTankKitSkull:Mark"] = "Skull on selected target (secure)"
 _G["BINDING_NAME_CLICK PaladinTankKitCross:Mark"] = "X on selected target (secure)"
+_G["BINDING_NAME_CLICK PaladinTankKitRescue:LeftButton"] = "Emergency Divine Intervention (eligible party)"
 function PaladinTankKit_Mark(icon) PTK:Mark(icon) end
 function PaladinTankKit_Pull() PTK:SmartMarkPull() end
 
@@ -25,7 +26,11 @@ function PTK:Command(message)
     local cmd, argument = (message or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
     if not self.isPaladin then self:Print("This toolkit is for Paladins."); return end
     if cmd == "on" or cmd == "off" then
+        if self.db.showDI and InCombatLockdown() then self:Print("Change emergency-button visibility outside combat.");return end
         self.db.enabled = cmd == "on"; self:ResetMarking(); self:RecoverCooldowns(); self:UpdatePermissionAlert()
+        self:RefreshRescue()
+        self:RefreshWardrobe(false)
+    elseif cmd=="wardrobe" then self:ToggleWardrobe();return
     elseif cmd == "auto" then self.db.autoMark = not self.db.autoMark; self:ResetMarking()
     elseif cmd == "pull" then self:SmartMarkPull(); return
     elseif cmd == "resume" then
@@ -84,17 +89,29 @@ events:SetScript("OnEvent", function(_, event, ...)
             if animationElapsed >= 1/60 then PTK:Render(); animationElapsed = 0 end
         end)
         for _,name in ipairs({"GET_ITEM_INFO_RECEIVED","PLAYER_LEVEL_UP","UNIT_STATS","UNIT_MAXHEALTH","BAG_UPDATE_DELAYED","BANKFRAME_CLOSED",
-            "UNIT_MAXPOWER","UNIT_ATTACK_POWER","UNIT_DAMAGE","COMBAT_RATING_UPDATE"})do events:RegisterEvent(name) end
+            "UNIT_MAXPOWER","UNIT_ATTACK_POWER","UNIT_DAMAGE","COMBAT_RATING_UPDATE","UNIT_CONNECTION","UNIT_FLAGS","UNIT_NAME_UPDATE"})do events:RegisterEvent(name) end
         PTK:InstallGearTooltips()
         PTK:UpdatePermissionAlert(); PTK:Render()
         PTK:Print("Loaded "..PTK.version..". /ptk for settings; bind Skull in WoW's Key Bindings.")
         return
     end
     if not PTK.isPaladin or not PTK.db then return end
-    if event=="PLAYER_EQUIPMENT_CHANGED" or event=="GET_ITEM_INFO_RECEIVED" or event=="PLAYER_LEVEL_UP"
+    if event=="PLAYER_REGEN_ENABLED" and PTK.rescueCreatePending then PTK:CreateRescue() end
+    if event=="GROUP_ROSTER_UPDATE" or event=="PLAYER_ENTERING_WORLD" or event=="SPELLS_CHANGED"
+        or event=="PLAYER_TALENT_UPDATE" or event=="PLAYER_REGEN_ENABLED" or event=="UNIT_CONNECTION" or event=="UNIT_NAME_UPDATE" then PTK:RefreshRescue() end
+    if event=="UNIT_FLAGS" or event=="UNIT_CONNECTION" or event=="UNIT_NAME_UPDATE" then PTK.rescueStateAt=nil;return end
+    if event=="PLAYER_EQUIPMENT_CHANGED" or event=="PLAYER_LEVEL_UP"
         or event=="PLAYER_ENTERING_WORLD" or event=="SPELLS_CHANGED" or event=="PLAYER_TALENT_UPDATE" then PTK:ClearGearCache() end
     if event=="PLAYER_EQUIPMENT_CHANGED" or event=="BAG_UPDATE_DELAYED" or event=="BANKFRAME_CLOSED"
-        or event=="PLAYER_REGEN_ENABLED" then PTK:RefreshFarmList() end
+        or event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_REGEN_ENABLED" then PTK.bisOwnership=nil end
+    if event=="PLAYER_EQUIPMENT_CHANGED" or event=="BAG_UPDATE_DELAYED" or event=="BANKFRAME_CLOSED"
+        or event=="PLAYER_REGEN_ENABLED" then PTK:RefreshFarmList();PTK:RefreshWardrobe(true) end
+    if event=="GET_ITEM_INFO_RECEIVED" and PTK.wardrobeWindow and PTK.wardrobeWindow:IsShown() then
+        local id=...
+        if PTK:Number(id) then for _,row in ipairs(PTK.wardrobeWindow.slots)do
+            if row.itemID==id or (type(row.equippedLink)=="string" and tonumber(row.equippedLink:match("item:(%d+)"))==id) then PTK:RefreshWardrobe(false);break end
+        end end
+    end
     if event=="BAG_UPDATE_DELAYED" or event=="BANKFRAME_CLOSED" then return end
     if event=="COMBAT_RATING_UPDATE" then PTK.gearContext=nil;return end
     if event=="UNIT_STATS" or event=="UNIT_MAXHEALTH" or event=="UNIT_MAXPOWER" or event=="UNIT_ATTACK_POWER" or event=="UNIT_DAMAGE" then

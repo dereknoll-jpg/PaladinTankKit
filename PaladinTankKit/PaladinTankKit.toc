@@ -2,7 +2,7 @@
 ## Title: Paladin TankKit
 ## Notes: Minimal Paladin tank tools for WoW Forever. Mark. Track. Protect.
 ## Author: Derek
-## Version: 1.1.2
+## Version: 1.2.0
 ## SavedVariablesPerCharacter: PaladinTankKitDB
 ## IconTexture: Interface\AddOns\PaladinTankKit\Media\AddonIcon
 
@@ -24,7 +24,9 @@ GearModel.lua
 GearCharacter.lua
 BisData.lua
 FarmList.lua
+Wardrobe.lua
 GearCompare.lua
+Rescue.lua
 UI.lua
 Settings.lua
 Bootstrap.lua

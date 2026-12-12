@@ -26,6 +26,15 @@ for _,key in ipairs({"stamina","armor","health","strength","agility","intellect"
     check(negative and not negative.yes,"A loss is negative: "..key)
 end
 local health=result({health=150})
+local spellOnly=result({spellCrit=10});local meleeOnly=result({meleeCrit=10})
+check(spellOnly.after.threat>spellOnly.before.threat and meleeOnly.after.threat>meleeOnly.before.threat,"Separate spell and melee crit remain useful in their own damage channels")
+local derived=clone(c);derived.dodgePerAgility=.05;derived.critPerAgility=.05;derived.critPerIntellect=1/60;derived.spiritShare=0
+local spellProjection=p:GearProjection(item({spellCrit=5}),current,derived,{})
+check(spellProjection.crit==c.crit and spellProjection.spellCrit==c.spellCrit+5,"Spell-only crit cannot increase melee crit")
+local meleeProjection=p:GearProjection(item({meleeCrit=5}),current,derived,{})
+check(meleeProjection.spellCrit==c.spellCrit and meleeProjection.crit==c.crit+5,"Melee-only crit cannot increase spell crit")
+local rf=clone(c);rf.holyThreatMultiplier=1.9
+check(result({sp=20},rf).percent>result({sp=20}).percent,"Righteous Fury increases Holy's relative contribution instead of treating it like white damage")
 check(near(health.percent,((6150/6000)^.6-1)*100),"Health-only composite agrees with the independent formula")
 check(near(health.after.survival/health.before.survival,6150/6000),"HP gain does not increase reference incoming hit size")
 check(near(result({stamina=10}).percent,health.percent),"Native HP-per-Stamina is used for the swap delta")
@@ -213,6 +222,10 @@ check(p:ReadGearItem("item:9007").stats.blockValue==12,"Explicit bonus block val
 C_TooltipInfo.GetHyperlink=function()return {lines={{leftText="(31.5 damage per second)"}}}end
 data["item:9008"]={ITEM_MOD_STAMINA_SHORT=5}
 check(p:ReadGearItem("item:9008").stats.dps==31.5,"Native displayed weapon DPS resolves an absent raw DPS alias")
+C_TooltipInfo.GetHyperlink=function()return {lines={{leftText="Equip: Improves your chance to get a critical strike with spells by 1%."}}}end
+data["item:9009"]={ITEM_MOD_STAMINA_SHORT=5}
+local spellItem=p:ReadGearItem("item:9009")
+check(spellItem.stats.spellCrit==1 and spellItem.stats.crit==0 and spellItem.stats.meleeCrit==0,"Native spell-only crit text is not parsed as unified crit")
 C_TooltipInfo.GetHyperlink=oldTooltip
 GameTooltip.lines={};function GameTooltip:AddLine(line)self.lines[#self.lines+1]=line end
 p:AddGearComparison(GameTooltip,"item:9002")

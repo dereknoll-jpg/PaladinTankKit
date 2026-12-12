@@ -1,4 +1,5 @@
 <Bindings>
     <Binding name="CLICK PaladinTankKitSkull:Mark" header="PALADINTANKKIT" />
     <Binding name="CLICK PaladinTankKitCross:Mark" />
+    <Binding name="CLICK PaladinTankKitRescue:LeftButton" />
 </Bindings>

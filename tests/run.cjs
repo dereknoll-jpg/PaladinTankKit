@@ -42,6 +42,9 @@ polish(fs.readFileSync(path.join(__dirname, 'protection-polish.lua'), 'utf8'), '
 const combatProtection = scenario('PALADIN');
 combatProtection(fs.readFileSync(path.join(__dirname, 'combat-protection.lua'), 'utf8'), 'First-cast combat protection');
 scenario('PALADIN')(fs.readFileSync(path.join(__dirname, 'hud-position.lua'), 'utf8'), 'HUD position persistence');
+scenario('PALADIN')(fs.readFileSync(path.join(__dirname, 'rescue.lua'), 'utf8'), 'Secure emergency rescue');
+scenario('PALADIN')(fs.readFileSync(path.join(__dirname, 'wardrobe.lua'), 'utf8'), 'BiS wardrobe and shared scans');
+scenario('PALADIN')(fs.readFileSync(path.join(__dirname, 'backend-audit.lua'), 'utf8'), 'Backend audit call counts');
 const gear = scenario('PALADIN');
 gear(fs.readFileSync(path.join(__dirname, 'gear-advice.lua'), 'utf8'), 'Protection gear recommendations');
 const bis = scenario('PALADIN');
@@ -86,6 +89,9 @@ for (const [file, w, h] of [['Halo',64,64], ['Trail',128,8], ['Sweep',32,32],
   assert.ok(Math.max(...alpha) > 120 && Math.min(...alpha) === 0, `${file} has a visible smooth alpha range`);
 }
 const other = scenario('WARRIOR', false);
+const rescueTexture=fs.readFileSync(path.join(dir,'Media','RescueIcon.tga'));
+assert.equal(rescueTexture.readUInt16LE(12),64);assert.equal(rescueTexture.readUInt16LE(14),64);
+assert.equal(rescueTexture[2],2);assert.equal(rescueTexture[16],32);assert.equal(rescueTexture.length,18+64*64*4);
 other(`assert(TEST_NS.frame == nil); assert(TEST_NS.events.scripts.OnUpdate == nil)
   PaladinTankKit_Mark(8); assert(#MARKS == 0)
   SlashCmdList.PALADINTANKKIT('preview'); assert(TEST_NS.frame == nil)`, 'Non-Paladin isolation');

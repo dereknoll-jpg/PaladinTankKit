@@ -89,8 +89,8 @@ function PTK:CreateNotesUI()
     button:Hide(); card:Hide()
 end
 
-function PTK:RenderNotes()
-    local note = self:CurrentBossNote()
+function PTK:RenderNotes(note,provided)
+    if not provided then note=self:CurrentBossNote() end
     if note ~= self.displayedNote then
         self.notesOpen = not not (note and self.db.autoOpenNotes and not self.preview)
         self.displayedNote = note;self.dismissedCue=nil

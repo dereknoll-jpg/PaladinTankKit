@@ -1,7 +1,16 @@
-Paladin TankKit 1.1.2 - WoW Forever 1.60.1 (Interface 16001)
+Paladin TankKit 1.2.0 - WoW Forever 1.60.1 (Interface 16001)
 Mark. Track. Protect.
 
 /ptk opens settings. /ptk version prints the installed version.
+
+Optional Emergency DI and /ptk wardrobe are included in this release.
+DI starts off. Enable it outside combat under /ptk > Emergency DI, then use
+Check recipients (no cast). Bind the emergency action in WoW's Key Bindings.
+Recipients are eligible party classes/levels; their trained spells cannot be
+inspected. The secure macro never falls back to your current target. Native
+range, line of sight, reagent and cooldown checks still apply. A living first
+recipient out of range can prevent a cast; this is not unrestricted smart targeting.
+Native client testing is still required; no real DI cast was made during development.
 
 Gear advice: Balanced, Survival or Dungeon Threat. A better item can show Yes
 before its required level; keep it for later. Bonus armor and fixed Defense are
