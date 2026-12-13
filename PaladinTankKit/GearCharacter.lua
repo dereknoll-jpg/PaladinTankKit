@@ -179,7 +179,7 @@ function P:GearMetrics(a,c,goal,level)
     local threat=a.weaponDPS*.6*(landed+meleeCrit)
     local holyThreat=self:Number(c.holyThreatMultiplier) and c.holyThreatMultiplier or 1
     local sp=a.spellDelta or 0
-    if c.groundDamage.known then threat=threat+holyThreat*math.max(0,c.groundDamage.damage+.336*sp)/8*goal.targets*spellLand end
+    if c.groundDamage.known then threat=threat+holyThreat*math.max(0,c.groundDamage.damage+.336*sp)/8*goal.targets*spellLand*(1+.5*spellCrit) end
     if c.furyDamage.known then threat=threat+holyThreat*math.max(0,c.furyDamage.damage+.1*sp*c.sealMultiplier)/a.speed
         *clamp(1-meleeMiss,0,1)*(1+meleeCrit) end
     if c.holyDamage.known and c.hasShield then
@@ -192,7 +192,7 @@ function P:GearMetrics(a,c,goal,level)
     -- consumables or assumed mana-on-hit returns are credited.
     local mana=a.mana+60*(a.castingRegen+blockMana)+10*a.regen
     return {survival=survival,threat=math.max(.001,threat),mana=mana,block=block,
-        blockMana=blockMana,physical=physical,regen=a.regen,castingRegen=a.castingRegen}
+        blockMana=blockMana,physical=physical,regen=a.regen,castingRegen=a.castingRegen,crit=crit}
 end
 
 function P:CharacterGearUpgrade(candidate,current,context)

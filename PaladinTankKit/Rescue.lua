@@ -1,12 +1,22 @@
 local _,P=...
 local minimum={PRIEST=10,PALADIN=12,SHAMAN=12,DRUID=12}
 local media="Interface\\AddOns\\PaladinTankKit\\Media\\"
+local statusHints={
+    ["DI rescue is off"]="Disabled",["Divine Intervention is not learned"]="Spell not learned",
+    ["Group required"]="Join a group",["Enable raid DI outside combat"]="Raid use disabled",
+    ["No eligible living group member"]="No living recipient",["Unavailable while dead"]="You are dead",
+    ["Group type changed; refresh outside combat"]="Set up outside combat",
+    ["Recipient list refreshes outside combat"]="Set up outside combat",
+    ["Recipient out of range"]="Out of range",["On cooldown"]="On cooldown",
+    ["Unavailable: check reagent / spell requirements"]="Check reagent / requirements",
+    ["Recipient offline; list refreshes after combat"]="Recipient offline",
+}
 local function safeName(value)
     return type(value)=="string" and #value>0 and #value<160 and not value:find("[%s%[%];,/\\|%c]")
 end
 
 function P:RescueIdentity(unit)
-    if self:Call(UnitExists,unit)~=true or self:Call(UnitIsUnit,unit,"player")==true then return end
+    if self:Call(UnitExists,unit)~=true or self:Call(UnitIsUnit,unit,"player")~=false then return end
     if type(UnitFullName)~="function" then return end
     local ok,name,realm=pcall(UnitFullName,unit)
     if not ok or not self:Readable(name) or not self:Readable(realm) or not safeName(name) then return end
@@ -18,9 +28,10 @@ end
 function P:BuildRescueCandidates()
     if InCombatLockdown() then return end
     local list={}
-    if self:Call(IsInGroup)~=true or self:Call(IsInRaid)~=false then return list end
-    for index=1,4 do
-        local unit="party"..index
+    local raid=self:Call(IsInRaid)
+    if self:Call(IsInGroup)~=true or raid==nil or (raid and not self.db.diAllowRaid) then return list end
+    for index=1,(raid and 40 or 4) do
+        local unit=(raid and "raid" or "party")..index
         local identity,name=self:RescueIdentity(unit)
         local ok,_,class=pcall(UnitClass,unit)
         local level=self:Call(UnitLevel,unit)
@@ -44,27 +55,39 @@ end
 function P:BuildRescueMacro(candidates,spell)
     if not self:Readable(spell) or type(spell)~="string" or #spell==0 or spell:find("[\r\n%[%];/\\|]") then return end
     local options={}
+    local raid=self:Call(IsInRaid)==true
+    if raid and not self.db.diAllowRaid then return end
+    local prefix="/stopmacro [nogroup][dead]"..(not raid and "[group:raid]" or "").."\n/cast "
+    local size=#prefix+#spell+1
     for _,entry in ipairs(candidates or {})do
         if not safeName(entry.identity) then return end
-        options[#options+1]="[@"..entry.identity..",party,help,nodead]"
+        local option="[@"..entry.identity..","..(raid and "raid" or "party")..",help,nodead]"
+        if size+#option>1023 then break end
+        options[#options+1]=option;size=size+#option
     end
     if #options==0 then return end
     -- No empty [] clause, current-target fallback, target command, /run or
     -- insecure cast. Names (not party slots) survive roster reordering safely.
-    local macro="/stopmacro [nogroup][group:raid][dead]\n/cast "..table.concat(options).." "..spell
+    local macro=prefix..table.concat(options).." "..spell
     if #macro>1023 then return end
-    return macro
+    return macro,#options
 end
 
 function P:RefreshRescue()
     if not self.rescueButton then return end
-    if InCombatLockdown() then self.rescueDirty=true;return end
+    if InCombatLockdown() then self.rescueDirty=true;self.rescueMembers=nil;self.rescueStateAt=nil;return end
     self.rescueDirty=nil
     local enabled=self.db.enabled and self.db.showDI and self:IsKnownSpell(19752)==true and self:IsForeverNotesClient()
     local info=self:SpellInfo(19752)
     local candidates=enabled and self:BuildRescueCandidates() or {}
-    local macro=enabled and info and self:BuildRescueMacro(candidates,info.name) or nil
+    local macro,count
+    if enabled and info then macro,count=self:BuildRescueMacro(candidates,info.name) end
+    self.rescueTotal=#candidates
+    if count then while #candidates>count do table.remove(candidates) end end
+    self.rescueRaid=self:Call(IsInRaid)==true
     self.rescueCandidates=candidates
+    self.rescueMembers={}
+    for _,entry in ipairs(candidates)do self.rescueMembers[entry.identity]=entry.unit end
     self.rescueCompileError=nil
     if macro then
         local valid,reason=self:ValidateRescueMacro(macro,info.name,candidates)
@@ -90,7 +113,7 @@ function P:ValidateRescueMacro(macro,spell,candidates)
     if selected==nil then return true end -- Everyone can be dead / absent.
     if selected~=spell or type(unit)~="string" then return false,"Native recipient check failed" end
     for _,entry in ipairs(candidates)do if unit==entry.identity then return true end end
-    return false,"Native recipient was outside the prepared party list"
+    return false,"Native recipient was outside the prepared group list"
 end
 
 function P:CheckRescueRecipients()
@@ -99,20 +122,30 @@ function P:CheckRescueRecipients()
     local names={}
     for _,entry in ipairs(self.rescueCandidates or {})do names[#names+1]=entry.identity end
     self:Print("DI recipients: "..(#names>0 and table.concat(names,", ") or "none"))
-    self:Print(self.rescueCompileError or (self.rescueMacro and "Native recipient conditions verified. No spell was cast." or "Not armed. Enable DI, learn the spell and join an eligible party."))
+    if #names<(self.rescueTotal or 0) then self:Print(#names.." of "..self.rescueTotal.." eligible recipients fit the secure action. Preferred/healers have priority.") end
+    self:Print(self.rescueCompileError or (self.rescueMacro and "Native recipient conditions verified. No spell was cast." or "Not armed. Enable DI, learn the spell and join an eligible group."))
 end
 
 function P:RescueStatus(now)
     if self.rescueStateAt and now-self.rescueStateAt<.2 then return self.rescueState end
-    local state={ready=false,reason="No eligible living party member"}
+    local state={ready=false,reason="No eligible living group member"}
     if not self.db.showDI or not self.db.enabled then state.reason="DI rescue is off"
     elseif self:IsKnownSpell(19752)~=true then state.reason="Divine Intervention is not learned"
-    elseif self:Call(IsInRaid)==true or self:Call(IsInGroup)~=true then state.reason="Party only"
+    elseif self:Call(IsInGroup)~=true then state.reason="Group required"
+    elseif self:Call(IsInRaid)==true and not self.db.diAllowRaid then state.reason="Enable raid DI outside combat"
+    elseif self.rescueRaid~=(self:Call(IsInRaid)==true) then state.reason="Group type changed; refresh outside combat"
     elseif self:Call(UnitIsDeadOrGhost,"player")~=false then state.reason="Unavailable while dead"
     elseif not self.rescueMacro then state.reason=self.rescueCompileError or "Recipient list refreshes outside combat"
     else
-        local members={}
-        for index=1,4 do local unit="party"..index;local identity=self:RescueIdentity(unit);if identity then members[identity]=unit end end
+        local members=self.rescueMembers
+        if not members then
+        members={}
+        for index=1,(self.rescueRaid and 40 or 4)do
+            local unit=(self.rescueRaid and "raid" or "party")..index
+            local identity=self:RescueIdentity(unit);if identity then members[identity]=unit end
+        end
+        self.rescueMembers=members
+        end
         for _,entry in ipairs(self.rescueCandidates or {})do
             local unit=members[entry.identity]
             if unit then
@@ -157,11 +190,10 @@ function P:CreateRescue()
     b.label:SetPoint("TOP",b,"BOTTOM",0,-2);b.label:SetText("SOS")
     b:SetScript("OnEnter",function()
         local s=self:RescueStatus(GetTime())
-        GameTooltip:SetOwner(b,"ANCHOR_TOP");GameTooltip:SetText("Divine Intervention — emergency rescue",1,.8,.4)
-        GameTooltip:AddLine((s.name and s.name..": " or "")..s.reason,.9,.86,.75,true)
-        GameTooltip:AddLine("Left-click / keybind: sacrifice yourself to protect a living resurrection-class party member. No enemy target change.",.8,.8,.8,true)
-        GameTooltip:AddLine("Recipients are prepared before combat. Range, line of sight, reagent and spell rules still apply. Resurrection training cannot be inspected.",.6,.65,.7,true)
-        GameTooltip:AddLine("Right-click: settings. Middle-click: hide outside combat.",.6,.65,.7,true);GameTooltip:Show()
+        GameTooltip:SetOwner(b,"ANCHOR_TOP");GameTooltip:SetText("Divine Intervention",1,.8,.4)
+        GameTooltip:AddLine((s.name and s.name..": " or "")..(s.ready and "Ready" or statusHints[s.reason] or "Unavailable"),.9,.86,.75,true)
+        GameTooltip:AddLine("Click: sacrifice yourself to protect an ally.",.8,.8,.8,true)
+        GameTooltip:AddLine("Right-click: options. Middle-click: hide (out of combat).",.6,.65,.7,true);GameTooltip:Show()
     end)
     b:SetScript("OnLeave",function()GameTooltip:Hide()end)
     b:SetScript("OnClick",function(_,button)

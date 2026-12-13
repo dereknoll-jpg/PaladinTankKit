@@ -1,0 +1,58 @@
+{
+  "revision": "aedc2989f8d03515f6d7200dd56c0d093452cf47",
+  "previous": {
+    "armor": 5993,
+    "stamina": 160,
+    "intellect": 78,
+    "strength": 59,
+    "spellPower": 149,
+    "defense": 58,
+    "hitPercent": 4.7,
+    "deathbone": 4,
+    "expertisePercent": 0
+  },
+  "profiles": {
+    "budget": {
+      "armor": 6140,
+      "stamina": 156,
+      "intellect": 61,
+      "strength": 18,
+      "spellPower": 83,
+      "defense": 120,
+      "hitPercent": 2.3,
+      "deathbone": 5,
+      "expertisePercent": 2
+    },
+    "hit": {
+      "armor": 6155,
+      "stamina": 163,
+      "intellect": 47,
+      "strength": 23,
+      "spellPower": 83,
+      "defense": 120,
+      "hitPercent": 5.8,
+      "deathbone": 4,
+      "expertisePercent": 0
+    },
+    "allin": {
+      "armor": 5872,
+      "stamina": 176,
+      "intellect": 53,
+      "strength": 20,
+      "spellPower": 188,
+      "defense": 121,
+      "hitPercent": 5,
+      "deathbone": 4,
+      "expertisePercent": 0
+    }
+  },
+  "assumptions": {
+    "trainedDefense": 300,
+    "anticipation": 20,
+    "precision": 3,
+    "enchants": false,
+    "buffs": false,
+    "procs": false
+  },
+  "defenseTotal": 440
+}

@@ -1,5 +1,7 @@
 # Player-based gear calculations
 
+December 13 local update: Consecration now includes expected spell-critical damage. [Raid-entry research and audit](RAID_ENTRY_RESEARCH.md) records three independently assembled plans, acquisition tradeoffs and remaining model limitations. Budget, Hit-capped + AV and All-in replace the four old guide profiles.
+
 Version 1.2.0 audit update, December 11, 2026 for Forever 1.60.1.
 
 Audit corrections: separate melee-only/spell-only critical chance; exclude healing-only crit; include Righteous Fury's additional 1.9 Holy-threat multiplier once the spell is learned, assuming the normal tank buff is used; include Holy Shield's separate 1.2 threat multiplier. RF's global 1.8 threat multiplier cancels between before/after ratios, but its extra Holy component changes Holy-versus-white weighting and cannot be omitted. These changes do not turn the limited reference rotation into a full simulation.

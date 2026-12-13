@@ -28,6 +28,9 @@ end
 local health=result({health=150})
 local spellOnly=result({spellCrit=10});local meleeOnly=result({meleeCrit=10})
 check(spellOnly.after.threat>spellOnly.before.threat and meleeOnly.after.threat>meleeOnly.before.threat,"Separate spell and melee crit remain useful in their own damage channels")
+local groundOnly=clone(c);groundOnly.weaponDPS=0;groundOnly.furyDamage={known=false};groundOnly.holyDamage={known=false}
+local groundCrit=result({spellCrit=10},groundOnly)
+check(near(groundCrit.after.threat/groundCrit.before.threat,1.08/1.03),"Consecration alone gains the expected 50% spell-critical damage bonus")
 local derived=clone(c);derived.dodgePerAgility=.05;derived.critPerAgility=.05;derived.critPerIntellect=1/60;derived.spiritShare=0
 local spellProjection=p:GearProjection(item({spellCrit=5}),current,derived,{})
 check(spellProjection.crit==c.crit and spellProjection.spellCrit==c.spellCrit+5,"Spell-only crit cannot increase melee crit")
@@ -64,6 +67,13 @@ local capHit=clone(c);capHit.meleeHit=8;capHit.spellHit=17;capHit.expertise=14
 check(not result({hit=10,expertise=10},capHit).yes,"Capped hit and Expertise have no fictitious offensive value")
 check(result({hit=1}).percent>result({hit=1},capHit).percent,"Useful hit is valued from actual current hit")
 local capDef=clone(c);capDef.defense=440
+p.db.gearEnemyOffset=2
+local level62=clone(c);level62.defense=435
+check(near(result({defense=1},level62).before.crit,0),"435 Defense removes ordinary level-62 crit exposure at level 60")
+level62.defense=434
+check(near(result({defense=1},level62).before.crit,.0004),"One missing Defense point leaves 0.04 percentage points of crit exposure")
+p.db.gearEnemyOffset=3;level62.defense=435
+check(near(result({defense=1},level62).before.crit,.002),"435 is not mislabeled crit-immune against a level-63 boss")
 check(result({defense=5}).after.survival/result({defense=5}).before.survival>
     result({defense=5},capDef).after.survival/result({defense=5},capDef).before.survival,"Defense loses the crit-reduction contribution above the crit reference")
 local s49=clone(c);s49.spirit=49;s49.spiritRegen=p:SpiritManaRate(49);s49.regen=s49.spiritRegen+5;s49.castingRegen=5

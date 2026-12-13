@@ -1,12 +1,15 @@
-Paladin TankKit 1.2.0 - WoW Forever 1.60.1 (Interface 16001)
+Paladin TankKit 1.2.1 - WoW Forever 1.60.1 (Interface 16001)
 Mark. Track. Protect.
 
-/ptk opens settings. /ptk version prints the installed version.
+/ptk opens the wardrobe. /ptk version prints the installed version.
 
-Optional Emergency DI and /ptk wardrobe are included in this release.
-DI starts off. Enable it outside combat under /ptk > Emergency DI, then use
+Wardrobe is embedded in the main addon window and opens first.
+/ptk wardrobe opens that same section. Options keeps the gear controls together.
+DI defaults on for new characters; existing saved choices are preserved. Enable
+Allow DI in raids outside combat to include raid members. Healer-only and
+preferred-only restrictions default off. Under /ptk > Emergency DI, use
 Check recipients (no cast). Bind the emergency action in WoW's Key Bindings.
-Recipients are eligible party classes/levels; their trained spells cannot be
+Recipients are eligible group classes/levels; their trained spells cannot be
 inspected. The secure macro never falls back to your current target. Native
 range, line of sight, reagent and cooldown checks still apply. A living first
 recipient out of range can prevent a cast; this is not unrestricted smart targeting.
@@ -20,8 +23,9 @@ Percentages estimate the change for the selected goal under a reference encounte
 They are not exact performance predictions. Disable Player-based comparisons to
 use legacy item weights. See GEAR_MODEL.md for calculations and limitations.
 
-BiS farm list: choose a pre-raid setup, track collected pieces and view sources.
-Gold BiS membership is independent of the equipped-item recommendation.
+Wardrobe opens first. Three pre-raid plans: Budget, Hit-capped + AV, and All-in.
+At 60 with trained Defense, 5/5 Anticipation and 3/3 Precision: Budget 440 Defense / 5.3% hit; AV 440 / 8.8%; All-in 441 / 8.0%. These are plan totals, not your current character stats. Budget requires no AH gear, Reals or AV reputation. The AV plan avoids expensive BoE epics. All-in includes crafted epics and self-crafted Blacksmithing wrists. None claims crush immunity.
+Optional gold goals do not override the equipped-item recommendation.
 
 Timers: active Seal, Consecration, Hammer of Justice, Holy Shield and Bulwark CD.
 Protection badges: Iron Creed, spell block, active Bulwark, Forbearance and cleanse.

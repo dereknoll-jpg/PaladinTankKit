@@ -1,7 +1,7 @@
 local p,n=TEST_NS,0
 local function check(v,message)assert(v,message);n=n+1 end
 local reads,links=0,0
-function GetInventoryItemLink(_,slot)links=links+1;if slot==1 then return "item:22411"end end
+function GetInventoryItemLink(_,slot)links=links+1;if slot==1 then return "item:11746"end end
 C_Item.GetItemCount=function(id)reads=reads+1;return id==275736 and 1 or 0 end
 C_Item.GetItemInfo=function()return "Equipped Helm"end
 C_Item.GetItemIconByID=function(id)return id end
@@ -9,13 +9,15 @@ p:ToggleSettings();p:SelectSettingsPage("farm")
 local beforeReads,beforeLinks=reads,links
 p:ToggleWardrobe()
 check(p.wardrobeWindow:IsShown() and #p.wardrobeWindow.slots==17,"Wardrobe opens with all equipment positions")
+check(p.wardrobeWindow.parent==p.settingsPages.gear and p.settingsPage=="gear" and p.settings:IsShown(),"Wardrobe is embedded in Gear advice, not a separate window")
+check(not p.wardrobeWindow.scripts.OnDragStart,"Embedded wardrobe has no independent drag surface")
 check(reads==beforeReads and links==beforeLinks,"Opening wardrobe shares the farm ownership/equipment snapshot")
-check(p.wardrobeWindow.slots[1].itemID==22411 and p.wardrobeWindow.slots[1].equippedName=="Equipped Helm","Goal and equipped item remain distinct")
-check(p.wardrobeWindow.slots[1].icon.texture==22411,"Native item artwork is shown")
+check(p.wardrobeWindow.slots[1].itemID==11746 and p.wardrobeWindow.slots[1].equippedName=="Equipped Helm","Goal and equipped item remain distinct")
+check(p.wardrobeWindow.slots[1].icon.texture==11746,"Native item artwork is shown")
 local tooltipLink
 GameTooltip.SetHyperlink=function(_,link)tooltipLink=link end
 p.wardrobeWindow.slots[1].scripts.OnEnter(p.wardrobeWindow.slots[1])
-check(tooltipLink=="item:22411","Goal hover uses the native item tooltip so the existing upgrade hooks can participate")
+check(tooltipLink=="item:11746","Goal hover uses the native item tooltip so the existing upgrade hooks can participate")
 check(p.wardrobeWindow.progress.text:find("2 / 16",1,true),"Progress combines equipped and bag-owned pieces")
 local row=p.wardrobeWindow.slots[3]
 row.scripts.OnClick(row)
@@ -38,6 +40,14 @@ p.db.effects=true;p.db.reducedMotion=true;p.wardrobeWindow.scripts.OnUpdate(p.wa
 check(p.wardrobeWindow.alpha==1,"Reduced Motion disables entrance motion")
 p.wardrobeWindow:Hide();beforeReads,beforeLinks=reads,links;p:RefreshWardrobe(true)
 check(reads==beforeReads and links==beforeLinks,"Closed wardrobe never scans inventory")
-p.db.farmList=false;p:ToggleWardrobe();check(not p.wardrobeWindow:IsShown(),"The farm-list switch also disables wardrobe access")
+p:ToggleWardrobe();p:SelectGearView("options")
+check(p.gearOptions:IsShown() and not p.wardrobeWindow:IsShown(),"Gear options and wardrobe share the same section without overlap")
+p:SelectSettingsPage("general")
+check(not p.wardrobeWindow:IsShown() and p.settings.width==660,"Leaving Gear advice restores the compact settings layout")
+p.settings:Hide();p:ToggleSettings()
+check(p.settingsPage=="gear" and p.gearView=="wardrobe" and p.wardrobeWindow:IsShown(),"Reopening always returns to the wardrobe instead of the last options page")
+check(#p.bisProfiles==3 and p:FarmProfile().key=="allin","Three gear plans retain the chosen profile when the wardrobe reopens")
+p.db.farmList=false;p:RefreshWardrobe(false);p:ToggleWardrobe()
+check(not p.wardrobeWindow.model:IsShown() and not p.wardrobeWindow.slots[1].itemID,"The farm-list switch clears goals and the character preview")
 check(#p.timerKeys==5 and #p.statusSpecs==5 and #MARKS==0 and #SENT_CHAT==0,"Wardrobe adds no combat tracker, marker or chat traffic")
 print("PASS: "..n.." wardrobe and shared-inventory checks.")

@@ -99,11 +99,10 @@ end
 function P:ForbearanceDetails()
     local fb=self:ForbearanceActive()
     local names=self.forbearanceSpells or {}
-    return "Forbearance prevents these learned abilities from being used on yourself:\n"..
-        (#names>0 and table.concat(names,", ") or "No affected learned abilities could be identified.")..
+    return "Unavailable on yourself: "..
+        (#names>0 and table.concat(names,", ") or "some defensive abilities")..
         (fb and ("\nRemaining: "..self:FormatTime(fb.expires-GetTime(),fb.estimated)) or "")..
-        "\n~ means a confirmed self-cast estimate or remembered buff deadline."..
-        "\nBlessing of Protection eligibility also depends on its target."
+        "\nBlessing of Protection also depends on its target."
 end
 
 function P:RefreshProtection()

@@ -14,7 +14,7 @@ local function tooltip(frame, title, body)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(type(title) == "function" and title() or title, gold[1], gold[2], gold[3])
         local detail=type(body)=="function" and body() or body
-        if frame.timerOption then detail=detail.."\n\nMiddle-click to hide. Restore in /ptk > Ability timers or Protection; /ptk restore enables all." end
+        if frame.timerOption then detail=detail.."\nMiddle-click: hide. /ptk restore: restore all." end
         GameTooltip:AddLine(detail, 0.85, 0.85, 0.85, true)
         GameTooltip:Show()
     end)
@@ -168,10 +168,10 @@ function PTK:CreateUI()
     cross.icon:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_7")
     secureMarker(cross,7)
     tooltip(skull,"Paladin TankKit",function()
-        local status,reason=self:MarkingStatus()
-        return status..": "..reason.."\n\n"..(self.markAdvice or "Priority glow: selected dangerous elites/casters only.").."\nManual actions mark your selected target, like native bindings; they cannot enforce elite-only filtering in combat.\nRight-click: settings. No automatic marks or death promotion."..(self.secureMarkBlocked and "\nClient blocked a secure mark; use WoW's native Raid Targeting bindings." or "")
+        local status=self:MarkingStatus()
+        return status.."\nClick: Skull. Shift-click: X. Ctrl-click: clear.\nRight-click: open TankKit."..(self.secureMarkBlocked and "\nUse WoW's Raid Targeting keys." or "")
     end)
-    tooltip(cross,"Cross / X","Click: set X on your selected target. Ctrl-click: clear. Right-click: settings.\nManual action, including in raids or outdoors; group permissions still apply.\nBind Skull/X under Paladin TankKit or use WoW's native Raid Targeting bindings.")
+    tooltip(cross,"Cross / X","Click: mark your target. Ctrl-click: clear.\nRight-click: open TankKit.")
     self.markStatus = text(f, 8, gold[1], gold[2], gold[3])
     self.markStatus:SetPoint("TOPLEFT", -1, -32)
     self:CreateMarkEffects()
@@ -182,14 +182,14 @@ function PTK:CreateUI()
     for _, key in ipairs(self.timerKeys) do
         local icon = tile(f, self.spells[key].icon, 20)
         icon:SetFrameLevel(f:GetFrameLevel() + 2)
-        local defensiveTip = key == "holy" and "Holy Shield's actual buff duration.\nAppears after use or when the active buff is readable.\nClears when Blizzard reports the buff ended.\n~ means a cast estimate or remembered expiry. Timers without a deadline stay hidden."
-            or (key == "bulwark" and "Templar's Bulwark cooldown: only while learned and after your cast.\nUses Blizzard's cooldown, including readable talent reductions.\nReady briefly lights up, then clears.\n~ means a cast estimate or remembered expiry. Timers without a deadline stay hidden.")
+        local defensiveTip = key == "holy" and "Time remaining on Holy Shield."
+            or (key == "bulwark" and "Time until Bulwark is ready.")
         tooltip(icon, key == "seal" and function() return self.activeSeal and self.activeSeal.name or "Last cast Seal" end or self.spells[key].name, key=="bulwark" and function()
-            return defensiveTip..(self.db.forbearanceAware and self:ForbearanceActive() and ("\n\n"..self:ForbearanceDetails()) or "")
+            return defensiveTip..(self.db.forbearanceAware and self:ForbearanceActive() and "\nUnavailable during Forbearance." or "")
         end or defensiveTip or (key == "ground"
-            and "Moves right to left as the ground effect expires.\n~ marks an estimated duration based on your successful cast.\nReady refers to cooldown only; it does not promise enough mana.\nReadable player ground-effect timing takes priority."
-            or (key == "justice" and "Hammer of Justice cooldown, shown only after your cast.\n~ marks a cast estimate or remembered timing while hidden.\nReadiness briefly lights up, then the icon clears."
-            or "Tracks your active Seal using Blizzard's buff expiration.\nJudgement and hits do not restart or clear this timer.\n~ marks a cast estimate or remembered expiry. Real player buff timers take priority.")))
+            and "Consecration duration, then remaining cooldown."
+            or (key == "justice" and "Time until Hammer of Justice is ready."
+            or "Time remaining on your active Seal.")))
         self[key .. "Tile"] = icon
         self:AttachTimerEffects(icon)
         self:AttachTimerHiding(icon,"track"..key:sub(1,1):upper()..key:sub(2))
@@ -208,7 +208,7 @@ function PTK:CreateUI()
     self.forbearanceTile = tile(f, self.spells.forbearance.icon, 17)
     self.forbearanceTile:SetPoint("TOPLEFT", 35, -8)
     tooltip(self.forbearanceTile, self.spells.forbearance.name,
-        "Forbearance is active. Certain protective abilities are unavailable.\n~ marks a remembered estimate.")
+        "Some defensive abilities are unavailable while active.")
     self:AttachTimerHiding(self.forbearanceTile,"showForbearance")
     self:CreateProtectionUI(tile,tooltip,text)
     self:CreateRescue()

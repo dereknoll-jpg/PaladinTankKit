@@ -1,3 +1,15 @@
+# 1.2.1
+
+- Wardrobe opens first, with settings on separate pages.
+- Added Budget, Hit-capped + AV and All-in pre-raid plans with audited Defense/hit totals and optional gold goal labels.
+- Added a reproducible set audit and documented the stat, cost and acquisition tradeoffs.
+- Added Consecration spell crit to player-based gear comparisons.
+- Shortened HUD tooltips and settings descriptions.
+- Embedded the wardrobe in Gear advice, with Wardrobe and Options views.
+- Added optional raid DI with named living-raid-member conditions and an explicit bounded shortlist for large raids.
+- Enabled DI by default for new settings; existing choices remain saved. Healer-only and preferred-only restrictions stay off by default.
+- Cached recipient identities between roster changes to avoid repeatedly scanning a full raid during rendering.
+
 # 1.2.0
 
 - Added optional secure DI rescue with a fixed SOS button, original artwork and keybinding.

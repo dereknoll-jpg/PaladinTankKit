@@ -1,6 +1,22 @@
 local _,P=...
 -- Exact Forever records. Full sources and scope are in PROTECTION_RESEARCH.md.
 P.bisItems={
+    [18048]={"Mastersmith's Hammer","Upper Blackrock Spire - Goraluk Anvilcrack"},
+    [22328]={"Legplates of Vigilance","Stratholme - Jarien / Sothos (summon)"},
+    [272409]={"Ring of Awareness","Booty Bay - Pix Xizzix (75 Reals)"},
+    [19325]={"Don Julio's Band","Alterac Valley - exalted reputation"},
+    [272440]={"Defender's Grip Stabilizer","Booty Bay - Pix Xizzix (125 Reals)"},
+    [250583]={"Warder's Wristguards","Blacksmithing - self-crafted (BoP)"},
+    [11746]={"Golem Skull Helm","Blackrock Depths - Magmus"},
+    [13955]={"Stoneform Shoulders","Scholomance - Kirtonos the Herald (summon)"},
+    [18495]={"Redoubt Cloak","Dire Maul North - Tribute"},
+    [18351]={"Magically Sealed Bracers","Dire Maul West - Magister Kalendris"},
+    [14620]={"Deathbone Girdle","Scholomance - final-room bosses"},
+    [18315]={"Ring of Demonic Potency","Dire Maul East - Alzzin the Wildshaper"},
+    [11669]={"Naglering","Blackrock Depths - Golem Lord Argelmach"},
+    [11810]={"Force of Will","Blackrock Depths - General Angerforge"},
+    [20512]={"Sanctified Orb","Paladin quest - Forging the Mightstone"},
+    [12602]={"Draconian Deflector","Upper Blackrock Spire - General Drakkisath"},
     [22411]={"Helm of the Executioner","Stratholme - Baron Rivendare"},
     [275736]={"Horn of Ve'han","Mount Hyjal - Work Well Done"},
     [16729]={"Lightforge Spaulders","Upper Blackrock Spire - The Beast"},
@@ -101,7 +117,7 @@ function P:CreateFarmSettings(page,label,toggle)
             local item=self.bisItems[button.itemID]
             GameTooltip:SetOwner(button,"ANCHOR_TOP");GameTooltip:SetText(item[1],1,.82,.3)
             GameTooltip:AddLine(item[2],.8,.8,.8,true)
-            GameTooltip:AddLine("Click to check / uncheck. Owned items check off when refreshed.",.6,.65,.65,true)
+            GameTooltip:AddLine("Click to mark collected.",.6,.65,.65,true)
             GameTooltip:Show()
         end)
         row:SetScript("OnLeave",function()GameTooltip:Hide()end)

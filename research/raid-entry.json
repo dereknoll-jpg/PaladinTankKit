@@ -1,0 +1,1149 @@
+{
+  "checked": "2026-12-13",
+  "revision": "aedc2989f8d03515f6d7200dd56c0d093452cf47",
+  "source": "https://github.com/wowsims/forever",
+  "scope": "Community item-data snapshot; selected records cross-checked against Forever item tooltips. Not live character totals or a complete simulation.",
+  "previous": [
+    22411,
+    275736,
+    16729,
+    272411,
+    14624,
+    250590,
+    14622,
+    272404,
+    14623,
+    14621,
+    22433,
+    17045,
+    22268,
+    272438,
+    18396,
+    19321
+  ],
+  "budget": [
+    11746,
+    275736,
+    13955,
+    18495,
+    14624,
+    18351,
+    14622,
+    14620,
+    14623,
+    14621,
+    18315,
+    11669,
+    11810,
+    20512,
+    18048,
+    12602
+  ],
+  "items": [
+    {
+      "id": 22411,
+      "name": "Helm of the Executioner",
+      "stats": {
+        "0": 15,
+        "2": 23,
+        "17": 15,
+        "27": 534
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10440,
+            "zoneId": 2017
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=22411"
+    },
+    {
+      "id": 275736,
+      "name": "Horn of Ve'han",
+      "stats": {
+        "2": 10,
+        "17": 13,
+        "22": 5
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "quest": {
+            "id": 93848,
+            "name": "Work Well Done",
+            "zoneId": 616
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=275736"
+    },
+    {
+      "id": 16729,
+      "name": "Lightforge Spaulders",
+      "stats": {
+        "0": 9,
+        "1": 5,
+        "2": 15,
+        "3": 10,
+        "17": 9,
+        "27": 470
+      },
+      "setId": 188,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10430,
+            "zoneId": 1583
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=16729"
+    },
+    {
+      "id": 272411,
+      "name": "Arcanoweave Cloak",
+      "stats": {
+        "3": 8,
+        "4": 16,
+        "5": 16,
+        "17": 10,
+        "27": 46
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "soldBy": {
+            "npcId": 227853,
+            "npcName": "Pix Xizzix",
+            "zoneId": 33
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=272411"
+    },
+    {
+      "id": 14624,
+      "name": "Deathbone Chestplate",
+      "stats": {
+        "2": 16,
+        "3": 11,
+        "22": 17,
+        "27": 637
+      },
+      "setId": 124,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10505,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 11261,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10901,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10507,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10504,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10502,
+            "zoneId": 2057
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=14624"
+    },
+    {
+      "id": 250590,
+      "name": "Blessed Plate Bracers",
+      "stats": {
+        "0": 11,
+        "2": 6,
+        "4": 4,
+        "5": 4,
+        "27": 237
+      },
+      "setId": 1968,
+      "quality": 2,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "crafted": {
+            "profession": 2,
+            "spellId": 1252339
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=250590"
+    },
+    {
+      "id": 14622,
+      "name": "Deathbone Gauntlets",
+      "stats": {
+        "2": 14,
+        "3": 11,
+        "22": 10,
+        "27": 398
+      },
+      "setId": 124,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10505,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 11261,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10901,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10507,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10504,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10502,
+            "zoneId": 2057
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=14622"
+    },
+    {
+      "id": 272404,
+      "name": "Vindicator's Belt",
+      "stats": {
+        "0": 24,
+        "2": 11,
+        "4": 16,
+        "5": 16,
+        "27": 385
+      },
+      "setId": 0,
+      "quality": 4,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "soldBy": {
+            "npcId": 227853,
+            "npcName": "Pix Xizzix",
+            "zoneId": 33
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=272404"
+    },
+    {
+      "id": 14623,
+      "name": "Deathbone Legguards",
+      "stats": {
+        "2": 20,
+        "3": 14,
+        "22": 13,
+        "27": 557
+      },
+      "setId": 124,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10505,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 11261,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10901,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10507,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10504,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10502,
+            "zoneId": 2057
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=14623"
+    },
+    {
+      "id": 14621,
+      "name": "Deathbone Sabatons",
+      "stats": {
+        "2": 11,
+        "3": 14,
+        "22": 10,
+        "27": 438
+      },
+      "setId": 124,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10505,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 11261,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10901,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10507,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10504,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10502,
+            "zoneId": 2057
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=14621"
+    },
+    {
+      "id": 22433,
+      "name": "Don Mauricio's Band of Domination",
+      "stats": {
+        "2": 10,
+        "4": 11,
+        "5": 11,
+        "18": 14
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 1853,
+            "zoneId": 2057
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=22433"
+    },
+    {
+      "id": 17045,
+      "name": "Blood of the Martyr",
+      "stats": {
+        "2": 10,
+        "3": 10,
+        "4": 12,
+        "5": 12
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "quest": {
+            "id": 5125,
+            "name": "Aurius' Reckoning",
+            "zoneId": 2017
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=17045"
+    },
+    {
+      "id": 22268,
+      "name": "Draconic Infused Emblem",
+      "stats": {
+        "33": 15
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10363,
+            "zoneId": 1583
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=22268"
+    },
+    {
+      "id": 272438,
+      "name": "Weakness Analyzer",
+      "stats": {
+        "4": 18,
+        "5": 18
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 707,
+      "sources": [
+        {
+          "soldBy": {
+            "npcId": 227853,
+            "npcName": "Pix Xizzix",
+            "zoneId": 33
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=272438"
+    },
+    {
+      "id": 18396,
+      "name": "Mind Carver",
+      "stats": {
+        "4": 72,
+        "5": 72
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 11486,
+            "zoneId": 2557
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=18396"
+    },
+    {
+      "id": 19321,
+      "name": "The Immovable Object",
+      "stats": {
+        "2": 14,
+        "24": 66,
+        "27": 2291
+      },
+      "setId": 0,
+      "quality": 4,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "soldBy": {
+            "npcId": 13216,
+            "npcName": "Gaelden Hammersmith",
+            "zoneId": 2597,
+            "faction": 1
+          }
+        },
+        {
+          "soldBy": {
+            "npcId": 13217,
+            "npcName": "Thanthaldis Snowgleam",
+            "zoneId": 36,
+            "faction": 1
+          }
+        },
+        {
+          "soldBy": {
+            "npcId": 13218,
+            "npcName": "Grunnda Wolfheart",
+            "zoneId": 2597,
+            "faction": 2
+          }
+        },
+        {
+          "soldBy": {
+            "npcId": 13219,
+            "npcName": "Jekyll Flandring",
+            "zoneId": 36,
+            "faction": 2
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=19321"
+    },
+    {
+      "id": 11746,
+      "name": "Golem Skull Helm",
+      "stats": {
+        "0": 18,
+        "2": 18,
+        "22": 8,
+        "27": 477
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 9938,
+            "zoneId": 1584
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=11746"
+    },
+    {
+      "id": 13955,
+      "name": "Stoneform Shoulders",
+      "stats": {
+        "22": 7,
+        "27": 478,
+        "28": 180
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10506,
+            "zoneId": 2057
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=13955"
+    },
+    {
+      "id": 18495,
+      "name": "Redoubt Cloak",
+      "stats": {
+        "2": 15,
+        "22": 7,
+        "27": 45
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 14324,
+            "zoneId": 2557
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=18495"
+    },
+    {
+      "id": 18351,
+      "name": "Magically Sealed Bracers",
+      "stats": {
+        "22": 5,
+        "27": 279,
+        "28": 80
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 11487,
+            "zoneId": 2557
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=18351"
+    },
+    {
+      "id": 14620,
+      "name": "Deathbone Girdle",
+      "stats": {
+        "2": 15,
+        "3": 11,
+        "22": 9,
+        "27": 358
+      },
+      "setId": 124,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10505,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 11261,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10901,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10507,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10504,
+            "zoneId": 2057
+          }
+        },
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10502,
+            "zoneId": 2057
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=14620"
+    },
+    {
+      "id": 18315,
+      "name": "Ring of Demonic Potency",
+      "stats": {
+        "2": 10,
+        "22": 7,
+        "39": 12
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 11492,
+            "zoneId": 2557
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=18315"
+    },
+    {
+      "id": 11669,
+      "name": "Naglering",
+      "stats": {
+        "2": 10,
+        "22": 5,
+        "28": 60
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 8983,
+            "zoneId": 1584
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=11669"
+    },
+    {
+      "id": 11810,
+      "name": "Force of Will",
+      "stats": {
+        "22": 4
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 9033,
+            "zoneId": 1584
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=11810"
+    },
+    {
+      "id": 20512,
+      "name": "Sanctified Orb",
+      "stats": {
+        "4": 15,
+        "5": 15
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "quest": {
+            "id": 8418,
+            "name": "Forging the Mightstone",
+            "faction": 1,
+            "zoneId": -141
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=20512"
+    },
+    {
+      "id": 18048,
+      "name": "Mastersmith's Hammer",
+      "stats": {
+        "2": 10,
+        "4": 68,
+        "5": 68,
+        "17": 10
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10899,
+            "zoneId": 1583
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=18048"
+    },
+    {
+      "id": 12602,
+      "name": "Draconian Deflector",
+      "stats": {
+        "2": 7,
+        "22": 10,
+        "24": 40,
+        "27": 2153,
+        "33": 8
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "npcId": 10363,
+            "zoneId": 1583
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=12602"
+    },
+    {
+      "id": 22328,
+      "name": "Legplates of Vigilance",
+      "stats": {
+        "2": 22,
+        "17": 10,
+        "22": 15,
+        "27": 575
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "drop": {
+            "difficulty": 1,
+            "zoneId": 2017,
+            "otherName": "Sothos and Jarien's Heirlooms"
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=22328"
+    },
+    {
+      "id": 272409,
+      "name": "Ring of Awareness",
+      "stats": {
+        "0": 8,
+        "2": 10,
+        "22": 9
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "soldBy": {
+            "npcId": 227853,
+            "npcName": "Pix Xizzix",
+            "zoneId": 33
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=272409"
+    },
+    {
+      "id": 19325,
+      "name": "Don Julio's Band",
+      "stats": {
+        "2": 10,
+        "14": 14,
+        "15": 14,
+        "17": 10,
+        "18": 14
+      },
+      "setId": 0,
+      "quality": 4,
+      "limitCategory": 722,
+      "sources": [
+        {
+          "soldBy": {
+            "npcId": 13216,
+            "npcName": "Gaelden Hammersmith",
+            "zoneId": 2597,
+            "faction": 1
+          }
+        },
+        {
+          "soldBy": {
+            "npcId": 13217,
+            "npcName": "Thanthaldis Snowgleam",
+            "zoneId": 36,
+            "faction": 1
+          }
+        },
+        {
+          "soldBy": {
+            "npcId": 13218,
+            "npcName": "Grunnda Wolfheart",
+            "zoneId": 2597,
+            "faction": 2
+          }
+        },
+        {
+          "soldBy": {
+            "npcId": 13219,
+            "npcName": "Jekyll Flandring",
+            "zoneId": 36,
+            "faction": 2
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=19325"
+    },
+    {
+      "id": 272440,
+      "name": "Defender's Grip Stabilizer",
+      "stats": {
+        "22": 13
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 707,
+      "sources": [
+        {
+          "soldBy": {
+            "npcId": 227853,
+            "npcName": "Pix Xizzix",
+            "zoneId": 33
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=272440"
+    },
+    {
+      "id": 250599,
+      "name": "Stalwart Helm",
+      "stats": {
+        "0": 12,
+        "4": 38,
+        "5": 38,
+        "17": 20,
+        "27": 565
+      },
+      "setId": 0,
+      "quality": 4,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "crafted": {
+            "profession": 2,
+            "spellId": 1252348
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=250599"
+    },
+    {
+      "id": 19426,
+      "name": "Orb of the Darkmoon",
+      "stats": {
+        "2": 11,
+        "4": 22,
+        "5": 22,
+        "13": 8
+      },
+      "setId": 0,
+      "quality": 4,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "quest": {
+            "id": 7940,
+            "name": "1200 Tickets - Orb of the Darkmoon",
+            "zoneId": -364
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=19426"
+    },
+    {
+      "id": 14552,
+      "name": "Stockade Pauldrons",
+      "stats": {
+        "2": 20,
+        "4": 12,
+        "5": 12,
+        "22": 10,
+        "27": 472
+      },
+      "setId": 0,
+      "quality": 4,
+      "limitCategory": 0,
+      "sources": [],
+      "wowhead": "https://www.wowhead.com/forever/item=14552"
+    },
+    {
+      "id": 250583,
+      "name": "Warder's Wristguards",
+      "stats": {
+        "2": 11,
+        "4": 7,
+        "5": 7,
+        "22": 8,
+        "27": 231
+      },
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "crafted": {
+            "profession": 2,
+            "spellId": 1252332
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=250583"
+    },
+    {
+      "id": 22383,
+      "name": "Sageblade",
+      "stats": {
+        "2": 14,
+        "3": 6,
+        "4": 94,
+        "5": 94,
+        "17": 10
+      },
+      "setId": 0,
+      "quality": 4,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "crafted": {
+            "profession": 2,
+            "spellId": 27832
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=22383"
+    },
+    {
+      "id": 272435,
+      "name": "Libram of Law",
+      "stats": {},
+      "setId": 0,
+      "quality": 3,
+      "limitCategory": 0,
+      "sources": [
+        {
+          "soldBy": {
+            "npcId": 227853,
+            "npcName": "Pix Xizzix",
+            "zoneId": 33
+          }
+        }
+      ],
+      "wowhead": "https://www.wowhead.com/forever/item=272435"
+    }
+  ],
+  "profiles": {
+    "budget": [
+      11746,
+      275736,
+      13955,
+      18495,
+      14624,
+      18351,
+      14622,
+      14620,
+      14623,
+      14621,
+      18315,
+      11669,
+      11810,
+      20512,
+      18048,
+      12602
+    ],
+    "hit": [
+      22411,
+      275736,
+      13955,
+      18495,
+      14624,
+      18351,
+      14622,
+      14620,
+      22328,
+      14621,
+      272409,
+      19325,
+      272440,
+      20512,
+      18048,
+      12602
+    ],
+    "allin": [
+      250599,
+      19426,
+      14552,
+      18495,
+      14624,
+      250583,
+      14622,
+      14620,
+      22328,
+      14621,
+      272409,
+      19325,
+      272440,
+      20512,
+      22383,
+      12602,
+      272435
+    ]
+  }
+}

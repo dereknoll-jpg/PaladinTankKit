@@ -26,7 +26,7 @@ end
 local function member(name,class,role)return {name=name,class=class,role=role or "DAMAGER",level=60,online=true,friendly=true}end
 UNITS={player=member("Tank","PALADIN"),target=member("Enemy","WARRIOR"),party1=member("Priest","PRIEST","HEALER"),
     party2=member("OtherPally","PALADIN"),party3=member("Druid","DRUID"),party4=member("Shaman","SHAMAN")}
-check(not p.db.showDI and not p.rescueButton:GetAttribute("type1"),"DI starts disabled and unarmed")
+check(p.db.showDI and not p.db.diAllowRaid and not p.db.diHealersOnly and not p.db.diPreferredOnly and not p.rescueButton:GetAttribute("type1"),"New defaults enable DI, leave restrictions/raids off and do not arm an unknown spell")
 p.db.showDI=true;p:RefreshRescue()
 check(p.rescueButton:GetAttribute("type1")=="macro" and #p.rescueCandidates==4,"Only a known spell and eligible precombat party arm the button")
 check(p.rescueCandidates[1].name=="Priest","Healer role is preferred without excluding resurrection-class damage specs")

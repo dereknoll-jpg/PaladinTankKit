@@ -1,6 +1,6 @@
 local _, PTK = ...
 
-PTK.version = "1.2.0"
+PTK.version = "1.2.1"
 -- Forever marking is player-triggered. The retained queue is never armed in this mode.
 PTK.assistedMarking = true
 PTK.timerKeys = {"seal", "ground", "justice", "holy", "bulwark"}
@@ -12,8 +12,8 @@ PTK.defaults = { enabled = true, locked = true, scale = 1, horizon = 30,
     showIronCreed=true, showSpellBlock=true, showBulwarkActive=true, forbearanceAware=true,
     warnCleanse=true, encounterCues=true, protectionExpiryCue=true, bulwarkFill=true,
     warnMissingShield=true,gearAdvice=true,bisHighlights=true,smartGear=true,gearSetGuard=true,
-    gearProfile="balanced",allowLighterArmor=false,farmList=true,bisProfile="farm",preferredAura="devotion",
-    metalSkin=true,stateAnimations=true,showDI=false,diHealersOnly=false,diPreferred="",diPreferredOnly=false,wardrobe=true,
+    gearProfile="balanced",allowLighterArmor=false,farmList=true,bisProfile="budget",preferredAura="devotion",
+    metalSkin=true,stateAnimations=true,showDI=true,diAllowRaid=false,diHealersOnly=false,diPreferred="",diPreferredOnly=false,wardrobe=true,
     gearEnemyOffset=3,autoOpenNotes=true }
 PTK.definitions = {
     seal = { label = "Seal", ids = {
@@ -76,7 +76,7 @@ function PTK:InitializeDB()
     if not self:Number(self.db.gearEnemyOffset) then self.db.gearEnemyOffset=3 end
     self.db.gearEnemyOffset=math.max(0,math.min(3,math.floor(self.db.gearEnemyOffset)))
     if not ({balanced=true,survival=true,threat=true})[self.db.gearProfile] then self.db.gearProfile="balanced" end
-    if not ({farm=true,realistic=true,tier05=true,threat=true})[self.db.bisProfile] then self.db.bisProfile="farm" end
+    if not ({budget=true,hit=true,allin=true})[self.db.bisProfile] then self.db.bisProfile="budget" end
     if not ({devotion=true,retribution=true,fire=true,frost=true,shadow=true})[self.db.preferredAura] then self.db.preferredAura="devotion" end
     if type(self.db.bisCollected)~="table" then self.db.bisCollected={} end
     if type(self.db.observedDurations)~="table" then self.db.observedDurations={} end

@@ -97,7 +97,7 @@ events:SetScript("OnEvent", function(_, event, ...)
     end
     if not PTK.isPaladin or not PTK.db then return end
     if event=="PLAYER_REGEN_ENABLED" and PTK.rescueCreatePending then PTK:CreateRescue() end
-    if event=="GROUP_ROSTER_UPDATE" or event=="PLAYER_ENTERING_WORLD" or event=="SPELLS_CHANGED"
+    if event=="GROUP_ROSTER_UPDATE" or event=="PLAYER_ROLES_ASSIGNED" or event=="ROLE_CHANGED_INFORM" or event=="PLAYER_ENTERING_WORLD" or event=="SPELLS_CHANGED"
         or event=="PLAYER_TALENT_UPDATE" or event=="PLAYER_REGEN_ENABLED" or event=="UNIT_CONNECTION" or event=="UNIT_NAME_UPDATE" then PTK:RefreshRescue() end
     if event=="UNIT_FLAGS" or event=="UNIT_CONNECTION" or event=="UNIT_NAME_UPDATE" then PTK.rescueStateAt=nil;return end
     if event=="PLAYER_EQUIPMENT_CHANGED" or event=="PLAYER_LEVEL_UP"

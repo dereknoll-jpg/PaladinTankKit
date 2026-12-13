@@ -9,6 +9,7 @@ ignore:
   - previews
   - release
   - scripts
+  - research
   - tests
   - README.md
   - package.json

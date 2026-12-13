@@ -37,13 +37,15 @@ end
 
 function P:RefreshWardrobe(scan)
     local window=self.wardrobeWindow
-    if not window or not window:IsShown() then return end
+    if not window or not window:IsShown() or not self.settings:IsShown() or self.settingsPage~="gear" then return end
     local enabled=self.db.enabled and self.db.farmList and self:IsForeverNotesClient()
     local profile=self:FarmProfile()
     if enabled and scan and not InCombatLockdown() then
         local _,links=self:RefreshBisOwnership();window.equippedLinks=links
     end
     window.profile.label:SetText(profile.label)
+    window.planStats:SetText("Plan: "..profile.defense.." Defense / "..profile.hit.."% hit")
+    window.planCost:SetText(profile.cost)
     local total=0
     for index,row in ipairs(window.slots)do
         local id=enabled and profile.ids[index] or nil
@@ -72,17 +74,14 @@ function P:RefreshWardrobe(scan)
 end
 
 function P:CreateWardrobe()
-    local window=CreateFrame("Frame","PaladinTankKitWardrobe",UIParent,"BackdropTemplate")
+    local window=CreateFrame("Frame","PaladinTankKitWardrobe",self.settingsPages.gear,"BackdropTemplate")
     self.wardrobeWindow=window
-    window:SetSize(820,600);window:SetPoint("CENTER");window:SetFrameStrata("DIALOG")
-    window:SetClampedToScreen(true);window:SetMovable(true);window:EnableMouse(true);window:RegisterForDrag("LeftButton")
-    window:SetScript("OnDragStart",window.StartMoving);window:SetScript("OnDragStop",window.StopMovingOrSizing)
+    window:SetSize(820,600);window:SetScale(.8);window:SetPoint("TOPLEFT",0,-60)
     window:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
     window:SetBackdropColor(.025,.033,.046,.99);window:SetBackdropBorderColor(.55,.43,.24,.65)
     local crest=window:CreateTexture(nil,"BACKGROUND");crest:SetTexture(media.."AddonIcon");crest:SetSize(285,285);crest:SetPoint("CENTER",0,-5);crest:SetAlpha(.08)
     label(window,"THE PROTECTION WARDROBE",20,.95,.81,.50):SetPoint("TOPLEFT",24,-22)
-    label(window,"Equipped character. Guide-listed goals. Your next piece.",11,.58,.64,.68):SetPoint("TOPLEFT",25,-49)
-    local close=self:QuietButton(window,"x",26,24,function()window:Hide()end);close:SetPoint("TOPRIGHT",-18,-18)
+    label(window,"Your Paladin. Your raid-entry plan.",11,.58,.64,.68):SetPoint("TOPLEFT",25,-49)
     window.profile=self:QuietButton(window,"",230,26,function()
         for index,profile in ipairs(self.bisProfiles)do if profile.key==self.db.bisProfile then self.db.bisProfile=self.bisProfiles[index%#self.bisProfiles+1].key;break end end
         self:RefreshWardrobe(true);self:RefreshFarmList()
@@ -91,6 +90,9 @@ function P:CreateWardrobe()
     window.modelButton:SetPoint("TOPRIGHT",-20,-76)
     window.progress=label(window,"",11,.68,.74,.73);window.progress:SetPoint("TOP",0,-83)
     window.model=CreateFrame("PlayerModel",nil,window);window.model:SetSize(310,365);window.model:SetPoint("TOP",0,-122)
+    window.planStats=label(window,"",11,.85,.76,.54);window.planStats:SetPoint("TOP",0,-505)
+    label(window,"Level 60 / max skill / Anticipation 5 / Precision 3",9,.58,.64,.68):SetPoint("TOP",0,-524)
+    window.planCost=label(window,"",10,.58,.64,.68);window.planCost:SetPoint("TOP",0,-542)
     window.slots={}
     for index=1,#slots do
         local row=self:QuietButton(window,"",210,41,function(button)
@@ -111,7 +113,7 @@ function P:CreateWardrobe()
             if not native then GameTooltip:SetText(entry and entry[1] or names[index],1,.81,.4) end
             if entry then GameTooltip:AddLine(entry[2],.8,.8,.8,true) end
             GameTooltip:AddLine("Equipped: "..(button.equippedName or "None / data unavailable"),.6,.75,.85,true)
-            GameTooltip:AddLine("Gold = listed pre-raid goal. Click to check / uncheck collected. This is not an equip verdict.",.6,.65,.7,true);GameTooltip:Show()
+            GameTooltip:AddLine("Click to mark collected.",.6,.65,.7,true);GameTooltip:Show()
         end)
         row:SetScript("OnLeave",function(button)
             button.hovered=false
@@ -120,8 +122,7 @@ function P:CreateWardrobe()
         end)
         window.slots[index]=row
     end
-    label(window,"Gold goals are independent of the simple Protection upgrade verdict.",10,.63,.65,.64):SetPoint("BOTTOM",0,44)
-    label(window,"Click a slot to track it. Hover for its source and equipped comparison.",10,.46,.53,.57):SetPoint("BOTTOM",0,25)
+    label(window,"Click to collect. Hover to compare.",10,.63,.65,.64):SetPoint("BOTTOM",0,25)
     window:SetScript("OnShow",function()window.openedAt=GetTime();self:RefreshWardrobe(true)end)
     window:SetScript("OnUpdate",function(_,elapsed)
         if not self.db.effects or self.db.reducedMotion or not self.db.stateAnimations then
@@ -136,11 +137,10 @@ function P:CreateWardrobe()
             row.glow:SetAlpha(row.wardrobeGlow)
         end
     end)
-    tinsert(UISpecialFrames,"PaladinTankKitWardrobe")
 end
 
 function P:ToggleWardrobe()
     if not self.db.enabled or not self.db.farmList or not self:IsForeverNotesClient() then self:Print("Enable the BiS farm list to open the wardrobe.");return end
-    if not self.wardrobeWindow then self:CreateWardrobe();self.wardrobeWindow.openedAt=GetTime();self:RefreshWardrobe(true)
-    else self.wardrobeWindow:SetShown(not self.wardrobeWindow:IsShown());self.wardrobeWindow.openedAt=GetTime();self:RefreshWardrobe(true) end
+    if not self.settings then self:ToggleSettings() end
+    self.settings:Show();self:SelectSettingsPage("gear");self:SelectGearView("wardrobe")
 end

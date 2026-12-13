@@ -72,9 +72,8 @@ function PTK:CreateNotesUI()
         GameTooltip:SetOwner(card, "ANCHOR_TOP")
         GameTooltip:SetText(note.name, 0.94, 0.78, 0.47)
         GameTooltip:AddLine(note.note:gsub("{skull}", "Skull"):gsub("{cross}", "Cross"), 0.87, 0.87, 0.86, true)
-        local confidence = note.confidence=="forever-wowhead" and "Wowhead Forever 1.60.1; reviewed November 26, 2026."
-            or note.confidence == "classic-reference" and "Classic reference; verify in Forever."
-            or (note.confidence == "limited" and "Mechanics still need confirmation; manual order." or "Guide recommendation; not tested live.")
+        local confidence = note.confidence=="forever-wowhead" and "Forever 1.60.1"
+            or "Unverified — use your group's plan."
         GameTooltip:AddLine(confidence, 0.55, 0.58, 0.61, true)
         GameTooltip:Show()
     end)

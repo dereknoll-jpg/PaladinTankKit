@@ -36,10 +36,28 @@ function P:SelectSettingsPage(key)
         b.glow:SetAlpha(b.selected and .08 or 0)
     end
     if key=="farm" then self:RefreshFarmList() end
+    self.settings:SetSize(key=="gear" and 900 or 660,key=="gear" and 740 or 540)
+    if self.settingsFooter then self.settingsFooter:SetWidth(key=="gear" and 856 or 616) end
+    if key=="gear" then self:SelectGearView(self.gearView or "wardrobe")
+    elseif self.wardrobeWindow then self.wardrobeWindow:Hide() end
+end
+
+function P:SelectGearView(view)
+    self.gearView=view
+    self.gearOptions:SetShown(view=="options")
+    if view=="wardrobe" then
+        if not self.wardrobeWindow then self:CreateWardrobe() end
+        self.wardrobeWindow:Show();self.wardrobeWindow.openedAt=GetTime();self:RefreshWardrobe(true)
+    elseif self.wardrobeWindow then self.wardrobeWindow:Hide() end
 end
 
 function P:ToggleSettings()
-    if self.settings then self.settings:SetShown(not self.settings:IsShown()); self:SyncSettings();self:RefreshFarmList();return end
+    if self.settings then
+        local opening=not self.settings:IsShown()
+        self.settings:SetShown(opening)
+        if opening then self.gearView="wardrobe";self:SelectSettingsPage("gear") end
+        self:SyncSettings();return
+    end
     local panel=CreateFrame("Frame","PaladinTankKitSettings",UIParent,"BackdropTemplate")
     self.settings=panel
     panel:SetSize(660,540); panel:SetPoint("CENTER"); panel:SetFrameStrata("DIALOG")
@@ -68,14 +86,21 @@ function P:ToggleSettings()
     self.restoreTimersButton=self:QuietButton(timers,"Restore all",98,24,function()self:RestoreTimers()end)
     self.restoreTimersButton:SetPoint("TOPRIGHT",0,0)
     local protection=page("protection","Active protection.","Fixed icons above the rail. Middle-click to hide.")
-    local emergency=page("emergency","A last line of light.","A deliberate emergency click. Never an automatic cast.")
+    local emergency=page("emergency","Emergency rescue","One click to protect a living resurrection-class ally.")
     self.restoreProtectionButton=self:QuietButton(protection,"Restore all",98,24,function()self:RestoreTimers()end)
     self.restoreProtectionButton:SetPoint("TOPRIGHT",0,0)
-    local marking=page("marking","You choose the pull.","Select a target, then use Skull or X. Mouseover only scouts.")
-    local gear=page("gear","A clear upgrade answer.","Simple verdicts. Gold highlights for listed pre-raid BiS.")
-    local farm=page("farm","Your next piece.","Level 60 pre-raid lists. Progress guide recommendations.")
+    local marking=page("marking","Marking & bosses","Select a target, then click Skull or X.")
+    local gearPage=page("gear","Your Paladin","Gear goals and collection progress.")
+    gearPage:SetSize(680,560)
+    local gear=CreateFrame("Frame",nil,gearPage);gear:SetSize(440,364);gear:SetPoint("TOPLEFT",0,-52)
+    self.gearOptions=gear
+    self.gearWardrobeTab=self:QuietButton(gearPage,"Wardrobe",110,25,function()self:SelectGearView("wardrobe")end)
+    self.gearWardrobeTab:SetPoint("TOPRIGHT",-120,0)
+    self.gearOptionsTab=self:QuietButton(gearPage,"Options",110,25,function()self:SelectGearView("options")end)
+    self.gearOptionsTab:SetPoint("TOPRIGHT",0,0)
+    local farm=page("farm","Collection","Track your pre-raid gear.")
     local appearance=page("appearance","A little light.","Soft edges and fluid motion, at your preferred scale.")
-    for i,tab in ipairs({{"general","Overview"},{"timers","Ability timers"},{"protection","Protection"},{"emergency","Emergency DI"},{"marking","Dungeon marking"},{"gear","Gear advice"},{"farm","BiS farm list"},{"appearance","Appearance"}}) do
+    for i,tab in ipairs({{"gear","Wardrobe"},{"farm","Collection"},{"general","Reminders"},{"timers","Ability timers"},{"protection","Protection"},{"emergency","Emergency DI"},{"marking","Marking & bosses"},{"appearance","Appearance"}}) do
         local key=tab[1]
         local b=self:QuietButton(panel,tab[2],150,36,function() self:SelectSettingsPage(key) end)
         b:SetPoint("TOPLEFT",22,-116-(i-1)*39); self.settingsTabs[key]=b
@@ -85,10 +110,10 @@ function P:ToggleSettings()
     local function toggle(parent,index,key,title,hint)
         local compact=parent~=timers
         local row=self:QuietButton(parent,"",440,compact and 34 or 44,function()
-            if InCombatLockdown() and (key=="showDI" or key=="diHealersOnly" or key=="diPreferredOnly"
+            if InCombatLockdown() and (key=="showDI" or key=="diAllowRaid" or key=="diHealersOnly" or key=="diPreferredOnly"
                 or (key=="enabled" and self.db.showDI)) then self:Print("Change emergency-button settings outside combat.");return end
             self.db[key]=not self.db[key]
-            if key=="showDI" or key=="diHealersOnly" or key=="diPreferredOnly" or key=="enabled" then self:RefreshRescue() end
+            if key=="showDI" or key=="diAllowRaid" or key=="diHealersOnly" or key=="diPreferredOnly" or key=="enabled" then self:RefreshRescue() end
             if key=="autoMark" or key=="enabled" then self:ResetMarking() end
             if key=="smartGear" or key=="gearSetGuard" then self:ClearGearCache() end
             if key=="farmList" then self:RefreshFarmList() end
@@ -106,9 +131,10 @@ function P:ToggleSettings()
         row.option=key;self.toggleRows[#self.toggleRows+1]=row
         return row
     end
-    toggle(emergency,1,"showDI","DI emergency rescue","Fixed SOS button and keybinding. Off by default.")
-    toggle(emergency,2,"diHealersOnly","Healer role only","Off: all four resurrection classes, regardless of role.")
+    toggle(emergency,1,"showDI","DI emergency rescue","Show the SOS button.")
+    toggle(emergency,2,"diHealersOnly","Healer role only","Limit recipients to assigned healers.")
     toggle(emergency,3,"diPreferredOnly","Preferred recipient only","Use only your selected recipient, without fallbacks.")
+    toggle(emergency,4,"diAllowRaid","Allow DI in raids","Include eligible raid members.")
     self.diPreferredButton=self:QuietButton(emergency,"Preferred: automatic",440,28,function()
         if InCombatLockdown() then self:Print("Change emergency recipients outside combat.");return end
         local only,preferred=self.db.diPreferredOnly,self.db.diPreferred
@@ -118,52 +144,52 @@ function P:ToggleSettings()
         for i,entry in ipairs(list or {})do if self.db.diPreferred==entry.identity then nextName=list[i+1] and list[i+1].identity or "";break end end
         if self.db.diPreferred=="" then nextName=list and list[1] and list[1].identity or "" end
         self.db.diPreferred=nextName;self:RefreshRescue();self:SyncSettings()
-    end);self.diPreferredButton:SetPoint("TOPLEFT",0,-180)
-    label(emergency,"Living party members only. No raids or self-targeting.\nHealers first; preferred recipient takes priority.\nRecipients are prepared before combat.\n\nSpell rules still enforce range, line of sight and reagent.\nClass / level eligibility cannot prove trained resurrection.\nRight-click SOS for settings; bind it in WoW Key Bindings.\nNo current-target fallback. No automatic cast.",11,.60,.65,.68):SetPoint("TOPLEFT",0,-224)
+    end);self.diPreferredButton:SetPoint("TOPLEFT",0,-212)
+    label(emergency,"Sacrifices your life to protect an ally.\nRequires a living eligible ally, range and a reagent.\nCheck recipients before the pull.",11,.60,.65,.68):SetPoint("TOPLEFT",0,-252)
     self.diCheckButton=self:QuietButton(emergency,"Check recipients (no cast)",220,24,function()self:CheckRescueRecipients()end)
     self.diCheckButton:SetPoint("BOTTOMLEFT",0,0)
     toggle(general,1,"enabled","Tank mode","Enable the toolkit on this Paladin.")
-    toggle(general,2,"warnings","Reminders","Master switch for buff, shield and cleanse reminders.")
-    toggle(general,3,"warnFury","Righteous Fury","Assigned tank: flashing missing-buff reminder.")
-    toggle(general,4,"warnAura","Chosen tank aura","Accepts another group Paladin's equal/higher rank.")
+    toggle(general,2,"warnings","Reminders","Show missing buffs and cleanse reminders.")
+    toggle(general,3,"warnFury","Righteous Fury","Flash when missing while assigned tank.")
+    toggle(general,4,"warnAura","Chosen tank aura","Accept another Paladin's equal or stronger aura.")
     toggle(general,5,"warnShield","Equipped shield","Warn at 20% durability or below.")
-    toggle(general,6,"warningSounds","Dungeon alert sound","One sound per missing tank-buff episode.")
+    toggle(general,6,"warningSounds","Dungeon alert sound","Sound when a tank buff is missing.")
     toggle(general,7,"warnMissingShield","Missing shield","Assigned tank: equip-shield reminder.")
     self.auraChoiceButton=self:QuietButton(general,"",440,26,function()
         local keys={"devotion","retribution","fire","frost","shadow"}
         for index,key in ipairs(keys)do if self.db.preferredAura==key then self.db.preferredAura=keys[index%#keys+1];break end end
         self.buffAlertEpisodes=nil;self:RefreshTankBuffs();self:SyncSettings();self:Render()
     end);self.auraChoiceButton:SetPoint("TOPLEFT",0,-329)
-    for i,option in ipairs({{"trackSeal","Active Seal","Uses Blizzard's actual buff expiration."},
-        {"trackGround","Consecration","Ground-effect estimate, then remaining cooldown."},
-        {"trackJustice","Hammer of Justice","Cooldown after use; clears after readiness."},
-        {"trackHoly","Holy Shield","Actual buff duration, including early removal."},
-        {"trackBulwark","Templar's Bulwark","Only when talented and a cooldown is active."},
-        {"showForbearance","Forbearance","A fixed protection badge only while active."}}) do toggle(timers,i,option[1],option[2],option[3]) end
-    for i,option in ipairs({{"showIronCreed","Iron Creed","Holy Strike protection; observed buff only."},
-        {"showSpellBlock","Spell block","Shieldsworn's observed spell-block window."},
-        {"showBulwarkActive","Bulwark active shield","Separate from its cooldown on the rail."},
+    for i,option in ipairs({{"trackSeal","Active Seal","Time remaining on your Seal."},
+        {"trackGround","Consecration","Duration and cooldown."},
+        {"trackJustice","Hammer of Justice","Cooldown after use."},
+        {"trackHoly","Holy Shield","Time remaining on Holy Shield."},
+        {"trackBulwark","Templar's Bulwark","Cooldown after use."},
+        {"showForbearance","Forbearance","Show while active."}}) do toggle(timers,i,option[1],option[2],option[3]) end
+    for i,option in ipairs({{"showIronCreed","Iron Creed","Show Holy Strike's protection."},
+        {"showSpellBlock","Spell block","Show Shieldsworn's active window."},
+        {"showBulwarkActive","Bulwark active shield","Show the active absorb shield."},
         {"showForbearance","Forbearance badge","Shows above the rail while active."},
-        {"forbearanceAware","Forbearance awareness","Flag Bulwark; list affected learned defensives."},
-        {"warnCleanse","Personal cleanse","Quiet reminder for a removable personal debuff."},
-        {"protectionExpiryCue","Protection expiration","Amber edge in the final 2 seconds; no extra sound."},
-        {"bulwarkFill","Bulwark absorb fill","Readable absorb, relative to this cast's observed peak."}}) do
+        {"forbearanceAware","Forbearance awareness","Flag unavailable defensive abilities."},
+        {"warnCleanse","Personal cleanse","Remind you to cleanse yourself."},
+        {"protectionExpiryCue","Protection expiration","Amber glow in the last two seconds."},
+        {"bulwarkFill","Bulwark absorb fill","Show remaining absorb as a fill."}}) do
         -- Forbearance already has a visibility switch on Ability timers.
         toggle(protection,i,option[1],option[2],option[3])
     end
-    toggle(marking,1,"autoMark","Priority glow","Subtle advice for your selected dungeon elite. No auto marks.")
+    toggle(marking,1,"autoMark","Priority glow","Highlight priority dungeon targets.")
     toggle(marking,2,"bossNotes","Boss notes","Boss plan ribbon, with one-click Share party.")
-    toggle(marking,3,"encounterCues","Encounter cues","Private, observed events from Forever sources.")
+    toggle(marking,3,"encounterCues","Encounter cues","Show private encounter reminders.")
     toggle(marking,4,"autoOpenNotes","Open boss plans","Show the plan when a supported boss is selected.")
     label(marking,"SELECT  >  MARK  >  FOCUS",11,.85,.70,.43):SetPoint("TOPLEFT",12,-212)
-    local explanation=label(marking,"Click Skull or X to mark your selected target.\nShift-click Skull: X. Ctrl-click either: clear.\nBind these secure actions under Paladin TankKit.\n\nWoW Key Bindings > Raid Targeting also works.\nGroup permissions apply. No automatic promotion.\nPriority glow is dungeon-only, for readable elites.",12,.63,.68,.70)
+    local explanation=label(marking,"Click Skull or X to mark your target.\nShift-click Skull: X. Ctrl-click: clear.\nAssign keys in WoW Key Bindings.\n\nRequires permission to mark.",12,.63,.68,.70)
     explanation:SetPoint("TOPLEFT",12,-234); explanation:SetJustifyH("LEFT")
     local resume=self:QuietButton(marking,"Marking help",150,30,function() self:Print(select(2,self:MarkingStatus())) end); resume:SetPoint("TOPLEFT",12,-332)
-    toggle(gear,1,"gearAdvice","Protection gear advice","Recommendations against what you are actually wearing.")
-    toggle(gear,2,"smartGear","Player-based comparisons","Your health, armor, shield, talents and mana regeneration.")
-    toggle(gear,3,"gearSetGuard","Protect set bonuses","Deathbone / Soulforge stats; preserve proc breakpoints.")
-    toggle(gear,4,"allowLighterArmor","Allow lighter armor swaps","Off: avoid cloth / leather swaps from heavier tank armor.")
-    toggle(gear,5,"bisHighlights","Gold pre-raid BiS highlights","Farm, Realistic, Tier 0.5 and Max Threat setups.")
+    toggle(gear,1,"gearAdvice","Protection gear advice","Show upgrade recommendations.")
+    toggle(gear,2,"smartGear","Use character stats","Compare using your stats and talents.")
+    toggle(gear,3,"gearSetGuard","Protect set bonuses","Keep important set bonuses.")
+    toggle(gear,4,"allowLighterArmor","Allow lighter armor swaps","Allow a lower armor type.")
+    toggle(gear,5,"bisHighlights","Gold pre-raid goals","Highlight pieces from the three gear plans.")
     self.gearProfileButton=self:QuietButton(gear,"",440,28,function()
         local keys={"balanced","survival","threat"}
         for index,key in ipairs(keys)do if self.db.gearProfile==key then self.db.gearProfile=keys[index%#keys+1];break end end
@@ -172,7 +198,7 @@ function P:ToggleSettings()
     self.gearEnemyButton=self:QuietButton(gear,"",250,28,function()
         self.db.gearEnemyOffset=(self.db.gearEnemyOffset+1)%4;self:ClearGearCache();self:SyncSettings()
     end);self.gearEnemyButton:SetPoint("TOPLEFT",0,-285)
-    label(gear,"Percent estimates your chosen goal, not exact combat performance.\nReference: 60s fight + 10s recovery; 80% physical damage.\nOff: legacy item weights. Gold: listed pre-raid BiS.",10,.55,.60,.63):SetPoint("TOPLEFT",0,-324)
+    label(gear,"Percent: estimated improvement for your chosen goal.\nGold: collection goal.",10,.55,.60,.63):SetPoint("TOPLEFT",0,-324)
     self:CreateFarmSettings(farm,label,toggle)
     for i,option in ipairs({{"effects","Light effects","Soft halos, face lighting and feathered trails."},
         {"reducedMotion","Reduced motion","Keep the light. Remove pulses and travel effects."},
@@ -188,19 +214,20 @@ function P:ToggleSettings()
         self:SyncSettings(); self:Render()
     end); self.horizonButton:SetPoint("TOPLEFT",182,-295)
     local reset=self:QuietButton(appearance,"Reset position",150,28,function() self:FinishHUDDrag(true);self.db.position=nil; self:Position() end); reset:SetPoint("TOPLEFT",12,-333)
-    local footer=panel:CreateTexture(nil,"ARTWORK"); footer:SetTexture(media.."Rail"); footer:SetSize(616,1); footer:SetPoint("TOPLEFT",22,-483); footer:SetVertexColor(.84,.67,.36,.22)
+    local footer=panel:CreateTexture(nil,"ARTWORK"); footer:SetTexture(media.."Rail"); footer:SetSize(616,1); footer:SetPoint("BOTTOMLEFT",22,57); footer:SetVertexColor(.84,.67,.36,.22)
+    self.settingsFooter=footer
     self.settingsStatus=label(panel,"",10,.55,.59,.60); self.settingsStatus:SetPoint("BOTTOMLEFT",24,22)
     self.previewButton=self:QuietButton(panel,"Preview HUD",126,30,function() self:TogglePreview() end); self.previewButton:SetPoint("BOTTOMRIGHT",-22,14)
     self.moveButton=self:QuietButton(panel,"Move HUD",106,30,function() self.db.locked=not self.db.locked; self:SyncSettings(); self:Render() end); self.moveButton:SetPoint("BOTTOMRIGHT",-158,14)
     panel:SetScript("OnUpdate",function(_,elapsed) self:TickSettings(elapsed) end)
     tinsert(UISpecialFrames,"PaladinTankKitSettings")
-    self:SelectSettingsPage("general"); self:SyncSettings()
+    self.gearView="wardrobe";self:SelectSettingsPage("gear"); self:SyncSettings()
 end
 
 function P:TickSettings(elapsed)
     if not self.settings or not self.settings:IsShown() then return end
     for _,row in ipairs(self.toggleRows or {}) do
-        if row.settingsPage:IsShown() then
+        if row.settingsPage:IsShown() and (row.settingsPage~=self.gearOptions or self.settingsPage=="gear") then
         local key=row.option
         local target=self.db[key] and 1 or 0
         row.position=(not self.db.effects or self.db.reducedMotion) and target or ((row.position or target)+(target-(row.position or target))*(1-math.exp(-20*math.min(elapsed or .016,.1))))

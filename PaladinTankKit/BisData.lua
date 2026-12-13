@@ -1,24 +1,23 @@
 local _,P=...
 
--- Mobalytics <Progress> Thick, four selected pre-raid setups, checked 2026-12-05.
--- Membership is a guide recommendation, never a simulated upgrade verdict.
--- Exact Forever item IDs; see PROTECTION_RESEARCH.md for sources and caveats.
+-- Three non-raid plans: budget, affordable hit cap with AV, and all-in crafting.
+-- Totals assume level 60, trained Defense, 5/5 Anticipation and 3/3 Precision.
+-- A collection goal, not a universal BiS claim or a forced equip verdict.
+-- Sources, totals and tradeoffs: RAID_ENTRY_RESEARCH.md.
 P.bisProfiles={
-    {key="farm",label="Farm (No Gold)",ids={22411,275736,16729,272411,14624,250590,14622,272404,
-        14623,14621,22433,17045,22268,272438,18396,19321}},
-    {key="realistic",label="Realistic",ids={22411,275736,16729,272411,13168,226985,226990,226971,
-        14623,14621,22433,17045,22268,272438,18396,19321,272435}},
-    {key="tier05",label="Tier 0.5",ids={226989,275736,226987,272411,226992,226985,226990,226971,
-        226988,226991,22339,22433,22268,272438,18396,22336,272435}},
-    {key="threat",label="Max Threat & Damage",ids={250599,19426,14552,15421,226992,226985,226990,226971,
-        226988,226991,22339,22433,22268,272438,22383,22336,23203}},
+    {key="budget",label="Budget",defense=440,hit=5.3,cost="Dungeons + quests",ids={11746,275736,13955,18495,14624,18351,14622,14620,
+        14623,14621,18315,11669,11810,20512,18048,12602}},
+    {key="hit",label="Hit-capped + AV",short="Hit cap",defense=440,hit=8.8,cost="AV + 200 Reals",ids={22411,275736,13955,18495,14624,18351,14622,14620,
+        22328,14621,272409,19325,272440,20512,18048,12602}},
+    {key="allin",label="All-in",defense=441,hit=8,cost="Gold / Blacksmithing / AV / 250 Reals",ids={250599,19426,14552,18495,14624,250583,14622,14620,
+        22328,14621,272409,19325,272440,20512,22383,12602,272435}},
 }
 
 local catalog={}
 for _,profile in ipairs(P.bisProfiles)do
     for _,id in ipairs(profile.ids)do
         catalog[id]=catalog[id] or {}
-        catalog[id][#catalog[id]+1]=profile.label
+        catalog[id][#catalog[id]+1]=profile.short or profile.label
     end
 end
 
@@ -35,5 +34,5 @@ function P:AddBisTooltip(tooltip,link,itemID)
     if not profiles then return end
     tooltip.ptkBisDone=true
     local crest=self.db.metalSkin and "|TInterface\\AddOns\\PaladinTankKit\\Media\\AddonIcon:12:12|t " or ""
-    tooltip:AddLine(crest.."|cffffd260PROTECTION BiS - PRE-RAID|r: "..table.concat(profiles," / "),1,.82,.30,true)
+    tooltip:AddLine(crest.."|cffffd260PRE-RAID GOAL: "..table.concat(profiles," / ").."|r",1,.82,.30,true)
 end

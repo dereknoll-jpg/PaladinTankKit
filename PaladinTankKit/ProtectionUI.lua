@@ -22,17 +22,16 @@ function P:CreateProtectionUI(makeTile,tooltip,makeText)
             if def.key=="forbearance" then return self:ForbearanceDetails() end
             if def.key=="cleanse" then
                 local effect=self.personalCleanse
-                return effect and (effect.kind..": "..effect.name.."\nRemovable with your learned cleanse spell.\nReminder only; use your normal spell binding.")
-                    or "A personal reminder for a readable debuff you can remove."
+                return effect and (effect.kind..": "..effect.name.."\nUse Cleanse or Purify.")
+                    or "Reminds you to cleanse yourself."
             end
             local effect=self.protection and self.protection[def.key]
             local detail=def.key=="iron" and "Holy Strike's Iron Creed protection is active."
                 or (def.key=="block" and "Shieldsworn's spell-block window is active." or "Templar's Bulwark absorb shield is active.")
             if effect and effect.amount then
                 detail=detail.."\nRemaining absorb: "..math.floor(effect.amount)
-                if effect.capacity then detail=detail.."\nFill is relative to the largest absorb observed for this application, not a guaranteed original maximum." end
             end
-            return detail.."\nReadable player buff timing and early removal take priority.\n~ means a confirmed-cast estimate or remembered deadline. Hidden early removal cannot be detected until WoW exposes it."
+            return detail
         end)
         tile:Hide();tile.pin:Hide()
         self.statusTiles[def.key]=tile

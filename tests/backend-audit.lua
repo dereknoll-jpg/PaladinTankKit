@@ -4,7 +4,7 @@ p:ToggleSettings();p.settings:Hide()
 local row=p.toggleRows[1];local before=row.knob.point
 p:TickSettings(.1)
 check(row.knob.point==before,"Closed settings do not rewrite animated control anchors")
-p.settings:Show();p:SelectSettingsPage("gear")
+p.settings:Show();p:SelectSettingsPage("gear");p:SelectGearView("options")
 local mutations=0
 for _,control in ipairs(p.toggleRows)do
     local setPoint=control.knob.SetPoint

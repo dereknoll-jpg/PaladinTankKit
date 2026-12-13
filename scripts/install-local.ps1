@@ -1,8 +1,8 @@
 $ErrorActionPreference='Stop'
 $installProjectRoot=Split-Path -Parent $PSScriptRoot
 $installSource=Join-Path $installProjectRoot 'PaladinTankKit'
-$installTarget='E:\World of Warcraft\_forever_\Interface\AddOns\PaladinTankKit'
-$installExpectedParent='E:\World of Warcraft\_forever_\Interface\AddOns'
+$installTarget='C:\World of Warcraft\_forever_\Interface\AddOns\PaladinTankKit'
+$installExpectedParent='C:\World of Warcraft\_forever_\Interface\AddOns'
 if ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($installTarget)) -ne $installExpectedParent) { throw 'Unexpected installation target.' }
 if (-not (Test-Path -LiteralPath (Join-Path $installSource 'PaladinTankKit.toc'))) { throw 'Source addon missing.' }
 if (Get-Process Wow -ErrorAction SilentlyContinue) { Write-Output 'WoW is open: reload the UI after this addon-only file update.' }

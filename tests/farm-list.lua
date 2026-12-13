@@ -3,13 +3,13 @@ local function check(v,message)assert(v,message);n=n+1 end
 local function event(name,...)p.events.scripts.OnEvent(p.events,name,...)end
 local counts,reads={},0
 C_Item.GetItemCount=function(id)reads=reads+1;return counts[id] or 0 end
-function GetInventoryItemLink(_,slot)if slot==16 then return "item:18396"end end
+function GetInventoryItemLink(_,slot)if slot==16 then return "item:18048"end end
 for _,profile in ipairs(p.bisProfiles)do
     for _,id in ipairs(profile.ids)do check(p.bisItems[id] and p.bisItems[id][2]~="","Every profile item has a display name and source")end
 end
 event("BAG_UPDATE_DELAYED");check(reads==0,"Closed settings never scan checklist inventory")
 p:ToggleSettings();p:SelectSettingsPage("farm")
-check(p.db.bisCollected[18396] and reads==16,"Opening Farm scans only its selected 16-piece setup and detects equipped gear")
+check(p.db.bisCollected[18048] and reads==16,"Opening Farm scans only its selected 16-piece setup and detects equipped gear")
 local first=p.farmRows[1];local before=reads
 first.scripts.OnClick(first)
 check(p.db.bisCollected[first.itemID] and reads==before,"Checking a piece only repaints cached data")
@@ -17,12 +17,12 @@ first.scripts.OnClick(first)
 check(not p.db.bisCollected[first.itemID],"Manual uncheck is possible")
 p.farmNext.scripts.OnClick(p.farmNext)
 check(p.farmPage==2 and reads==before,"Pagination performs no inventory scan")
-counts[22411]=1;event("BAG_UPDATE_DELAYED")
-check(p.db.bisCollected[22411],"Bag updates discover newly owned pieces while the page is visible")
-p:SelectSettingsPage("gear");before=reads;event("BAG_UPDATE_DELAYED")
+counts[11746]=1;event("BAG_UPDATE_DELAYED")
+check(p.db.bisCollected[11746],"Bag updates discover newly owned pieces while the page is visible")
+p:SelectSettingsPage("general");before=reads;event("BAG_UPDATE_DELAYED")
 check(reads==before,"Other settings pages do not trigger farm scans")
 p:SelectSettingsPage("farm");p.farmProfileButton.scripts.OnClick(p.farmProfileButton)
-check(p.db.bisProfile=="realistic" and p.farmPage==1,"Profile selection resets pagination")
+check(p.db.bisProfile=="hit" and p.farmPage==1,"Selecting the next gear plan resets pagination")
 COMBAT=true;before=reads;counts[275736]=1;event("BAG_UPDATE_DELAYED")
 check(reads==before and not p.db.bisCollected[275736] and p.farmStatus.text:find("after combat",1,true),"Combat retains the snapshot and states when it will refresh")
 COMBAT=false;event("PLAYER_REGEN_ENABLED")
@@ -34,7 +34,7 @@ check(reads==before and not p.farmRows[1]:IsShown(),"Farm-list switch hides cont
 p.db.farmList=true;BUILD_VERSION="1.60.2";p:RefreshFarmList()
 check(not p.farmRows[1]:IsShown(),"Farm data is gated to the supported Forever version")
 BUILD_VERSION="1.60.1";p:RefreshFarmList();p.farmPage=3;p:RefreshFarmListDisplay()
-check(p.farmRows[5].itemID and not p.farmRows[6]:IsShown(),"Last page shows only the five remaining pieces")
+check(p.farmRows[4].itemID and not p.farmRows[5]:IsShown(),"Last page shows only the four remaining pieces")
 before=reads;p:TickSettings(.016);p:TickSettings(.016);p:Render()
 check(reads==before,"Animation ticks never rescan inventory")
 check(#MARKS==0 and #SENT_CHAT==0,"Farm list has no marking or chat side effects")

@@ -98,5 +98,5 @@ function GetInventoryItemID()return nil end
 check(p:GearSetCounts() and not next(p:GearSetCounts()),"Cosmetic shirts never block outfit evaluation")
 local saved=p.db;p.db.gearProfile="bad";p.db.bisProfile="bad";p.db.preferredAura="bad";p.db.smartGear=false
 p:InitializeDB()
-check(p.db.gearProfile=="balanced" and p.db.bisProfile=="farm" and p.db.preferredAura=="devotion" and not p.db.smartGear,"Saved choices validate while explicit disabled preferences survive initialization")
+check(p.db.gearProfile=="balanced" and p.db.bisProfile=="budget" and p.db.preferredAura=="devotion" and not p.db.smartGear,"Saved choices validate while explicit disabled preferences survive initialization")
 print("PASS: "..n.." gear-profile, marginal-cap and set-breakpoint checks.")
