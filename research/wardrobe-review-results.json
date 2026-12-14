@@ -1,0 +1,1834 @@
+{
+  "date": "2026-12-14",
+  "shortlistCount": 74,
+  "scope": "Research proposal only. Addon, installed game files and published 1.2.3 remain unchanged.",
+  "revision": "b052038be26ce017ad0dc92828b91f8b2965dd53",
+  "sourceSha256": "f5e168e052cd4fb8846d2f447942ddb9769779bba18466813fbb95d06910dff2",
+  "assumptions": {
+    "level": 60,
+    "race": "Class baseline without racials",
+    "talents": "0/37/14; Anticipation 5/5, Precision 3/3, Toughness 5/5, Deflection 5/5",
+    "hpPerStaminaAbove20": 15,
+    "kings": false,
+    "worldBuffs": false,
+    "consumables": false,
+    "temporaryDefenseForCaps": false,
+    "enhancementsIncluded": true,
+    "defaultDuration": 60,
+    "targets": [
+      1,
+      3
+    ],
+    "incomingRawPhysicalHit": 1800
+  },
+  "profiles": {
+    "budget": {
+      "ids": [
+        12952,
+        275736,
+        16729,
+        18495,
+        14624,
+        13951,
+        14622,
+        14620,
+        14623,
+        14621,
+        11669,
+        13373,
+        11810,
+        20512,
+        18048,
+        12602
+      ],
+      "items": [
+        {
+          "slot": "Head",
+          "id": 12952,
+          "name": "Gyth's Skull",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10339,
+                "zoneId": 1583
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Neck",
+          "id": 275736,
+          "name": "Horn of Ve'han",
+          "sources": [
+            {
+              "quest": {
+                "id": 93848,
+                "name": "Work Well Done",
+                "zoneId": 616
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Shoulders",
+          "id": 16729,
+          "name": "Lightforge Spaulders",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10430,
+                "zoneId": 1583
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Back",
+          "id": 18495,
+          "name": "Redoubt Cloak",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 14324,
+                "zoneId": 2557
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Chest",
+          "id": 14624,
+          "name": "Deathbone Chestplate",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10505,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 11261,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10901,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10507,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10504,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10502,
+                "zoneId": 2057
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Wrists",
+          "id": 13951,
+          "name": "Vigorsteel Vambraces",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 1853,
+                "zoneId": 2057
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Hands",
+          "id": 14622,
+          "name": "Deathbone Gauntlets",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10505,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 11261,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10901,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10507,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10504,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10502,
+                "zoneId": 2057
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Waist",
+          "id": 14620,
+          "name": "Deathbone Girdle",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10505,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 11261,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10901,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10507,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10504,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10502,
+                "zoneId": 2057
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Legs",
+          "id": 14623,
+          "name": "Deathbone Legguards",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10505,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 11261,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10901,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10507,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10504,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10502,
+                "zoneId": 2057
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Feet",
+          "id": 14621,
+          "name": "Deathbone Sabatons",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10505,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 11261,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10901,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10507,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10504,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10502,
+                "zoneId": 2057
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Ring 1",
+          "id": 11669,
+          "name": "Naglering",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 8983,
+                "zoneId": 1584
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Ring 2",
+          "id": 13373,
+          "name": "Band of Flesh",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10439,
+                "zoneId": 2017
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Trinket 1",
+          "id": 11810,
+          "name": "Force of Will",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 9033,
+                "zoneId": 1584
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Trinket 2",
+          "id": 20512,
+          "name": "Sanctified Orb",
+          "sources": [
+            {
+              "quest": {
+                "id": 8418,
+                "name": "Forging the Mightstone",
+                "faction": 1,
+                "zoneId": -141
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Weapon",
+          "id": 18048,
+          "name": "Mastersmith's Hammer",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10899,
+                "zoneId": 1583
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Shield",
+          "id": 12602,
+          "name": "Draconian Deflector",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10363,
+                "zoneId": 1583
+              }
+            }
+          ]
+        }
+      ],
+      "old": {
+        "staminaGear": 156,
+        "staminaEnhancements": 29,
+        "hp": 5506,
+        "armor": 7137.000000000001,
+        "ehp": 12436.568253968257,
+        "magicEHP": 5506,
+        "defense": 454,
+        "hit": 5.3,
+        "sp": 83,
+        "sets": {
+          "124": 5
+        }
+      },
+      "current": {
+        "staminaGear": 196,
+        "staminaEnhancements": 29,
+        "hp": 6106,
+        "armor": 6955.8,
+        "ehp": 13596.672804232805,
+        "magicEHP": 6106,
+        "defense": 436,
+        "hit": 6.5,
+        "sp": 83,
+        "sets": {
+          "124": 5,
+          "188": 1
+        }
+      },
+      "ehpChange": 9.328172584059779,
+      "hpChange": 600,
+      "encounterSensitivity": [
+        {
+          "duration": 30,
+          "targets": 1,
+          "threatChange": 1.4702957235860792,
+          "before": {
+            "tps": 799.7397437449432,
+            "dps": 227.53366194295825,
+            "meanSurvival": 16792.171069922606,
+            "critExposure": 0,
+            "crushExposure": 0,
+            "unratedEffects": 3,
+            "procDPS": 0.9271115916453075,
+            "absorbDPS": 7.145196672527166,
+            "sealDPS": 17.449219193624092,
+            "shieldDPS": 71.48746618357669
+          },
+          "after": {
+            "tps": 811.4982829970434,
+            "dps": 230.76802807725386,
+            "meanSurvival": 18250.907246199986,
+            "critExposure": 0,
+            "crushExposure": 0,
+            "unratedEffects": 1,
+            "procDPS": 0.9603285409486498,
+            "absorbDPS": 7.314858121792111,
+            "sealDPS": 17.71936372330888,
+            "shieldDPS": 72.73773695652946
+          }
+        },
+        {
+          "duration": 30,
+          "targets": 3,
+          "threatChange": 1.5167069504907316,
+          "before": {
+            "tps": 1202.3740693550099,
+            "dps": 345.5722682501103,
+            "meanSurvival": 16594.905183906758,
+            "critExposure": 0,
+            "crushExposure": 0,
+            "unratedEffects": 3,
+            "procDPS": 2.781334774935923,
+            "absorbDPS": 13.457894504904722,
+            "sealDPS": 21.336296797702005,
+            "shieldDPS": 88.62614307498026
+          },
+          "after": {
+            "tps": 1220.6105604358156,
+            "dps": 350.7341978189906,
+            "meanSurvival": 18046.449545493695,
+            "critExposure": 0,
+            "crushExposure": 0,
+            "unratedEffects": 1,
+            "procDPS": 2.8809856228459503,
+            "absorbDPS": 13.764225608810492,
+            "sealDPS": 21.73871350256612,
+            "shieldDPS": 90.24159323403858
+          }
+        },
+        {
+          "duration": 60,
+          "targets": 1,
+          "threatChange": 2.923415450853084,
+          "before": {
+            "tps": 697.3159889809468,
+            "dps": 197.58519563769616,
+            "meanSurvival": 16792.171069922606,
+            "critExposure": 0,
+            "crushExposure": 0,
+            "unratedEffects": 3,
+            "procDPS": 0.9271115916453075,
+            "absorbDPS": 7.145196672527166,
+            "sealDPS": 17.449219193624092,
+            "shieldDPS": 71.48746618357669
+          },
+          "after": {
+            "tps": 717.7014323440849,
+            "dps": 203.3420483541665,
+            "meanSurvival": 18250.907246199986,
+            "critExposure": 0,
+            "crushExposure": 0,
+            "unratedEffects": 1,
+            "procDPS": 0.9603285409486498,
+            "absorbDPS": 7.314858121792111,
+            "sealDPS": 17.71936372330888,
+            "shieldDPS": 72.73773695652946
+          }
+        },
+        {
+          "duration": 60,
+          "targets": 3,
+          "threatChange": 11.224904251381385,
+          "before": {
+            "tps": 812.1829162056068,
+            "dps": 243.86819494103713,
+            "meanSurvival": 15385.051900921058,
+            "critExposure": 0,
+            "crushExposure": 0,
+            "unratedEffects": 3,
+            "procDPS": 2.781334774935923,
+            "absorbDPS": 13.12071558660737,
+            "sealDPS": 20.501038724747183,
+            "shieldDPS": 51.92298242604076
+          },
+          "after": {
+            "tps": 903.3496708957633,
+            "dps": 267.128612885986,
+            "meanSurvival": 16773.746231419296,
+            "critExposure": 0,
+            "crushExposure": 0,
+            "unratedEffects": 1,
+            "procDPS": 2.8809856228459494,
+            "absorbDPS": 13.584211064427363,
+            "sealDPS": 21.29306403558019,
+            "shieldDPS": 71.4629921367696
+          }
+        },
+        {
+          "duration": 180,
+          "targets": 1,
+          "threatChange": 60.466255930119715,
+          "before": {
+            "tps": 372.30520087397804,
+            "dps": 113.72833704794424,
+            "meanSurvival": 15633.094754428348,
+            "critExposure": 0,
+            "crushExposure": 0,
+            "unratedEffects": 3,
+            "procDPS": 0.9271115916453075,
+            "absorbDPS": 7.145196672527166,
+            "sealDPS": 17.449219193624092,
+            "shieldDPS": 43.89745253399298
+          },
+          "after": {
+            "tps": 597.4242164755839,
+            "dps": 168.17327178442943,
+            "meanSurvival": 18250.907246199986,
+            "critExposure": 0,
+            "crushExposure": 0,
+            "unratedEffects": 1,
+            "procDPS": 0.9603285409486498,
+            "absorbDPS": 7.314858121792111,
+            "sealDPS": 17.71936372330888,
+            "shieldDPS": 72.73773695652946
+          }
+        },
+        {
+          "duration": 180,
+          "targets": 3,
+          "threatChange": 4.4359902570955345,
+          "before": {
+            "tps": 390.1556881517946,
+            "dps": 130.0151703039535,
+            "meanSurvival": 15286.597519110624,
+            "critExposure": 0,
+            "crushExposure": 0,
+            "unratedEffects": 3,
+            "procDPS": 2.781334774935923,
+            "absorbDPS": 12.656418112953277,
+            "sealDPS": 19.38963103718049,
+            "shieldDPS": 0
+          },
+          "after": {
+            "tps": 407.46295646571224,
+            "dps": 135.18254427024596,
+            "meanSurvival": 16615.35360577608,
+            "critExposure": 0,
+            "crushExposure": 0,
+            "unratedEffects": 1,
+            "procDPS": 2.8809856228459494,
+            "absorbDPS": 12.88810895619664,
+            "sealDPS": 19.631062942712937,
+            "shieldDPS": 0
+          }
+        }
+      ]
+    },
+    "hit": {
+      "ids": [
+        12952,
+        275736,
+        18384,
+        272415,
+        18503,
+        13951,
+        14622,
+        14620,
+        22328,
+        14621,
+        19325,
+        13373,
+        272440,
+        20512,
+        18048,
+        19321,
+        272435
+      ],
+      "items": [
+        {
+          "slot": "Head",
+          "id": 12952,
+          "name": "Gyth's Skull",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10339,
+                "zoneId": 1583
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Neck",
+          "id": 275736,
+          "name": "Horn of Ve'han",
+          "sources": [
+            {
+              "quest": {
+                "id": 93848,
+                "name": "Work Well Done",
+                "zoneId": 616
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Shoulders",
+          "id": 18384,
+          "name": "Bile-etched Spaulders",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 11496,
+                "zoneId": 2557
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Back",
+          "id": 272415,
+          "name": "Stalwart Cloak",
+          "sources": [
+            {
+              "soldBy": {
+                "npcId": 227853,
+                "npcName": "Pix Xizzix",
+                "zoneId": 33
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Chest",
+          "id": 18503,
+          "name": "Kromcrush's Chestplate",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 14325,
+                "zoneId": 2557
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Wrists",
+          "id": 13951,
+          "name": "Vigorsteel Vambraces",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 1853,
+                "zoneId": 2057
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Hands",
+          "id": 14622,
+          "name": "Deathbone Gauntlets",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10505,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 11261,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10901,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10507,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10504,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10502,
+                "zoneId": 2057
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Waist",
+          "id": 14620,
+          "name": "Deathbone Girdle",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10505,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 11261,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10901,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10507,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10504,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10502,
+                "zoneId": 2057
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Legs",
+          "id": 22328,
+          "name": "Legplates of Vigilance",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "zoneId": 2017,
+                "otherName": "Sothos and Jarien's Heirlooms"
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Feet",
+          "id": 14621,
+          "name": "Deathbone Sabatons",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10505,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 11261,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10901,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10507,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10504,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10502,
+                "zoneId": 2057
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Ring 1",
+          "id": 19325,
+          "name": "Don Julio's Band",
+          "sources": [
+            {
+              "soldBy": {
+                "npcId": 13216,
+                "npcName": "Gaelden Hammersmith",
+                "zoneId": 2597,
+                "faction": 1
+              }
+            },
+            {
+              "soldBy": {
+                "npcId": 13217,
+                "npcName": "Thanthaldis Snowgleam",
+                "zoneId": 36,
+                "faction": 1
+              }
+            },
+            {
+              "soldBy": {
+                "npcId": 13218,
+                "npcName": "Grunnda Wolfheart",
+                "zoneId": 2597,
+                "faction": 2
+              }
+            },
+            {
+              "soldBy": {
+                "npcId": 13219,
+                "npcName": "Jekyll Flandring",
+                "zoneId": 36,
+                "faction": 2
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Ring 2",
+          "id": 13373,
+          "name": "Band of Flesh",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10439,
+                "zoneId": 2017
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Trinket 1",
+          "id": 272440,
+          "name": "Defender's Grip Stabilizer",
+          "sources": [
+            {
+              "soldBy": {
+                "npcId": 227853,
+                "npcName": "Pix Xizzix",
+                "zoneId": 33
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Trinket 2",
+          "id": 20512,
+          "name": "Sanctified Orb",
+          "sources": [
+            {
+              "quest": {
+                "id": 8418,
+                "name": "Forging the Mightstone",
+                "faction": 1,
+                "zoneId": -141
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Weapon",
+          "id": 18048,
+          "name": "Mastersmith's Hammer",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10899,
+                "zoneId": 1583
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Shield",
+          "id": 19321,
+          "name": "The Immovable Object",
+          "sources": [
+            {
+              "soldBy": {
+                "npcId": 13216,
+                "npcName": "Gaelden Hammersmith",
+                "zoneId": 2597,
+                "faction": 1
+              }
+            },
+            {
+              "soldBy": {
+                "npcId": 13217,
+                "npcName": "Thanthaldis Snowgleam",
+                "zoneId": 36,
+                "faction": 1
+              }
+            },
+            {
+              "soldBy": {
+                "npcId": 13218,
+                "npcName": "Grunnda Wolfheart",
+                "zoneId": 2597,
+                "faction": 2
+              }
+            },
+            {
+              "soldBy": {
+                "npcId": 13219,
+                "npcName": "Jekyll Flandring",
+                "zoneId": 36,
+                "faction": 2
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Libram",
+          "id": 272435,
+          "name": "Libram of Law",
+          "sources": [
+            {
+              "soldBy": {
+                "npcId": 227853,
+                "npcName": "Pix Xizzix",
+                "zoneId": 33
+              }
+            }
+          ]
+        }
+      ],
+      "old": {
+        "staminaGear": 163,
+        "staminaEnhancements": 49,
+        "hp": 5911,
+        "armor": 6977.500000000001,
+        "ehp": 13077.638140747178,
+        "magicEHP": 5911,
+        "defense": 470,
+        "hit": 8.8,
+        "sp": 83,
+        "sets": {
+          "124": 4
+        }
+      },
+      "current": {
+        "staminaGear": 199,
+        "staminaEnhancements": 49,
+        "hp": 6451,
+        "armor": 7135.000000000001,
+        "ehp": 14448.894874022591,
+        "magicEHP": 6451,
+        "defense": 441,
+        "hit": 8.6,
+        "sp": 83,
+        "sets": {
+          "124": 3
+        }
+      },
+      "ehpChange": 10.485507539797002,
+      "hpChange": 540,
+      "encounterSensitivity": [
+        {
+          "duration": 30,
+          "targets": 1,
+          "threatChange": 1.3946232161428096,
+          "before": {
+            "tps": 749.1934200400411,
+            "dps": 211.5817013138639,
+            "meanSurvival": 17285.232019362633,
+            "critExposure": 0,
+            "crushExposure": 0.09097959895689502,
+            "unratedEffects": 3,
+            "procDPS": 0,
+            "absorbDPS": 6.718489738913758,
+            "sealDPS": 15.326841970720945,
+            "shieldDPS": 65.99029216917624
+          },
+          "after": {
+            "tps": 759.6418454097338,
+            "dps": 215.08817004420092,
+            "meanSurvival": 18835.67767503397,
+            "critExposure": 0,
+            "crushExposure": 0.09097959895689502,
+            "unratedEffects": 1,
+            "procDPS": 0,
+            "absorbDPS": 6.933844853154668,
+            "sealDPS": 15.425945043635508,
+            "shieldDPS": 66.24465647119375
+          }
+        },
+        {
+          "duration": 30,
+          "targets": 3,
+          "threatChange": 0.9679778771320535,
+          "before": {
+            "tps": 1140.7358597125647,
+            "dps": 324.7817218355768,
+            "meanSurvival": 17094.927241548037,
+            "critExposure": 0,
+            "crushExposure": 0.08985306515449046,
+            "unratedEffects": 3,
+            "procDPS": 0,
+            "absorbDPS": 12.308011316788903,
+            "sealDPS": 18.693095008972897,
+            "shieldDPS": 83.89632532054173
+          },
+          "after": {
+            "tps": 1151.7779304710944,
+            "dps": 328.6822587742907,
+            "meanSurvival": 18640.224647420873,
+            "critExposure": 0,
+            "crushExposure": 0.08634401688767512,
+            "unratedEffects": 1,
+            "procDPS": 0,
+            "absorbDPS": 12.624622374177088,
+            "sealDPS": 18.921326466217913,
+            "shieldDPS": 84.15198970965653
+          }
+        },
+        {
+          "duration": 60,
+          "targets": 1,
+          "threatChange": 1.3032594353899585,
+          "before": {
+            "tps": 627.970677173942,
+            "dps": 176.13645486178817,
+            "meanSurvival": 17285.232019362633,
+            "critExposure": 0,
+            "crushExposure": 0.09097959895689502,
+            "unratedEffects": 3,
+            "procDPS": 0,
+            "absorbDPS": 6.718489738913758,
+            "sealDPS": 15.326841970720945,
+            "shieldDPS": 65.99029216917624
+          },
+          "after": {
+            "tps": 636.1547642756937,
+            "dps": 178.9808363792768,
+            "meanSurvival": 18835.67767503397,
+            "critExposure": 0,
+            "crushExposure": 0.09097959895689502,
+            "unratedEffects": 1,
+            "procDPS": 0,
+            "absorbDPS": 6.933844853154668,
+            "sealDPS": 15.425945043635508,
+            "shieldDPS": 66.24465647119375
+          }
+        },
+        {
+          "duration": 60,
+          "targets": 3,
+          "threatChange": -1.7410158337920922,
+          "before": {
+            "tps": 649.352422431714,
+            "dps": 197.8081468617924,
+            "meanSurvival": 15508.314941192879,
+            "critExposure": 0,
+            "crushExposure": 0.1357468573685649,
+            "unratedEffects": 3,
+            "procDPS": 0,
+            "absorbDPS": 11.770730648457095,
+            "sealDPS": 17.481206878929157,
+            "shieldDPS": 21.470246933589216
+          },
+          "after": {
+            "tps": 638.0470939400653,
+            "dps": 195.7821133949476,
+            "meanSurvival": 16685.031383377554,
+            "critExposure": 0,
+            "crushExposure": 0.13790342605389586,
+            "unratedEffects": 1,
+            "procDPS": 0,
+            "absorbDPS": 11.95722640366051,
+            "sealDPS": 17.46067270279256,
+            "shieldDPS": 18.27932064308667
+          }
+        },
+        {
+          "duration": 180,
+          "targets": 1,
+          "threatChange": 1.5467190778112094,
+          "before": {
+            "tps": 332.45577608159357,
+            "dps": 99.47548176054727,
+            "meanSurvival": 16099.739521932192,
+            "critExposure": 0,
+            "crushExposure": 0.09097959895689502,
+            "unratedEffects": 3,
+            "procDPS": 0,
+            "absorbDPS": 6.718489738913758,
+            "sealDPS": 15.326841970720945,
+            "shieldDPS": 42.516301861515856
+          },
+          "after": {
+            "tps": 337.5979329955329,
+            "dps": 101.56736240554375,
+            "meanSurvival": 17458.985379461636,
+            "critExposure": 0,
+            "crushExposure": 0.09097959895689502,
+            "unratedEffects": 1,
+            "procDPS": 0,
+            "absorbDPS": 6.933844853154668,
+            "sealDPS": 15.425945043635508,
+            "shieldDPS": 42.8247503661439
+          }
+        },
+        {
+          "duration": 180,
+          "targets": 3,
+          "threatChange": -0.4401583673615539,
+          "before": {
+            "tps": 343.5252666390602,
+            "dps": 112.38596151053672,
+            "meanSurvival": 15378.11185109953,
+            "critExposure": 0,
+            "crushExposure": 0.15,
+            "unratedEffects": 3,
+            "procDPS": 0,
+            "absorbDPS": 11.579343352685916,
+            "sealDPS": 17.062377901575402,
+            "shieldDPS": 0
+          },
+          "after": {
+            "tps": 342.0132114339473,
+            "dps": 112.59324877916484,
+            "meanSurvival": 16546.283593344295,
+            "critExposure": 0,
+            "crushExposure": 0.15,
+            "unratedEffects": 1,
+            "procDPS": 0,
+            "absorbDPS": 11.774614061366165,
+            "sealDPS": 17.073995012886733,
+            "shieldDPS": 0
+          }
+        }
+      ]
+    },
+    "allin": {
+      "ids": [
+        226989,
+        275736,
+        14552,
+        272415,
+        14624,
+        226985,
+        14525,
+        226986,
+        22328,
+        226991,
+        19325,
+        13373,
+        272440,
+        20512,
+        22383,
+        12602,
+        272435
+      ],
+      "items": [
+        {
+          "slot": "Head",
+          "id": 226989,
+          "name": "Soulforge Faceguard",
+          "sources": [
+            {
+              "soldBy": {
+                "npcId": 230317,
+                "npcName": "Mokvar",
+                "zoneId": 1637,
+                "faction": 2
+              }
+            },
+            {
+              "soldBy": {
+                "npcId": 230319,
+                "npcName": "Deliana",
+                "zoneId": 1537,
+                "faction": 1
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Neck",
+          "id": 275736,
+          "name": "Horn of Ve'han",
+          "sources": [
+            {
+              "quest": {
+                "id": 93848,
+                "name": "Work Well Done",
+                "zoneId": 616
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Shoulders",
+          "id": 14552,
+          "name": "Stockade Pauldrons",
+          "sources": []
+        },
+        {
+          "slot": "Back",
+          "id": 272415,
+          "name": "Stalwart Cloak",
+          "sources": [
+            {
+              "soldBy": {
+                "npcId": 227853,
+                "npcName": "Pix Xizzix",
+                "zoneId": 33
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Chest",
+          "id": 14624,
+          "name": "Deathbone Chestplate",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10505,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 11261,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10901,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10507,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10504,
+                "zoneId": 2057
+              }
+            },
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10502,
+                "zoneId": 2057
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Wrists",
+          "id": 226985,
+          "name": "Soulforge Wristguards",
+          "sources": [
+            {
+              "soldBy": {
+                "npcId": 230317,
+                "npcName": "Mokvar",
+                "zoneId": 1637,
+                "faction": 2
+              }
+            },
+            {
+              "soldBy": {
+                "npcId": 230319,
+                "npcName": "Deliana",
+                "zoneId": 1537,
+                "faction": 1
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Hands",
+          "id": 14525,
+          "name": "Boneclenched Gauntlets",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10508,
+                "zoneId": 2057
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Waist",
+          "id": 226986,
+          "name": "Soulforge Waistguard",
+          "sources": [
+            {
+              "soldBy": {
+                "npcId": 230317,
+                "npcName": "Mokvar",
+                "zoneId": 1637,
+                "faction": 2
+              }
+            },
+            {
+              "soldBy": {
+                "npcId": 230319,
+                "npcName": "Deliana",
+                "zoneId": 1537,
+                "faction": 1
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Legs",
+          "id": 22328,
+          "name": "Legplates of Vigilance",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "zoneId": 2017,
+                "otherName": "Sothos and Jarien's Heirlooms"
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Feet",
+          "id": 226991,
+          "name": "Soulforge Sabatons",
+          "sources": [
+            {
+              "soldBy": {
+                "npcId": 230317,
+                "npcName": "Mokvar",
+                "zoneId": 1637,
+                "faction": 2
+              }
+            },
+            {
+              "soldBy": {
+                "npcId": 230319,
+                "npcName": "Deliana",
+                "zoneId": 1537,
+                "faction": 1
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Ring 1",
+          "id": 19325,
+          "name": "Don Julio's Band",
+          "sources": [
+            {
+              "soldBy": {
+                "npcId": 13216,
+                "npcName": "Gaelden Hammersmith",
+                "zoneId": 2597,
+                "faction": 1
+              }
+            },
+            {
+              "soldBy": {
+                "npcId": 13217,
+                "npcName": "Thanthaldis Snowgleam",
+                "zoneId": 36,
+                "faction": 1
+              }
+            },
+            {
+              "soldBy": {
+                "npcId": 13218,
+                "npcName": "Grunnda Wolfheart",
+                "zoneId": 2597,
+                "faction": 2
+              }
+            },
+            {
+              "soldBy": {
+                "npcId": 13219,
+                "npcName": "Jekyll Flandring",
+                "zoneId": 36,
+                "faction": 2
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Ring 2",
+          "id": 13373,
+          "name": "Band of Flesh",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10439,
+                "zoneId": 2017
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Trinket 1",
+          "id": 272440,
+          "name": "Defender's Grip Stabilizer",
+          "sources": [
+            {
+              "soldBy": {
+                "npcId": 227853,
+                "npcName": "Pix Xizzix",
+                "zoneId": 33
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Trinket 2",
+          "id": 20512,
+          "name": "Sanctified Orb",
+          "sources": [
+            {
+              "quest": {
+                "id": 8418,
+                "name": "Forging the Mightstone",
+                "faction": 1,
+                "zoneId": -141
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Weapon",
+          "id": 22383,
+          "name": "Sageblade",
+          "sources": [
+            {
+              "crafted": {
+                "profession": 2,
+                "spellId": 27832
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Shield",
+          "id": 12602,
+          "name": "Draconian Deflector",
+          "sources": [
+            {
+              "drop": {
+                "difficulty": 1,
+                "npcId": 10363,
+                "zoneId": 1583
+              }
+            }
+          ]
+        },
+        {
+          "slot": "Libram",
+          "id": 272435,
+          "name": "Libram of Law",
+          "sources": [
+            {
+              "soldBy": {
+                "npcId": 227853,
+                "npcName": "Pix Xizzix",
+                "zoneId": 33
+              }
+            }
+          ]
+        }
+      ],
+      "old": {
+        "staminaGear": 176,
+        "staminaEnhancements": 49,
+        "hp": 6106,
+        "armor": 6666.200000000001,
+        "ehp": 13178.774491746308,
+        "magicEHP": 6106,
+        "defense": 471,
+        "hit": 8,
+        "sp": 188,
+        "sets": {
+          "124": 4
+        }
+      },
+      "current": {
+        "staminaGear": 237,
+        "staminaEnhancements": 49,
+        "hp": 7021,
+        "armor": 6932.900000000001,
+        "ehp": 15479.017532580365,
+        "magicEHP": 7021,
+        "defense": 440,
+        "hit": 8.3,
+        "sp": 160,
+        "sets": {
+          "124": 1,
+          "1673": 4
+        }
+      },
+      "ehpChange": 17.454149794236695,
+      "hpChange": 915,
+      "encounterSensitivity": [
+        {
+          "duration": 30,
+          "targets": 1,
+          "threatChange": -2.793674098161303,
+          "before": {
+            "tps": 846.7728500769937,
+            "dps": 239.534454273653,
+            "meanSurvival": 17752.291028488136,
+            "critExposure": 0,
+            "crushExposure": 0.09097959895689502,
+            "unratedEffects": 1,
+            "procDPS": 0,
+            "absorbDPS": 9.161725228609852,
+            "sealDPS": 24.170382051446417,
+            "shieldDPS": 67.79464593257657
+          },
+          "after": {
+            "tps": 823.1167762941304,
+            "dps": 233.03554175598234,
+            "meanSurvival": 20099.420128208283,
+            "critExposure": 0,
+            "crushExposure": 0.09097959895689502,
+            "unratedEffects": 2,
+            "procDPS": 0,
+            "absorbDPS": 8.868232800001064,
+            "sealDPS": 22.63010813980292,
+            "shieldDPS": 67.78169167877695
+          }
+        },
+        {
+          "duration": 30,
+          "targets": 3,
+          "threatChange": -2.835362807745001,
+          "before": {
+            "tps": 1269.2873241540503,
+            "dps": 361.2847892630374,
+            "meanSurvival": 17513.31767462982,
+            "critExposure": 0,
+            "crushExposure": 0.08996884967446615,
+            "unratedEffects": 1,
+            "procDPS": 0,
+            "absorbDPS": 17.294488101719317,
+            "sealDPS": 28.32506535613897,
+            "shieldDPS": 86.19168920456588
+          },
+          "after": {
+            "tps": 1233.2984234415646,
+            "dps": 351.35050179502855,
+            "meanSurvival": 19883.812388349794,
+            "critExposure": 0,
+            "crushExposure": 0.08621758293501067,
+            "unratedEffects": 2,
+            "procDPS": 0,
+            "absorbDPS": 16.53257922227843,
+            "sealDPS": 26.575301881155664,
+            "shieldDPS": 85.860553124093
+          }
+        },
+        {
+          "duration": 60,
+          "targets": 1,
+          "threatChange": -0.18303412206671643,
+          "before": {
+            "tps": 718.980058179563,
+            "dps": 202.16814085335164,
+            "meanSurvival": 17752.291028488136,
+            "critExposure": 0,
+            "crushExposure": 0.09097959895689502,
+            "unratedEffects": 1,
+            "procDPS": 0,
+            "absorbDPS": 9.161725228609852,
+            "sealDPS": 24.170382051446417,
+            "shieldDPS": 67.79464593257657
+          },
+          "after": {
+            "tps": 717.6640793422392,
+            "dps": 202.20141984022467,
+            "meanSurvival": 20099.420128208283,
+            "critExposure": 0,
+            "crushExposure": 0.09097959895689502,
+            "unratedEffects": 2,
+            "procDPS": 0,
+            "absorbDPS": 8.868232800001064,
+            "sealDPS": 22.63010813980292,
+            "shieldDPS": 67.78169167877695
+          }
+        },
+        {
+          "duration": 60,
+          "targets": 3,
+          "threatChange": 16.781160051298304,
+          "before": {
+            "tps": 779.8717309088487,
+            "dps": 233.89240999937735,
+            "meanSurvival": 15955.790117491179,
+            "critExposure": 0,
+            "crushExposure": 0.12800059399699387,
+            "unratedEffects": 1,
+            "procDPS": 0,
+            "absorbDPS": 16.83203227465781,
+            "sealDPS": 27.10536763708261,
+            "shieldDPS": 34.03618340041234
+          },
+          "after": {
+            "tps": 910.743254267493,
+            "dps": 265.55470926196256,
+            "meanSurvival": 18390.45393982508,
+            "critExposure": 0,
+            "crushExposure": 0.09925083238960263,
+            "unratedEffects": 2,
+            "procDPS": 0,
+            "absorbDPS": 16.378341971778788,
+            "sealDPS": 26.179014514136444,
+            "shieldDPS": 69.89928
+          }
+        },
+        {
+          "duration": 180,
+          "targets": 1,
+          "threatChange": 54.9214541811915,
+          "before": {
+            "tps": 396.57179594098966,
+            "dps": 118.55675948222068,
+            "meanSurvival": 16528.357263030113,
+            "critExposure": 0,
+            "crushExposure": 0.09097959895689502,
+            "unratedEffects": 1,
+            "procDPS": 0,
+            "absorbDPS": 9.161725228609852,
+            "sealDPS": 24.170382051446417,
+            "shieldDPS": 43.66407163328491
+          },
+          "after": {
+            "tps": 614.3747931442485,
+            "dps": 171.9998741682976,
+            "meanSurvival": 20099.420128208283,
+            "critExposure": 0,
+            "crushExposure": 0.09097959895689502,
+            "unratedEffects": 2,
+            "procDPS": 0,
+            "absorbDPS": 8.868232800001064,
+            "sealDPS": 22.63010813980292,
+            "shieldDPS": 67.78169167877695
+          }
+        },
+        {
+          "duration": 180,
+          "targets": 3,
+          "threatChange": 3.742337873235324,
+          "before": {
+            "tps": 409.36934979169007,
+            "dps": 131.99889728703914,
+            "meanSurvival": 15747.39557429008,
+            "critExposure": 0,
+            "crushExposure": 0.15000000000000002,
+            "unratedEffects": 1,
+            "procDPS": 0,
+            "absorbDPS": 16.526067811144255,
+            "sealDPS": 26.320644033149534,
+            "shieldDPS": 0
+          },
+          "after": {
+            "tps": 424.6893340103617,
+            "dps": 136.53194394825306,
+            "meanSurvival": 17839.897326665665,
+            "critExposure": 0,
+            "crushExposure": 0.15,
+            "unratedEffects": 2,
+            "procDPS": 0,
+            "absorbDPS": 15.67836257345243,
+            "sealDPS": 24.435261749331705,
+            "shieldDPS": 0
+          }
+        }
+      ]
+    }
+  }
+}

@@ -12,7 +12,7 @@ Choose **Balanced**, **Survival** or **Dungeon Threat**. Higher-level upgrades i
 
 ## Plan your next upgrades
 
-Open the wardrobe to explore **Budget**, **Hit-capped + AV** and **All-in** pre-raid plans. Track collected pieces, find their sources and spot plan items with gold tooltip highlights.
+Open the wardrobe to explore **Dungeon budget**, **Pre-raid + AV** and **All-in** plans. Switch between gear and enchants, see the talent and enhancement requirements for the listed caps, and track collected pieces. Plan items receive gold tooltip highlights.
 
 ## Keep the important things in view
 

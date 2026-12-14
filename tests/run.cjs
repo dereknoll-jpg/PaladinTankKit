@@ -57,6 +57,7 @@ scenario('PALADIN')(fs.readFileSync(path.join(__dirname, 'hud-position.lua'), 'u
 scenario('PALADIN')(fs.readFileSync(path.join(__dirname, 'rescue.lua'), 'utf8'), 'Secure emergency rescue');
 scenario('PALADIN')(fs.readFileSync(path.join(__dirname, 'rescue-raid.lua'), 'utf8'), 'Raid rescue guards');
 scenario('PALADIN')(fs.readFileSync(path.join(__dirname, 'wardrobe.lua'), 'utf8'), 'BiS wardrobe and shared scans');
+scenario('PALADIN')(fs.readFileSync(path.join(__dirname, 'wardrobe-enchants.lua'), 'utf8'), 'Wardrobe enhancements and cap requirements');
 scenario('PALADIN')(fs.readFileSync(path.join(__dirname, 'backend-audit.lua'), 'utf8'), 'Backend audit call counts');
 const gear = scenario('PALADIN');
 gear(fs.readFileSync(path.join(__dirname, 'gear-advice.lua'), 'utf8'), 'Protection gear recommendations');

@@ -1,4 +1,6 @@
-# Raid-entry plan and formula audit
+# Archived raid-entry audit — December 13
+
+Historical 1.2.3 plans. Current goals and enhancement requirements are in [WARDROBE_PLAN.md](WARDROBE_PLAN.md). The working snapshot and audit scripts now validate the revised plans; use the published 1.2.3 Git tag to reproduce this archived audit.
 
 Checked December 13, 2026. Scope: Forever 1.60.1, level 60, ordinary boss melee from a level-63 attacker. This is an independently assembled acquisition plan, not a proof of globally optimal gear or permission to tank every encounter.
 

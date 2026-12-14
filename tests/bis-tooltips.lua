@@ -13,36 +13,36 @@ local function hover(link,id)
     callback(GameTooltip,{hyperlink=link,id=id})
     return GameTooltip.lines[1] and GameTooltip.lines[1].text or ""
 end
-local counts={16,16,17};local unique={};local memberships=0
+local counts={16,17,17};local unique={};local memberships=0
 for i,profile in ipairs(p.bisProfiles)do
     check(#profile.ids==counts[i],"Every requested setup has its verified number of items")
     local seen={}
     for _,id in ipairs(profile.ids)do
         check(not seen[id],"No duplicate item in a setup");seen[id]=true;unique[id]=true;memberships=memberships+1
-        check(hover("item:"..id):find("PRE-RAID GOAL",1,true),"Every listed ID shows a clear goal label")
+        check(hover("item:"..id):find("PROTECTION GOAL",1,true),"Every listed ID shows a clear goal label")
     end
 end
 local total=0;for _ in pairs(unique)do total=total+1 end
-check(total==27 and memberships==49,"Catalog covers all three verified gear plans")
-check(hover("item:14620"):find("PRE-RAID GOAL",1,true),"The budget Deathbone belt is highlighted")
+check(total==31 and memberships==50,"Catalog covers all three revised gear plans")
+check(hover("item:14620"):find("PROTECTION GOAL",1,true),"The budget Deathbone belt is highlighted")
 check(#GameTooltip.lines==1 and GameTooltip.lines[1].r==1 and GameTooltip.lines[1].g==.82 and GameTooltip.lines[1].wrap,"BiS adds one gold, wrapping line")
 local before=#GameTooltip.lines;callback(GameTooltip,{hyperlink="item:14620"})
 check(#GameTooltip.lines==before,"Repeated native callbacks never duplicate the badge")
-check(hover("|cff0070dd|Hitem:14620:0:0:0:0:0:0:0:60|h[Deathbone Girdle]|h|r"):find("PRE-RAID GOAL",1,true),"Full item links retain exact Forever variant identity")
-check(hover("item:226986")=="","A differently named Soulforge waist variant is not silently substituted")
+check(hover("|cff0070dd|Hitem:14620:0:0:0:0:0:0:0:60|h[Deathbone Girdle]|h|r"):find("PROTECTION GOAL",1,true),"Full item links retain exact Forever variant identity")
+check(hover("item:226971")=="","The Soulforge Belt is not substituted for the selected tank Waistguard variant")
 check(hover("item:22086")=="","Classic same-name belt is not mislabeled as the selected Forever variant")
 check(hover("item:272437")=="","Method's alternative trinket is not mislabeled as a Progress-profile member")
-check(hover(nil,11746):find("PRE-RAID GOAL",1,true),"Native tooltip item ID works before a full link is cached")
-check(hover("item:999999",11746)=="","An explicit link takes precedence over a stale numeric ID")
+check(hover(nil,12952):find("PROTECTION GOAL",1,true),"Native tooltip item ID works before a full link is cached")
+check(hover("item:999999",12952)=="","An explicit link takes precedence over a stale numeric ID")
 check(hover(SECRET,SECRET)=="","Unreadable IDs and links produce no secret operations or invented label")
 p.db.gearAdvice=false;reads=0
-check(hover("item:11746"):find("PRE-RAID GOAL",1,true) and reads==0,"Goals work independently of comparison data and its display switch")
-p.db.bisHighlights=false;check(hover("item:11746")=="","Gold highlights can be disabled")
+check(hover("item:12952"):find("PROTECTION GOAL",1,true) and reads==0,"Goals work independently of comparison data and its display switch")
+p.db.bisHighlights=false;check(hover("item:12952")=="","Gold highlights can be disabled")
 p.db.bisHighlights=true;COMBAT=true;reads=0
-check(hover("item:11746"):find("PRE-RAID GOAL",1,true) and reads==0,"Combat uses only the static lookup, without reading item stats")
-COMBAT=false;BUILD_VERSION="1.60.2";check(hover("item:11746")=="","Catalog is gated to Forever 1.60.1")
-BUILD_VERSION="1.60.1";p.isPaladin=false;check(hover("item:11746")=="","Other classes get no Paladin badge")
-p.isPaladin=true;p.db.enabled=false;check(hover("item:11746")=="","Master disable suppresses BiS")
+check(hover("item:12952"):find("PROTECTION GOAL",1,true) and reads==0,"Combat uses only the static lookup, without reading item stats")
+COMBAT=false;BUILD_VERSION="1.60.2";check(hover("item:12952")=="","Catalog is gated to Forever 1.60.1")
+BUILD_VERSION="1.60.1";p.isPaladin=false;check(hover("item:12952")=="","Other classes get no Paladin badge")
+p.isPaladin=true;p.db.enabled=false;check(hover("item:12952")=="","Master disable suppresses BiS")
 p.db.enabled=true
 local other={AddLine=function()error("Unapproved tooltip modified")end};p:AddBisTooltip(other,"item:22411")
 check(true,"Unrelated tooltips are untouched")

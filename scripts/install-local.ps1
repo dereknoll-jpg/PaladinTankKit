@@ -7,7 +7,7 @@ if ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($installTarget)) -ne $ins
 if (-not (Test-Path -LiteralPath (Join-Path $installSource 'PaladinTankKit.toc'))) { throw 'Source addon missing.' }
 if (Get-Process Wow -ErrorAction SilentlyContinue) { Write-Output 'WoW is open: reload the UI after this addon-only file update.' }
 if (Test-Path -LiteralPath $installTarget) {
-    $installBackup=Join-Path $installProjectRoot ('backups\before-1.0-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))
+    $installBackup=Join-Path $installProjectRoot ('backups\before-install-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))
     New-Item -ItemType Directory -Path $installBackup -Force | Out-Null
     Copy-Item -LiteralPath $installTarget -Destination $installBackup -Recurse
     Write-Output ('Backup: '+$installBackup)

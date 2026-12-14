@@ -12,13 +12,13 @@ check(p.wardrobeWindow:IsShown() and #p.wardrobeWindow.slots==17,"Wardrobe opens
 check(p.wardrobeWindow.parent==p.settingsPages.gear and p.settingsPage=="gear" and p.settings:IsShown(),"Wardrobe is embedded in Gear advice, not a separate window")
 check(not p.wardrobeWindow.scripts.OnDragStart,"Embedded wardrobe has no independent drag surface")
 check(reads==beforeReads and links==beforeLinks,"Opening wardrobe shares the farm ownership/equipment snapshot")
-check(p.wardrobeWindow.slots[1].itemID==11746 and p.wardrobeWindow.slots[1].equippedName=="Equipped Helm","Goal and equipped item remain distinct")
-check(p.wardrobeWindow.slots[1].icon.texture==11746,"Native item artwork is shown")
+check(p.wardrobeWindow.slots[1].itemID==12952 and p.wardrobeWindow.slots[1].equippedName=="Equipped Helm","Revised goal and equipped item remain distinct")
+check(p.wardrobeWindow.slots[1].icon.texture==12952,"Native item artwork is shown")
 local tooltipLink
 GameTooltip.SetHyperlink=function(_,link)tooltipLink=link end
 p.wardrobeWindow.slots[1].scripts.OnEnter(p.wardrobeWindow.slots[1])
-check(tooltipLink=="item:11746","Goal hover uses the native item tooltip so the existing upgrade hooks can participate")
-check(p.wardrobeWindow.progress.text:find("2 / 16",1,true),"Progress combines equipped and bag-owned pieces")
+check(tooltipLink=="item:12952","Goal hover uses the native item tooltip so the existing upgrade hooks can participate")
+check(p.wardrobeWindow.progress.text:find("1 / 16",1,true),"An equipped item outside the revised plan does not count as collected goal gear")
 local row=p.wardrobeWindow.slots[3]
 row.scripts.OnClick(row)
 check(p.db.bisCollected[row.itemID] and reads==beforeReads and links==beforeLinks,"Manual collection changes repaint without scanning")

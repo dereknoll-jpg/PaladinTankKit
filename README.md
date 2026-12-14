@@ -12,7 +12,7 @@ Choose **Balanced**, **Survival** or **Dungeon Threat**. Higher-level upgrades i
 
 ## Plan your next upgrades
 
-Open the wardrobe to explore **Budget**, **Hit-capped + AV** and **All-in** pre-raid plans. Track collected pieces, find their sources and spot plan items with gold tooltip highlights.
+Open the wardrobe to explore **Dungeon budget**, **Pre-raid + AV** and **All-in** plans. Switch between gear and enchants, see the talent and enhancement requirements for the listed caps, and track collected pieces. Plan items receive gold tooltip highlights.
 
 ## Keep the important things in view
 
@@ -33,12 +33,12 @@ Enable the features you want. Adjust position, scale, glow and animation, or cho
 
 ## Current release
 
-**1.2.3** — rebuilt gear advice, raw item comparisons and clearer Yes/No recommendations. [Release notes](release/RELEASE_NOTES.md).
+**1.2.4** — revised wardrobe sets, integrated enchant recommendations and clear cap requirements. [Release notes](release/RELEASE_NOTES.md). [Gear plan details](PaladinTankKit/WARDROBE_PLAN.md).
 
 ## Installation
 
-Extract `PaladinTankKit-1.2.3.zip` into `World of Warcraft/_forever_/Interface/AddOns/`. The addon file should be at `AddOns/PaladinTankKit/PaladinTankKit.toc`. Restart the game after a first installation; use `/reload` after an update. Settings are saved per character.
+Extract `PaladinTankKit-1.2.4.zip` into `World of Warcraft/_forever_/Interface/AddOns/`. The addon file should be at `AddOns/PaladinTankKit/PaladinTankKit.toc`. Restart the game after a first installation; use `/reload` after an update. Settings are saved per character.
 
 ## Development
 
-Run `npm ci`, `npm test`, and `npm run package`. See [the scoring model](PaladinTankKit/GEAR_SCORING_MODEL.md), [sources](PaladinTankKit/GEAR_SCORING_SOURCES.md) and [release validation](release/VALIDATION-1.2.3.md).
+Run `npm ci`, `npm test`, and `npm run package`. See [the scoring model](PaladinTankKit/GEAR_SCORING_MODEL.md), [sources](PaladinTankKit/GEAR_SCORING_SOURCES.md) and [release validation](release/VALIDATION-1.2.4.md).

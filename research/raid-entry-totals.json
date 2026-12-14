@@ -1,58 +1,59 @@
 {
-  "revision": "aedc2989f8d03515f6d7200dd56c0d093452cf47",
-  "previous": {
-    "armor": 5993,
-    "stamina": 160,
-    "intellect": 78,
-    "strength": 59,
-    "spellPower": 149,
-    "defense": 58,
-    "hitPercent": 4.7,
-    "deathbone": 4,
-    "expertisePercent": 0
-  },
+  "revision": "b052038be26ce017ad0dc92828b91f8b2965dd53",
   "profiles": {
     "budget": {
-      "armor": 6140,
-      "stamina": 156,
-      "intellect": 61,
-      "strength": 18,
+      "stamina": 225,
+      "rawStamina": 196,
+      "defense": 116,
+      "rawDefense": 102,
+      "enchantDefense": 14,
+      "hitPercent": 3.5,
+      "armor": 6178,
       "spellPower": 83,
-      "defense": 120,
-      "hitPercent": 2.3,
-      "deathbone": 5,
-      "expertisePercent": 2
+      "referenceHP": 6106,
+      "sets": {
+        "124": 5,
+        "188": 1
+      }
     },
     "hit": {
-      "armor": 6155,
-      "stamina": 163,
-      "intellect": 47,
-      "strength": 23,
+      "stamina": 248,
+      "rawStamina": 199,
+      "defense": 121,
+      "rawDefense": 91,
+      "enchantDefense": 30,
+      "hitPercent": 5.6,
+      "armor": 6350,
       "spellPower": 83,
-      "defense": 120,
-      "hitPercent": 5.8,
-      "deathbone": 4,
-      "expertisePercent": 0
+      "referenceHP": 6451,
+      "sets": {
+        "124": 3
+      }
     },
     "allin": {
-      "armor": 5872,
-      "stamina": 176,
-      "intellect": 53,
-      "strength": 20,
-      "spellPower": 188,
-      "defense": 121,
-      "hitPercent": 5,
-      "deathbone": 4,
-      "expertisePercent": 0
+      "stamina": 286,
+      "rawStamina": 237,
+      "defense": 120,
+      "rawDefense": 90,
+      "enchantDefense": 30,
+      "hitPercent": 5.3,
+      "armor": 6179,
+      "spellPower": 160,
+      "referenceHP": 7021,
+      "sets": {
+        "124": 1,
+        "1673": 4
+      }
     }
   },
   "assumptions": {
+    "level": 60,
     "trainedDefense": 300,
     "anticipation": 20,
     "precision": 3,
-    "enchants": false,
+    "enchants": true,
     "buffs": false,
-    "procs": false
-  },
-  "defenseTotal": 440
+    "procs": false,
+    "referenceCharacter": "Nonracial class baseline; not live player data"
+  }
 }

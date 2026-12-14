@@ -1,6 +1,14 @@
 local _,P=...
 -- Exact Forever records. Full sources and scope are in PROTECTION_RESEARCH.md.
 P.bisItems={
+    [12952]={"Gyth's Skull","Upper Blackrock Spire - Gyth"},
+    [13951]={"Vigorsteel Vambraces","Scholomance - Darkmaster Gandling"},
+    [13373]={"Band of Flesh","Stratholme - Ramstein the Gorger"},
+    [18384]={"Bile-etched Spaulders","Dire Maul West - Immol'thar"},
+    [272415]={"Stalwart Cloak","Booty Bay - Pix Xizzix (75 Reals)"},
+    [18503]={"Kromcrush's Chestplate","Dire Maul North - Captain Kromcrush"},
+    [14525]={"Boneclenched Gauntlets","Scholomance - Ras Frostwhisper"},
+    [226986]={"Soulforge Waistguard","Tier 0.5 - Just Compensation"},
     [18048]={"Mastersmith's Hammer","Upper Blackrock Spire - Goraluk Anvilcrack"},
     [22328]={"Legplates of Vigilance","Stratholme - Jarien / Sothos (summon)"},
     [272409]={"Ring of Awareness","Booty Bay - Pix Xizzix (75 Reals)"},
