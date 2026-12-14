@@ -2,9 +2,8 @@ local _,P=...
 local function clamp(v,lo,hi)return math.max(lo,math.min(hi,v))end
 local function copy(t)local c={};for k,v in pairs(t)do c[k]=v end;return c end
 local function stat(item,key)return item.stats[key] or 0 end
-local goals={balanced={survival=.60,threat=.30,mana=.10,targets=1,hit=.18},
-    survival={survival=.85,threat=.10,mana=.05,targets=1,hit=.25},
-    threat={survival=.30,threat=.55,mana=.15,targets=3,hit=.10}}
+local goals={balanced={targets=1,hit=.18,duration=60},survival={targets=1,hit=.25,duration=60},
+    threat={targets=3,hit=.10,duration=60}}
 
 -- Native return values must be checked individually before any arithmetic.
 local function numbers(p,fn,...)
@@ -20,6 +19,8 @@ local function nth(p,fn,index,...)
 end
 function P:GearTalent(context,name,id,maxRank)
     local ranks=context.talents or {}
+    local reference=self.gearTalentReference and self.gearTalentReference[name]
+    if reference then id=reference.id;maxRank=reference.max end
     local info=self:SpellInfo(id)
     local localized=info and info.name
     local rank=(type(localized)=="string" and ranks[localized:lower()]) or ranks[name] or 0
@@ -43,7 +44,8 @@ function P:GearSpellDamage(ids,context)
     local low,high=(finish and text:sub(1,finish) or ""):match("([%d%.]+)%s+to%s+([%d%.]+)%s+holy damage")
     if low and high then damage=(tonumber(low)+tonumber(high))/2 end
     if not damage or damage<=0 then return end
-    return {damage=damage,known=true}
+    local bonus=tonumber(text:match("additional%s+([%d%.]+)%s+damage"))
+    return {damage=damage+(bonus or 0),baseDamage=damage,bonusDamage=bonus or 0,id=known,known=true}
 end
 
 function P:ReadGearCharacterStats(c)
@@ -57,6 +59,7 @@ function P:ReadGearCharacterStats(c)
     c.spirit=nth(self,UnitStat,2,"player",5)
     c.dodge=self:Call(GetDodgeChance);c.parry=self:Call(GetParryChance)
     c.block=self:Call(GetBlockChance);c.blockValue=self:Call(GetShieldBlock)
+    if not self:Number(c.blockValue) then c.blockValue=self:Call(GetBlockValue) end
     c.crit=self:Call(GetCritChance);c.spellCrit=self:Call(GetSpellCritChance,2)
     c.haste=self:Call(GetMeleeHaste)
     if not self:Number(c.haste) then c.haste=self:Call(GetHaste) end
@@ -74,6 +77,21 @@ function P:ReadGearCharacterStats(c)
         c.critFromIntellect=self:Call(GetCritChanceFromStat,4,c.intellect)
     end
     c.speed=nth(self,UnitAttackSpeed,1,"player")
+    local attack=numbers(self,UnitAttackPower,"player")
+    if attack and attack[1] then c.attackPower=(attack[1] or 0)+(attack[2] or 0)+(attack[3] or 0) end
+    c.spellPower=self:Call(GetSpellBonusDamage,2)
+    c.schoolSpellPower={}
+    for index,school in ipairs({2,4,8,16,32,64})do
+        local value=self:Call(GetSpellBonusDamage,index+1)
+        if self:Number(value) then c.schoolSpellPower[school]=value end
+    end
+    c.rangedCrit=self:Call(GetRangedCritChance)
+    local resistance,total=0,0
+    for school=2,6 do
+        local value=nth(self,UnitResistance,2,"player",school)
+        if self:Number(value) then resistance=resistance+value;total=total+1 end
+    end
+    if total==5 then c.resistance=resistance/5 end
     local damage=numbers(self,UnitDamage,"player")
     if damage and damage[1] and damage[2] and self:Number(c.speed) and c.speed>0 then
         c.weaponDPS=(damage[1]+damage[2])/(2*c.speed)
@@ -99,12 +117,27 @@ function P:ReadGearCharacterStats(c)
     c.groundDamage=self:GearSpellDamage(self.definitions.ground.ids,c)
     c.holyDamage=self:GearSpellDamage(self.definitions.holy.ids,c)
     c.furyDamage=self:GearSpellDamage({1311649,1311656,20163,20419,20421,20422,20423},c)
+    c.exorcist=self:IsKnownSpell(415076)==true
+    self:GearLearnedRotation(c)
+    if not self:Number(c.rangedCrit) and self:Number(c.crit) then c.rangedCrit=math.max(0,c.crit-2*c.gearTalents.conviction) end
+    c.retributionAura=false
+    for _,id in ipairs(self.gearSpellGroups.aura)do
+        if type(self:Call(C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID,id))=="table" then
+            c.retributionAura=true
+            c.rotation.aura={data=self.gearSpellReference[id],id=id,cost=0}
+        end
+    end
     -- An active short-lived defense is not assumed to last the whole encounter.
     -- Wait for the ordinary out-of-combat snapshot instead of removing guessed bonuses.
     c.temporaryDefense=false
     for _,id in ipairs({1239570,20925,20927,20928,20929,20132,20131,20130,20129,20128})do
         local aura=self:Call(C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID,id)
         if type(aura)=="table" then c.temporaryDefense=true end
+    end
+    -- Vengeance changes native weapon damage; reconstructing a permanent
+    -- baseline while it is active would count its expected value twice.
+    for _,id in ipairs({20050,1311033,1311015})do
+        if type(self:Call(C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID,id))=="table" then c.temporaryDefense=true end
     end
 end
 
@@ -114,10 +147,13 @@ function P:GearProjection(item,current,c,setDelta)
     local strength=delta("strength")*c.strengthMultiplier*c.primaryMultiplier
     local agility=delta("agility")*c.primaryMultiplier
     local intellect=delta("intellect")*c.intellectMultiplier*c.primaryMultiplier
+    a.strength=c.strength+strength;a.agility=c.agility+agility
+    a.stamina=c.stamina+delta("stamina")*c.primaryMultiplier;a.intellect=c.intellect+intellect
     a.hp=c.hp+delta("stamina")*c.primaryMultiplier*c.hpPerStamina+delta("health")
     a.armor=math.max(0,c.armor+delta("armor")*c.armorMultiplier+2*agility)
     a.mana=math.max(1,c.mana+15*intellect+delta("mana"))
     a.spirit=math.max(0,c.spirit+delta("spirit")*c.primaryMultiplier)
+    a.resistance=math.max(0,(c.resistance or 0)+delta("resist"))
     local spiritBase=self:SpiritManaRate(c.spirit)
     -- Native Spirit-only rates capture current regeneration modifiers. The
     -- verified Forever curve supplies the before/after slope, including 50 Spirit.
@@ -133,6 +169,7 @@ function P:GearProjection(item,current,c,setDelta)
     a.blockValue=c.hasShield and math.max(0,c.blockValue+(delta("blockValue")+strength/20)*c.blockMultiplier) or 0
     a.crit=c.crit+delta("crit")+delta("meleeCrit")+agility*c.critPerAgility
     a.spellCrit=c.spellCrit+delta("crit")+delta("spellCrit")+intellect*c.critPerIntellect
+    a.rangedCrit=(c.rangedCrit or c.crit)+delta("crit")+delta("meleeCrit")+agility*c.critPerAgility
     a.meleeHit=c.meleeHit+delta("hit")+delta("meleeHit")
     a.spellHit=c.spellHit+delta("hit")+delta("spellHit")
     a.expertise=c.expertise+delta("expertise")
@@ -146,66 +183,33 @@ function P:GearProjection(item,current,c,setDelta)
     end
     a.weaponDPS=math.max(0,c.weaponDPS+((delta("ap")+2*strength)/14
         +(weapon and delta("dps") or 0))*(1+c.haste/100)*c.damageMultiplier)*(1+a.haste/100)/(1+c.haste/100)
-    a.spellDelta=delta("sp")+delta("holy")
+    a.attackPower=(c.attackPower or 0)+delta("ap")+2*strength
+    a.spellDelta=(c.spellDelta or 0)+delta("sp")+delta("holy")+.12*((c.gearTalents or {}).champion or 0)*intellect
+    a.genericSpellDelta=(c.genericSpellDelta or 0)+delta("sp")+.12*((c.gearTalents or {}).champion or 0)*intellect
     return a
 end
 
 -- Analytical reference encounter, not a raid simulator. Every assumption is in
 -- GEAR_MODEL.md. Both pieces face identical hits based on the original snapshot.
-function P:GearMetrics(a,c,goal,level)
-    local offset=self.db.gearEnemyOffset or 3
-    local reduction=self:Call(C_PaperDollInfo and C_PaperDollInfo.GetArmorEffectiveness,a.armor,level+offset)
-    if not self:Number(reduction) or reduction<0 or reduction>1 then return end
-    reduction=math.min(.75,reduction)
-    local defense=a.defense-(level+offset)*5
-    local miss=clamp((5+.04*defense)/100,0,1)
-    local dodge=clamp((a.dodge-.2*offset)/100,0,1-miss)
-    local parry=clamp((a.parry-.2*offset)/100,0,1-miss-dodge)
-    local block=c.hasShield and clamp((a.block-.2*offset)/100,0,1-miss-dodge-parry) or 0
-    local crit=clamp((5-.04*defense)/100,0,1-miss-dodge-parry-block)
-    local hit=c.hp*goal.hit*(1-reduction)
-    local physical=(1-miss-dodge-parry+crit)*hit-block*math.min(hit,a.blockValue)
-    -- 80% physical / 20% magic. No invented uptime for Shieldsworn, Holy Shield,
-    -- Redoubt, Fury absorbs, resistance procs or healer throughput.
-    local damage=.8*physical/(c.hp*goal.hit)+.2
-    local survival=math.max(1,a.hp)/math.max(.01,damage)
-    local caps=({{5,4},{5.5,6},{6,11},{8,17}})[offset+1]
-    local meleeMiss=math.max(0,caps[1]-a.meleeHit)/100
-    local avoided=math.max(0,5+.5*offset-a.expertise)/100+math.max(0,(offset==3 and 14 or 5+.5*offset)-a.expertise)/100
-    local landed=clamp(1-meleeMiss-avoided,0,1)
-    local spellLand=clamp(1-math.max(0,caps[2]-a.spellHit)/100,0,1)
-    local meleeCrit=clamp(a.crit/100,0,landed)
-    local spellCrit=clamp(a.spellCrit/100,0,1)
-    local threat=a.weaponDPS*.6*(landed+meleeCrit)
-    local holyThreat=self:Number(c.holyThreatMultiplier) and c.holyThreatMultiplier or 1
-    local sp=a.spellDelta or 0
-    if c.groundDamage.known then threat=threat+holyThreat*math.max(0,c.groundDamage.damage+.336*sp)/8*goal.targets*spellLand*(1+.5*spellCrit) end
-    if c.furyDamage.known then threat=threat+holyThreat*math.max(0,c.furyDamage.damage+.1*sp*c.sealMultiplier)/a.speed
-        *clamp(1-meleeMiss,0,1)*(1+meleeCrit) end
-    if c.holyDamage.known and c.hasShield then
-        local blocksPerSecond=math.min(.4,goal.targets*.5*block)
-        threat=threat+holyThreat*1.2*math.max(0,c.holyDamage.damage+.08*sp)*blocksPerSecond*spellLand*(1+.5*spellCrit)
-    end
-    local procs=goal.targets*.5*block*.5*c.shieldTalent
-    local blockMana=c.hasShield and a.mana*.04*procs/(1+3*procs) or 0
-    -- Sixty seconds spending mana and ten seconds of recovery. No overheal,
-    -- consumables or assumed mana-on-hit returns are credited.
-    local mana=a.mana+60*(a.castingRegen+blockMana)+10*a.regen
-    return {survival=survival,threat=math.max(.001,threat),mana=mana,block=block,
-        blockMana=blockMana,physical=physical,regen=a.regen,castingRegen=a.castingRegen,crit=crit}
+function P:GearMetrics(a,c,goal,level,effects)
+    return self:EvaluateGearLoadout(a,c,goal,level,effects or {})
 end
 
 function P:CharacterGearUpgrade(candidate,current,context)
-    if not context or context.temporaryDefense then return end
+    if not context then return nil,"stats" end
+    if context.temporaryDefense then return nil,"buff" end
     local c=copy(context)
     for _,key in ipairs({"hp","armor","mana","strength","agility","stamina","intellect","spirit","hpPerStamina",
         "defense","dodge","parry","block","crit","spellCrit","haste","regen","castingRegen","speed","weaponDPS",
         "meleeHit","spellHit","expertise","strengthMultiplier","intellectMultiplier","armorMultiplier","blockMultiplier",
-        "reverence","sealMultiplier","shieldTalent","level","primaryMultiplier","damageMultiplier"})do if not self:Number(c[key]) then return end end
-    if c.hp<=0 or c.mana<=0 or c.speed<=0 or c.hpPerStamina<=0 or type(c.hasShield)~="boolean" then return end
-    if c.hasShield and not self:Number(c.blockValue) then return end
+        "reverence","sealMultiplier","shieldTalent","level","primaryMultiplier","damageMultiplier"})do if not self:Number(c[key]) then return nil,"stats" end end
+    if c.hp<=0 or c.mana<=0 or c.speed<=0 or c.hpPerStamina<=0 or type(c.hasShield)~="boolean" then return nil,"stats" end
+    if c.hasShield and not self:Number(c.blockValue) then return nil,"stats" end
     if not c.hasShield then c.blockValue=0 end
-    if not c.groundDamage or not c.holyDamage or not c.furyDamage then return end
+    if not c.rotation and (not c.groundDamage or not c.holyDamage or not c.furyDamage) then return end
+    if c.rotation and (not self:Number(c.spellPower) or (c.rotation.strike and not self:Number(c.attackPower))) then return nil,"stats" end
+    if c.rotation and c.rotation.unresolvedCost then return nil,"spell" end
+    c.gearTalents=c.gearTalents or self:GearCurrentTalents(c)
     local function perPoint(total,attribute)
         if self:Number(total) and attribute>0 then return math.max(0,total/attribute) end
     end
@@ -223,21 +227,27 @@ function P:CharacterGearUpgrade(candidate,current,context)
     c.spiritShare=self:Number(c.spiritCasting) and c.spiritRegen>0 and clamp(c.spiritCasting/c.spiritRegen,0,1) or c.reverence
     local setDelta,protected=self:CharacterGearSetDelta(candidate,current,c)
     if not setDelta then return end
-    -- Resist distribution and encounter schools are not simulated. Preserve an
-    -- existing resistance set breakpoint instead of pretending its value is zero.
-    if (setDelta.resist or 0)<0 then protected=true end
     local required=math.max(candidate.required or 0,candidate.classID==4 and candidate.subclass==4 and 40 or 0)
     local level=math.max(c.level,math.min(60,required))
-    local goal=goals[self.db.gearProfile] or goals.balanced
+    local goal=copy(goals[self.db.gearProfile] or goals.balanced);goal.level=level
+    local beforeEffects,afterEffects,unrated=self:GearSwapEffects(candidate,current,c)
+    if c.activeGearProc then return nil,"buff" end
+    -- A missing effect model does not cancel the real stat/rotation comparison.
+    -- Keep coverage information internal; the player sees the calculated verdict.
     local after=self:GearProjection(candidate,current,c,setDelta)
     if not after then return end
-    local beforeMetrics=self:GearMetrics(c,c,goal,level)
-    local afterMetrics=self:GearMetrics(after,c,goal,level)
+    local beforeMetrics=self:GearMetrics(c,c,goal,level,beforeEffects)
+    local afterMetrics=self:GearMetrics(after,c,goal,level,afterEffects)
     if not beforeMetrics or not afterMetrics then return end
+    local weights=self:GearGoalWeights(beforeMetrics,afterMetrics,goal)
     local ratio=1
-    for _,key in ipairs({"survival","threat","mana"})do ratio=ratio*(afterMetrics[key]/beforeMetrics[key])^goal[key] end
+    for _,key in ipairs({"survival","threat","mana"})do ratio=ratio*(afterMetrics[key]/beforeMetrics[key])^weights[key] end
     if not self:Number(ratio) then return end
     local gain=ratio-1
-    return {yes=not protected and gain>.000001,percent=math.max(0,gain*100),gain=gain,newScore=ratio,oldScore=1,
-        requiresLevel=required>c.level and required<=60 and required or nil,before=beforeMetrics,after=afterMetrics}
+    local cap=(level+(self.db.gearEnemyOffset or 3))*5+125
+    local unsafe=self.db.gearProfile~="threat" and ((c.defense>=cap and after.defense<cap)
+        or (beforeMetrics.burstHits>=2 and afterMetrics.burstHits<2))
+    return {yes=not unsafe and gain>.000001,percent=math.max(0,gain*100),gain=gain,newScore=ratio,oldScore=1,safetyGuard=unsafe,
+        estimatedEffects=unrated or protected or false,
+        requiresLevel=required>c.level and required<=60 and required or nil,before=beforeMetrics,after=afterMetrics,weights=weights}
 end

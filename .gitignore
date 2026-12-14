@@ -1,4 +1,5 @@
 node_modules/
+research/gear-source/
 .npm-cache/
 dist/
 backups/

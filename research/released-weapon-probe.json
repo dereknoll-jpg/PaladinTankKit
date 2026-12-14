@@ -1,0 +1,121 @@
+{
+  "scope": "Synthetic sensitivity study, NOT Magra-Longhammer stats, NOT a completed replacement model.",
+  "model": "Released 1.2.1 Lua; proc-only prototype adds the declared Stormhammer expected Nature damage. Neither prototype adds missing Holy Strike/Judgement/glancing/Fury absorption.",
+  "reference": {
+    "level": 48,
+    "futureEquipLevel": 57,
+    "hp": 4764,
+    "mana": 1853,
+    "armor": 5000,
+    "meleeHit": 3,
+    "spellHit": 3,
+    "expertise": 0,
+    "meleeCrit": 10,
+    "spellCrit": 6,
+    "haste": 0,
+    "holyStrikeForProcInterval": 6,
+    "groundBase": 208,
+    "holyShieldBase": 65,
+    "furyBase": 20,
+    "allOtherStats": "Declared in script; not read from the game."
+  },
+  "procIgnoredProof": "The real Stormhammer ID with effects flags returns exactly the same percentage as an otherwise identical plain item in every fixture.",
+  "consecrationParserProof": {
+    "descriptionBase": 96,
+    "descriptionFirstFourBonus": 216,
+    "expectedTotalOnFirstFour": 312,
+    "releasedReaderReturns": 96
+  },
+  "rows": [
+    {
+      "attackPower": 200,
+      "spellPower": 0,
+      "releasedPercent": 2.03881105,
+      "threatPercentBeforeProc": 7.82051934,
+      "survivalPercent": -0.40024435,
+      "prototypeProcSameWeights": 2.84166106,
+      "prototypeProcThreat50": 5.01219931,
+      "natureDPS": 2.80466425
+    },
+    {
+      "attackPower": 200,
+      "spellPower": 100,
+      "releasedPercent": 1.82875276,
+      "threatPercentBeforeProc": 7.08242606,
+      "survivalPercent": -0.40024435,
+      "prototypeProcSameWeights": 2.50055561,
+      "prototypeProcThreat50": 4.43233354,
+      "natureDPS": 2.80466425
+    },
+    {
+      "attackPower": 200,
+      "spellPower": 200,
+      "releasedPercent": 1.67864957,
+      "threatPercentBeforeProc": 6.55717203,
+      "survivalPercent": -0.40024435,
+      "prototypeProcSameWeights": 2.25618977,
+      "prototypeProcThreat50": 4.01771123,
+      "natureDPS": 2.80466425
+    },
+    {
+      "attackPower": 400,
+      "spellPower": 0,
+      "releasedPercent": 1.8768816,
+      "threatPercentBeforeProc": 7.25122566,
+      "survivalPercent": -0.40024435,
+      "prototypeProcSameWeights": 2.62783432,
+      "prototypeProcThreat50": 4.6485521,
+      "natureDPS": 2.80466425
+    },
+    {
+      "attackPower": 400,
+      "spellPower": 100,
+      "releasedPercent": 1.70410622,
+      "threatPercentBeforeProc": 6.64612484,
+      "survivalPercent": -0.40024435,
+      "prototypeProcSameWeights": 2.33918925,
+      "prototypeProcThreat50": 4.15846477,
+      "natureDPS": 2.80466425
+    },
+    {
+      "attackPower": 400,
+      "spellPower": 200,
+      "releasedPercent": 1.57823975,
+      "threatPercentBeforeProc": 6.20681773,
+      "survivalPercent": -0.40024435,
+      "prototypeProcSameWeights": 2.12843474,
+      "prototypeProcThreat50": 3.80120844,
+      "natureDPS": 2.80466425
+    },
+    {
+      "attackPower": 600,
+      "spellPower": 0,
+      "releasedPercent": 1.7352626,
+      "threatPercentBeforeProc": 6.7550649,
+      "survivalPercent": -0.40024435,
+      "prototypeProcSameWeights": 2.4406248,
+      "prototypeProcThreat50": 4.33058621,
+      "natureDPS": 2.80466425
+    },
+    {
+      "attackPower": 600,
+      "spellPower": 100,
+      "releasedPercent": 1.592768,
+      "threatPercentBeforeProc": 6.25746035,
+      "survivalPercent": -0.40024435,
+      "prototypeProcSameWeights": 2.19493969,
+      "prototypeProcThreat50": 3.91388996,
+      "natureDPS": 2.80466425
+    },
+    {
+      "attackPower": 600,
+      "spellPower": 200,
+      "releasedPercent": 1.48716229,
+      "threatPercentBeforeProc": 5.88972446,
+      "survivalPercent": -0.40024435,
+      "prototypeProcSameWeights": 2.01248585,
+      "prototypeProcThreat50": 3.60486939,
+      "natureDPS": 2.80466425
+    }
+  ]
+}

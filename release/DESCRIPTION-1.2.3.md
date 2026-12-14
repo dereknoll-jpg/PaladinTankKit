@@ -1,0 +1,32 @@
+# Paladin TankKit
+
+**Mark. Track. Protect.**
+
+A clean tanking companion for **Protection Paladins in WoW Forever**. Get useful gear advice, readable timers and essential tank tools without filling your screen.
+
+## Know which gear to keep
+
+Compare loot with what you wear: **Yes or No**, with an estimated percentage for upgrades. Advice considers your stats, talents, threat, survival and supported built-in effects and set bonuses. Applied enchants and shield spikes stay out of the item comparison.
+
+Choose **Balanced**, **Survival** or **Dungeon Threat**. Higher-level upgrades include the level needed to equip them.
+
+## Plan your next upgrades
+
+Open the wardrobe to explore **Budget**, **Hit-capped + AV** and **All-in** pre-raid plans. Track collected pieces, find their sources and spot plan items with gold tooltip highlights.
+
+## Keep the important things in view
+
+- **Ability timeline:** active Seal, Consecration, Hammer of Justice, Holy Shield and Templar's Bulwark cooldown.
+- **Protection icons:** Iron Creed, spell-block protection, Bulwark's active shield and Forbearance above the bar.
+- **Assisted marking:** anchored Skull/X buttons, keybindings and a subtle dungeon priority glow. Mark with a click or keypress.
+- **Emergency DI:** a dedicated rescue button for a living resurrection-class party member, with optional raid support.
+- **Tank reminders:** Righteous Fury, your chosen aura, an equipped shield and shield durability.
+- **Personal cleanse reminders** and **dungeon boss notes** you can share to party chat.
+
+## Make it yours
+
+Enable the features you want. Adjust position, scale, glow and animation, or choose Reduced Motion.
+
+**Middle-click a timer or protection icon to hide it. Restore hidden items with `/ptk restore`.**
+
+**Type `/ptk` to get started.** Paladin-only. Built for WoW Forever 1.60.1.

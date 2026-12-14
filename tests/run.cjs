@@ -35,6 +35,17 @@ function scenario(className, legacyQueue = false) {
   if (legacyQueue) run('TEST_NS.assistedMarking=false', 'Legacy queue fixture');
   return run;
 }
+if(process.argv.includes('--gear')){
+  for(const file of ['gear-character','gear-rotation','gear-availability']){
+    const filePath=path.join(__dirname,file+'.lua');
+    if(fs.existsSync(filePath)){
+      const check=scenario('PALADIN');
+      if(file==='gear-rotation')check(fs.readFileSync(path.join(__dirname,'fixtures/gear-items.lua'),'utf8'),'Real gear fixtures');
+      check(fs.readFileSync(filePath,'utf8'),file);
+    }
+  }
+  console.log('PASS: focused gear checks.');process.exit(0);
+}
 const run = scenario('PALADIN', true);
 const assisted = scenario('PALADIN', false);
 assisted(fs.readFileSync(path.join(__dirname, 'assisted-marking.lua'), 'utf8'), 'Secure assisted marking');
@@ -54,6 +65,10 @@ bis(fs.readFileSync(path.join(__dirname, 'bis-tooltips.lua'), 'utf8'), 'Gold pre
 for (const file of ['gear-profiles','gear-character','farm-list','aura-choice','visual-polish']) {
   scenario('PALADIN')(fs.readFileSync(path.join(__dirname, file+'.lua'), 'utf8'), file);
 }
+const gearRotation=scenario('PALADIN');
+gearRotation(fs.readFileSync(path.join(__dirname,'fixtures/gear-items.lua'),'utf8'),'Real gear fixtures');
+gearRotation(fs.readFileSync(path.join(__dirname,'gear-rotation.lua'),'utf8'),'Rotation, procs and outfit scoring');
+scenario('PALADIN')(fs.readFileSync(path.join(__dirname,'gear-availability.lua'),'utf8'),'Gear advice availability');
 const discovery = scenario('PALADIN');
 discovery(fs.readFileSync(path.join(__dirname, 'boss-note-discovery.lua'), 'utf8'), 'Boss note discovery and sharing');
 run(fs.readFileSync(path.join(__dirname, 'behavior.lua'), 'utf8'), 'Behavior tests');

@@ -2,39 +2,31 @@
 
 **Mark. Track. Protect.**
 
-A clean tanking companion built for **Protection Paladins in WoW Forever**. Keep your timers, active defenses, target markers and gear advice together in one compact HUD.
+A clean tanking companion for **Protection Paladins in WoW Forever**. Get useful gear advice, readable timers and essential tank tools without filling your screen.
 
 ## Know which gear to keep
 
-Compare loot against what you wear with a simple **Yes / No upgrade** recommendation. Choose **Balanced**, **Survival** or **Dungeon Threat** to match your priorities.
+Compare loot with what you wear: **Yes or No**, with an estimated percentage for upgrades. Advice considers your stats, talents, threat, survival and supported built-in effects and set bonuses. Applied enchants and shield spikes stay out of the item comparison.
 
-Higher-level upgrades are worth keeping, too:
+Choose **Balanced**, **Survival** or **Dungeon Threat**. Higher-level upgrades include the level needed to equip them.
 
-**Protection: Yes - +1.2% upgrade at level 40**
+## Plan your next upgrades
 
-Player-based comparisons use your health, armor, shield, avoidance, weapon damage, talents and mana regeneration, including Spirit and Reverence. Optional Deathbone and Soulforge safeguards protect set bonuses. Lighter body-armor swaps require an opt-in.
+Open the wardrobe to explore **Budget**, **Hit-capped + AV** and **All-in** pre-raid plans. Track collected pieces, find their sources and spot plan items with gold tooltip highlights.
 
-Gold **pre-raid BiS** labels identify Farm Only, Realistic, Tier 0.5 and Max Threat & Damage gear. A personal checklist tracks collected pieces and shows where to find the rest.
+## Keep the important things in view
 
-*The example percentage is illustrative. Percentages estimate the change for your selected goal under a reference encounter; they are not exact combat-performance predictions. Player-based comparisons can be switched off to use legacy item weights.*
+- **Ability timeline:** active Seal, Consecration, Hammer of Justice, Holy Shield and Templar's Bulwark cooldown.
+- **Protection icons:** Iron Creed, spell-block protection, Bulwark's active shield and Forbearance above the bar.
+- **Assisted marking:** anchored Skull/X buttons, keybindings and a subtle dungeon priority glow. Mark with a click or keypress.
+- **Emergency DI:** a dedicated rescue button for a living resurrection-class party member, with optional raid support.
+- **Tank reminders:** Righteous Fury, your chosen aura, an equipped shield and shield durability.
+- **Personal cleanse reminders** and **dungeon boss notes** you can share to party chat.
 
-## Your protection, at a glance
+## Make it yours
 
-One timeline tracks your **active Seal, Consecration, Hammer of Justice, Holy Shield and Templar's Bulwark cooldown**. Inactive trackers stay hidden.
+Enable the features you want. Adjust position, scale, glow and animation, or choose Reduced Motion.
 
-Small fixed icons above the bar show **Iron Creed, spell-block protection, Bulwark's active shield and Forbearance**. Readable absorb depletion and gentle expiration lighting make the important changes easy to spot.
+**Middle-click a timer or protection icon to hide it. Restore hidden items with `/ptk restore`.**
 
-## Ready for the next pull
-
-- **Skull and X marking:** fixed buttons, secure keybindings and a subtle dungeon priority glow. Marks require your click or keypress.
-- **Tank reminders:** missing Righteous Fury, your chosen aura, an unequipped shield and low shield durability. Group aura coverage prevents redundant reminders.
-- **Personal cleanse:** a quiet prompt for removable debuffs matching your learned Cleanse or Purify.
-- **Boss notes:** compact plans for supported dungeon bosses, with a button to share the plan to party chat.
-
-## Keep it your way
-
-Features have individual controls. Adjust the HUD scale and position, choose warm metal lighting, disable animations or use **Reduced Motion**.
-
-**Middle-click a timer or protection icon to hide it.** Restore it in **/ptk → Ability timers or Protection**, or use **/ptk restore**.
-
-**Type /ptk to get started.** Paladin-only. Built for WoW Forever 1.60.1.
+**Type `/ptk` to get started.** Paladin-only. Built for WoW Forever 1.60.1.

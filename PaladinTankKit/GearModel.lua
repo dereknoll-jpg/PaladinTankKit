@@ -35,20 +35,11 @@ function P:GearItemSet(item)return item and (sets[item.setID] and item.setID or 
 function P:GearSetCounts()
     if InCombatLockdown() then return end
     if self.gearSetCounts then return self.gearSetCounts end
+    local outfit=self:GearOutfit();if not outfit then return end
     local counts={}
-    for slot=1,18 do
-        local link,readable=self:Call(GetInventoryItemLink,"player",slot)
-        if not readable then return end
-        if slot~=4 and type(link)~="string" then
-            local id=self:Call(GetInventoryItemID,"player",slot)
-            if self:Number(id) and id>0 then return end
-        end
-        if type(link)=="string" and slot~=4 then
-            local item=self:ReadGearItem(link)
-            if not item then return end -- Retry pending equipped data, never guess a set loss.
-            local set=self:GearItemSet(item)
-            if set then counts[set]=(counts[set] or 0)+1 end
-        end
+    for _,item in pairs(outfit)do
+        local set=self:GearItemSet(item)
+        if set then counts[set]=(counts[set] or 0)+1 end
     end
     self.gearSetCounts=counts;return counts
 end

@@ -1,5 +1,7 @@
 # Player-based gear calculations
 
+Archived 1.2.1 model. The current development implementation is documented in [Gear scoring model](GEAR_SCORING_MODEL.md).
+
 December 13 local update: Consecration now includes expected spell-critical damage. [Raid-entry research and audit](RAID_ENTRY_RESEARCH.md) records three independently assembled plans, acquisition tradeoffs and remaining model limitations. Budget, Hit-capped + AV and All-in replace the four old guide profiles.
 
 Version 1.2.0 audit update, December 11, 2026 for Forever 1.60.1.

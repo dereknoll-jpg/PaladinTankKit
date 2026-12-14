@@ -20,16 +20,49 @@ local ratings={hit={"ITEM_MOD_HIT_RATING_SHORT",6},meleeHit={"ITEM_MOD_HIT_MELEE
 local percentNames={hit={"chance to hit","hit chance"},meleeHit={"melee hit chance"},spellHit={"spell hit chance","spells to hit"},
     crit={"critical strike","crit chance"},haste={"haste","attack speed"},dodge={"dodge"},parry={"parry"},block={"block"},expertise={"dodge and parry","dodged or parried","expertise"}}
 
-function P:ClearGearCache()self.gearCache={};self.gearContext=nil;self.gearCacheCount=0;self.gearSetCounts=nil end
+function P:ClearGearCache()self.gearCache={};self.gearContext=nil;self.gearCacheCount=0;self.gearSetCounts=nil;self.gearOutfit=nil end
 
 function P:GearTooltipData(link)
     return self:Call(C_TooltipInfo and C_TooltipInfo.GetHyperlink,link)
+end
+
+-- Outfit effects and set counts need identity, not a second complete stat
+-- comparison for every unrelated item (librams commonly have no raw stats).
+function P:ReadGearIdentity(link)
+    if not self:Readable(link) or type(link)~="string" then return end
+    local id=tonumber(link:match("item:(%d+)"));if not id then return end
+    local cached=self.gearCache and self.gearCache[link]
+    if cached then return cached end
+    local item={id=id,link=link,enchantID=tonumber(link:match("item:%d+:(%d+)")) or 0,setID=self.gearSetItems[id]}
+    local fn=C_Item and C_Item.GetItemInfo or GetItemInfo
+    if type(fn)=="function" then
+        local ok,name,_,_,_,_,_,_,_,loc,_,_,classID,subclass,_,_,setID=pcall(fn,link)
+        if ok then
+            if self:Readable(name) and type(name)=="string" then item.name=name end
+            if self:Readable(loc) and type(loc)=="string" then item.equipLoc=loc end
+            if self:Number(classID) then item.classID=classID end
+            if self:Number(subclass) then item.subclass=subclass end
+            if self:Number(setID) and setID>0 then item.setID=setID end
+        end
+    end
+    return item
 end
 
 function P:ReadGearItem(link)
     if not self:Readable(link) or type(link)~="string" or not link:find("item:",1,true) then return end
     self.gearCache=self.gearCache or {}
     if self.gearCache[link] then return self.gearCache[link] end
+    -- Compare intrinsic gear. Native readers differ on including enchants;
+    -- canonicalizing the link removes their stats, procs and warnings alike.
+    local enchant=tonumber(link:match("item:%d+:(%d+)")) or 0
+    if enchant>0 then
+        local plain=link:gsub("(item:%d+:)%d+",function(prefix)return prefix.."0"end,1)
+        local base=self:ReadGearItem(plain);if not base then return end
+        local item={};for key,value in pairs(base)do item[key]=value end
+        item.link=link;item.enchantID=enchant
+        if not item.partial then self.gearCache[link]=item;self.gearCacheCount=(self.gearCacheCount or 0)+1 end
+        return item
+    end
     local fn=C_Item and C_Item.GetItemInfo or GetItemInfo
     if type(fn)~="function" then return end
     local ok,name,_,_,_,required,_,_,_,equipLoc,_,_,classID,subclass,_,_,setID=pcall(fn,link)
@@ -41,7 +74,8 @@ function P:ReadGearItem(link)
         return
     end
     local item={link=link,id=tonumber(link:match("item:(%d+)")),name=name,equipLoc=equipLoc,stats={},warnings={},
-        setID=self:Number(setID) and setID or nil,
+        enchantID=tonumber(link:match("item:%d+:(%d+)")) or 0,
+        setID=self:Number(setID) and setID>0 and setID or nil,
         required=self:Number(required) and required or nil,classID=self:Number(classID) and classID or nil,
         subclass=self:Number(subclass) and subclass or nil}
     -- No required-level field is normal for quest rewards. Optional item
@@ -58,6 +92,7 @@ function P:ReadGearItem(link)
         end
     end
     local lines=self:Field(self:GearTooltipData(link),"lines")
+    item.tooltipReady=type(lines)=="table" and #lines>0
     local percents={}
     local displayedArmor,displayedBonusArmor,displayedBlock,displayedBonusBlock
     local english=not GetLocale or self:Call(GetLocale)=="enUS" or self:Call(GetLocale)=="enGB"
@@ -76,6 +111,9 @@ function P:ReadGearItem(link)
                 local conditional=value:find("set:",1,true) or value:find("use:",1,true) or value:find("chance on",1,true)
                     or value:find(" for %d+ sec") or value:find("when ",1,true) or value:find("stack",1,true)
                 if conditional then item.effects=true;item.special=true end
+                local effectLine=value:find("^equip:") or value:find("^use:") or value:find("^chance on hit:")
+                if effectLine and conditional and not value:find("set:",1,true)
+                    and not self.gearEffectReference[item.id] then item.unratedEffect=true end
                 -- Forever's displayed +Defense is skill, not a rating requiring
                 -- a nonzero character rating-to-bonus ratio. Never sum aliases.
                 if english and not conditional then
@@ -168,8 +206,8 @@ function P:GearCharacter()
     end
     context.spellBlockKnown=self.protectionTalentKnown and self.protectionTalentKnown.block==true
     context.talents=self.talentRanks or {}
-    if type(UnitDefenseSkill)=="function" then
-        local ok,base,bonus=pcall(UnitDefenseSkill,"player")
+    if type(UnitDefenseSkill or UnitDefense)=="function" then
+        local ok,base,bonus=pcall(UnitDefenseSkill or UnitDefense,"player")
         if ok and self:Number(base) and self:Number(bonus) then context.defense=base+bonus end
     end
     for _,key in ipairs({"level","hpPerStamina","meleeHit","spellHit","expertise"})do

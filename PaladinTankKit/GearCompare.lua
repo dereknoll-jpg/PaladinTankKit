@@ -83,18 +83,36 @@ end
 
 function P:ProtectionGearUpgrade(candidate,current,context)
     if not self.db.smartGear then return self:LegacyGearUpgrade(candidate,current,context) end
-    if InCombatLockdown() or candidate.partial or current.partial then return end
-    local result=self:CharacterGearUpgrade(candidate,current,context)
-    if not result then return end
+    if InCombatLockdown() then return end
+    if candidate.partial or current.partial then return nil,"item" end
     local required=math.max(candidate.required or 0,candidate.classID==4 and candidate.subclass==4 and 40 or 0)
     local blocked=candidate.unusable or required>60
         or (not self.db.allowLighterArmor and bodyArmor[candidate.equipLoc] and candidate.classID==4 and current.classID==4
             and self:Number(candidate.subclass) and self:Number(current.subclass)
             and candidate.subclass>=1 and candidate.subclass<=4 and current.subclass<=4 and candidate.subclass<current.subclass)
         or candidate.equipLoc=="INVTYPE_2HWEAPON" or current.equipLoc=="INVTYPE_2HWEAPON"
+        or (candidate.classID==2 and self:Number(candidate.subclass) and candidate.subclass~=0 and candidate.subclass~=4 and candidate.subclass~=7)
         or (current.equipLoc=="INVTYPE_SHIELD" and candidate.equipLoc~="INVTYPE_SHIELD")
-    result.yes=result.yes and not blocked
+    if blocked then return {yes=false,percent=0,gain=0,newScore=1,oldScore=1} end
+    local result,reason=self:CharacterGearUpgrade(candidate,current,context)
+    if not result then return nil,reason end
     return result
+end
+
+function P:RetryGearComparison(tooltip,link)
+    if not C_Timer or type(C_Timer.After)~="function" or InCombatLockdown() then return end
+    local request=tooltip.ptkGearRequest
+    if not request or request.link~=link then request={link=link,attempts=0};tooltip.ptkGearRequest=request end
+    if request.queued or request.attempts>=4 then return end
+    request.queued=true;request.attempts=request.attempts+1
+    C_Timer.After(.15,function()
+        request.queued=false
+        if tooltip.ptkGearRequest~=request or tooltip.ptkGearDone or InCombatLockdown() then return end
+        if type(tooltip.IsShown)=="function" and not tooltip:IsShown() then return end
+        self.gearContext=nil
+        self:AddGearComparison(tooltip,link)
+        if tooltip.ptkGearDone and type(tooltip.Show)=="function" then tooltip:Show() end
+    end)
 end
 
 function P:AddGearComparison(tooltip,link)
@@ -107,6 +125,10 @@ function P:AddGearComparison(tooltip,link)
     self.gearReading=nil
     if not candidate or not context or not context.level then return end
     local compareSlots=self.gearSlots[candidate.equipLoc]
+    if self.db.smartGear then
+        context.outfit=self:GearOutfit()
+        if not context.outfit then self:RetryGearComparison(tooltip,link);return end
+    end
     for _,slot in ipairs(compareSlots)do if self:Call(GetInventoryItemLink,"player",slot)==link then return end end
     if #compareSlots>1 then
         for _,slot in ipairs(compareSlots)do
@@ -116,15 +138,16 @@ function P:AddGearComparison(tooltip,link)
     end
     local best
     for _,slot in ipairs(compareSlots)do
+        context.replaceSlot=slot
         local equipped,readable=self:Call(GetInventoryItemLink,"player",slot)
         if not readable then return end
         local current=self:ReadGearItem(equipped)
-        if not current then return end -- Missing data is retried, never reported as No.
+        if not current then self:RetryGearComparison(tooltip,link);return end
         if self.db.smartGear and self.db.gearSetGuard and self:GearItemSet(current)~=self:GearItemSet(candidate) then
             context.setCounts=self:GearSetCounts()
         end
-        local result=self:ProtectionGearUpgrade(candidate,current,context)
-        if not result then return end
+        local result,reason=self:ProtectionGearUpgrade(candidate,current,context)
+        if not result then self:RetryGearComparison(tooltip,link);return end
         result.slot=slot
         if not best or (result.yes and not best.yes) or (result.yes==best.yes and result.gain>best.gain) then best=result end
     end
@@ -144,7 +167,7 @@ function P:InstallGearTooltips()
     self.gearHooksInstalled=true
     for _,tooltip in ipairs({GameTooltip,ItemRefTooltip})do
         if tooltip and type(tooltip.HookScript)=="function" then
-            tooltip:HookScript("OnTooltipCleared",function(t)t.ptkGearDone=nil;t.ptkBisDone=nil end)
+            tooltip:HookScript("OnTooltipCleared",function(t)t.ptkGearDone=nil;t.ptkBisDone=nil;t.ptkGearRequest=nil end)
         end
     end
     local function append(tooltip,data)

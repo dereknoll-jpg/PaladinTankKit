@@ -119,7 +119,8 @@ events:SetScript("OnEvent", function(_, event, ...)
         if PTK:Readable(unit) and unit=="player" then PTK.gearContext=nil end
         return
     end
-    if event=="GET_ITEM_INFO_RECEIVED" or event=="PLAYER_LEVEL_UP" then return end
+    if event=="GET_ITEM_INFO_RECEIVED" then PTK.gearOutfit=nil;PTK.gearSetCounts=nil;PTK.gearContext=nil;return end
+    if event=="PLAYER_LEVEL_UP" then return end
     if event=="ADDON_ACTION_BLOCKED" or event=="ADDON_ACTION_FORBIDDEN" then
         PTK:MarkActionBlocked(...);PTK:Render();return
     end

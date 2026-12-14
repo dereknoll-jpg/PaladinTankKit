@@ -1,1 +1,1 @@
-A minimalist Paladin tanking addon for WoW Forever with smart dungeon marking, animated ability timers, compact boss notes, and quiet buff and shield alerts.
+A clean Protection Paladin toolkit for WoW Forever with gear advice, animated timers, a pre-raid wardrobe, assisted marking and emergency DI.

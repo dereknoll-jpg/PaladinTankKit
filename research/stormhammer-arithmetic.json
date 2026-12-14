@@ -1,0 +1,101 @@
+{
+  "scope": "Displayed-item arithmetic and declared reference scenarios, not a live player snapshot or a new addon verdict.",
+  "raw": {
+    "before": 28.529411764705884,
+    "after": 41.25,
+    "gainPercent": 44.587628865979376,
+    "damagePerSwingGainPercent": 36.08247422680413,
+    "swingFrequencyGainPercent": 6.25
+  },
+  "attackPowerScenarios": [
+    {
+      "attackPower": 0,
+      "before": 28.529411764705884,
+      "after": 41.25,
+      "gainPercent": 44.587628865979376
+    },
+    {
+      "attackPower": 200,
+      "before": 42.81512605042017,
+      "after": 55.535714285714285,
+      "gainPercent": 29.710500490677138
+    },
+    {
+      "attackPower": 400,
+      "before": 57.10084033613445,
+      "after": 69.82142857142857,
+      "gainPercent": 22.277409860191312
+    },
+    {
+      "attackPower": 600,
+      "before": 71.38655462184875,
+      "after": 84.10714285714286,
+      "gainPercent": 17.81930547380812
+    }
+  ],
+  "proc": {
+    "nominalPPM": 0.9,
+    "chancePerEligibleHit": 0.024000000000000004,
+    "meanFirstHit": 125,
+    "meanThreeHits": 273.75,
+    "confidence": "Pinned merged evidence uses 0.9 PPM, observed. Dec 14 draft PR #1573 proposes 1.0 PPM, still observed. Both are scenarios, not a Blizzard guarantee. No three full-damage bounces assumed.",
+    "whiteOnlyNoMissNoCrit": {
+      "assumptions": {
+        "nominalPPM": 0.9,
+        "landed": 1,
+        "spellLand": 1,
+        "spellCrit": 0,
+        "fury": false,
+        "strikeInterval": 0,
+        "haste": 0,
+        "natureResistance": 0
+      },
+      "procsPerMinute": 0.9000000000000001,
+      "singleTargetDPS": 1.8750000000000004,
+      "threeTargetDPS": 4.106250000000001
+    },
+    "illustrativePaladin": {
+      "assumptions": {
+        "nominalPPM": 0.9,
+        "landed": 0.745,
+        "spellLand": 0.86,
+        "spellCrit": 0.06,
+        "fury": true,
+        "strikeInterval": 6,
+        "haste": 0,
+        "natureResistance": 0
+      },
+      "procsPerMinute": 1.5198000000000003,
+      "singleTargetDPS": 2.8046642500000005,
+      "threeTargetDPS": 6.142214707500001
+    },
+    "draftRecountSensitivity": {
+      "assumptions": {
+        "nominalPPM": 1,
+        "landed": 0.745,
+        "spellLand": 0.86,
+        "spellCrit": 0.06,
+        "fury": true,
+        "strikeInterval": 6,
+        "haste": 0,
+        "natureResistance": 0
+      },
+      "procsPerMinute": 1.6886666666666668,
+      "singleTargetDPS": 3.1162936111111113,
+      "threeTargetDPS": 6.824683008333334
+    }
+  },
+  "oldScoreInterpretation": {
+    "displayedBalancedPercent": 3.4,
+    "survivalShare": 0.6,
+    "threatShare": 0.3,
+    "manaShare": 0.1,
+    "threatGainIfSurvivalAndManaUnchanged": 11.789701334034985
+  },
+  "sources": [
+    "https://www.wowhead.com/forever/item=12794",
+    "https://www.wowhead.com/forever/item=7944",
+    "https://github.com/wowsims/forever/blob/b052038be26ce017ad0dc92828b91f8b2965dd53/docs/evidence/EV-0184-masterwork-stormhammer-proc-rate-and-its-chain-lightning.md",
+    "https://github.com/wowsims/forever/pull/1573"
+  ]
+}

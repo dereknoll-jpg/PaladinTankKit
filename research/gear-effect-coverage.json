@@ -1,0 +1,21 @@
+{
+  "checked": "2026-12-14",
+  "revision": "b052038be26ce017ad0dc92828b91f8b2965dd53",
+  "source": "https://github.com/wowsims/forever",
+  "inputSHA256": "f5e168e052cd4fb8846d2f447942ddb9769779bba18466813fbb95d06910dff2",
+  "scope": "Phase 1, required level <=60 where provided, item types 1-14, no explicit non-Paladin class restriction. Includes raid sources and unusable weapon/armor types. Not a wearable, pre-raid or ranked loot list.",
+  "counts": {
+    "phase1Records": 6045,
+    "effectItems": 695,
+    "withTopLevelRate": 210,
+    "onUse": 146,
+    "statBuffMetadata": 38,
+    "sourceGroups": {
+      "drop": 320,
+      "quest": 88,
+      "unknown": 127,
+      "crafted": 75,
+      "vendor": 85
+    }
+  }
+}
