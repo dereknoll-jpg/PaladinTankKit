@@ -1,4 +1,4 @@
-Paladin TankKit 1.2.5 - WoW Forever 1.60.1 (Interface 16001)
+Paladin TankKit 1.2.6 - WoW Forever 1.60.1 (Interface 16001)
 Mark. Track. Protect.
 
 /ptk opens the wardrobe. /ptk version prints the installed version.
@@ -19,7 +19,7 @@ Gear advice: Balanced, Survival or Dungeon Threat. A better item can show Yes
 before its required level; keep it for later. Bonus armor and fixed Defense are
 included. Lighter body-armor swaps require an opt-in. Player-based comparisons use
 your health, armor, shield, talents, weapon damage and Spirit/mana regeneration.
-Percentages estimate the change for the selected goal under a reference encounter.
+The first percentage rates the piece. A second line estimates the overall Protection gain on upgrades.
 They are not exact performance predictions. Disable Player-based comparisons to
 use legacy item weights. See GEAR_SCORING_MODEL.md for calculations and limitations.
 

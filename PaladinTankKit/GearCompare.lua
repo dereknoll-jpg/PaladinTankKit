@@ -84,18 +84,19 @@ function P:LegacyGearUpgrade(candidate,current,context)
     if newAdjustment==nil then return end
     newScore,oldScore=newScore+newAdjustment,oldScore+oldAdjustment
     local gain=newScore-oldScore
-    return {yes=not protected and gain>0.0001,percent=oldScore>0 and math.max(0,gain/oldScore*100) or nil,
+    local percent=oldScore>0 and math.max(0,gain/oldScore*100) or nil
+    return {yes=not protected and gain>0.0001,percent=percent,piecePercent=percent,
         gain=gain,newScore=newScore,oldScore=oldScore,requiresLevel=future}
 end
 
-function P:ProtectionGearUpgrade(candidate,current,context)
+function P:ProtectionGearUpgrade(candidate,current,context,measurePiece)
     if not self.db.smartGear then return self:LegacyGearUpgrade(candidate,current,context) end
     if InCombatLockdown() then return end
     if candidate.partial or current.partial then return nil,"item" end
     local required=math.max(candidate.required or 0,candidate.classID==4 and candidate.subclass==4 and 40 or 0)
     local blocked=blockedSwap(self,candidate,current,required)
     if blocked then return {yes=false,percent=0,gain=0,newScore=1,oldScore=1} end
-    local result,reason=self:CharacterGearUpgrade(candidate,current,context)
+    local result,reason=self:CharacterGearUpgrade(candidate,current,context,measurePiece)
     if not result then return nil,reason end
     return result
 end
@@ -137,6 +138,11 @@ local function emptySlotItem(candidate)
     local stats={}
     for key in pairs(candidate.stats)do stats[key]=0 end
     return {stats=stats,empty=true}
+end
+
+local function positivePercent(percent)
+    if percent<.1 then return "<0.1%" end
+    return string.format("+%.1f%%",percent)
 end
 
 function P:AddGearComparison(tooltip,link)
@@ -209,7 +215,7 @@ function P:AddGearComparison(tooltip,link)
                 end
                 result={yes=yes,gain=0,requiresLevel=required>context.level and required or nil}
             else
-                result=self:ProtectionGearUpgrade(candidate,current,context)
+                result=self:ProtectionGearUpgrade(candidate,current,context,true)
             end
             if not result then self:RetryGearComparison(tooltip,link);return end
             result.slot=slot;result.empty=current.empty
@@ -219,12 +225,14 @@ function P:AddGearComparison(tooltip,link)
     if not best then best={yes=false} end
     tooltip.ptkGearDone=true
     if best.yes then
-        local amount=best.percent and string.format(" +%.1f%%",best.percent) or ""
-        if best.percent and best.percent<.1 then amount=" <0.1%" end
         local which=#compareSlots>1 and ((best.empty and " (equip in " or " (replace ")..slots[best.slot]..")") or ""
         local future=best.requiresLevel and (" at level "..best.requiresLevel) or ""
-        local assessment=best.percent and " -"..amount.." upgrade" or (best.empty and " - fills empty slot" or "")
+        local assessment=best.piecePercent and (" - "..positivePercent(best.piecePercent).." piece upgrade")
+            or (best.empty and " - fills empty slot" or "")
         tooltip:AddLine("Protection: Yes"..assessment..future..which,.45,1,.5,true)
+        if best.overallPercent then
+            tooltip:AddLine("Overall Protection: "..positivePercent(best.overallPercent).." estimated",.75,.81,.75,true)
+        end
     else tooltip:AddLine("Protection: No upgrade",.85,.65,.50,true) end
 end
 

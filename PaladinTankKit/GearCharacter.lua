@@ -179,7 +179,7 @@ function P:GearProjection(item,current,c,setDelta)
     local weapon=item.equipLoc=="INVTYPE_WEAPON" or item.equipLoc=="INVTYPE_WEAPONMAINHAND"
     if weapon then
         if not self:Number(item.speed) or not self:Number(current.speed) or item.speed<=0 or current.speed<=0 then return end
-        if stat(item,"dps")<=0 or stat(current,"dps")<=0 then return end
+        if (not item.empty and stat(item,"dps")<=0) or stat(current,"dps")<=0 then return end
         a.speed=a.speed*item.speed/current.speed
     end
     a.weaponDPS=math.max(0,c.weaponDPS+((delta("ap")+2*strength)/14
@@ -196,7 +196,32 @@ function P:GearMetrics(a,c,goal,level,effects)
     return self:EvaluateGearLoadout(a,c,goal,level,effects or {})
 end
 
-function P:CharacterGearUpgrade(candidate,current,context)
+local function goalRatio(after,before,weights)
+    return (after.survival/before.survival)^weights.survival
+        * (after.threat/before.threat)^weights.threat * (after.mana/before.mana)^weights.mana
+end
+
+local minGain=.000001
+local function pieceUpgradePercent(self,candidate,current,c,goal,level,before,weights,gain)
+    -- Strip item power while keeping the original swing speed and weapon/shield
+    -- setup. Bare hands or removing the ability to block would change the role.
+    local neutral={empty=true,stats={},equipLoc=candidate.equipLoc,speed=current.speed}
+    local setDelta,unmeasurable=self:CharacterGearSetDelta(neutral,current,c)
+    if not setDelta or unmeasurable then return end
+    local state=self:GearProjection(neutral,current,c,setDelta)
+    if not state then return end
+    local _,effects=self:GearSwapEffects(neutral,current,c)
+    local baseline=self:GearMetrics(state,c,goal,level,effects)
+    if not baseline then return end
+    -- Normalize all three outcomes to the equipped outfit. The old piece
+    -- contributes 1 - baseline; the swap adds gain to that contribution.
+    local oldValue=1-goalRatio(baseline,before,weights)
+    if not self:Number(oldValue) or oldValue<=minGain then return end
+    local percent=100*gain/oldValue
+    if self:Number(percent) then return percent end
+end
+
+function P:CharacterGearUpgrade(candidate,current,context,measurePiece)
     if not context then return nil,"stats" end
     if context.temporaryDefense then return nil,"buff" end
     local c=copy(context)
@@ -224,6 +249,8 @@ function P:CharacterGearUpgrade(candidate,current,context)
     local intellectDelta=stat(candidate,"intellect")-stat(current,"intellect")
     if agilityDelta~=0 and (not c.dodgePerAgility or not c.critPerAgility) then return end
     if intellectDelta~=0 and not c.critPerIntellect then return end
+    local measurablePiece=(stat(current,"agility")==0 or (c.dodgePerAgility and c.critPerAgility))
+        and (stat(current,"intellect")==0 or c.critPerIntellect)
     c.dodgePerAgility=c.dodgePerAgility or 0;c.critPerAgility=c.critPerAgility or 0;c.critPerIntellect=c.critPerIntellect or 0
     if not self:Number(c.spiritRegen) then
         c.spiritRegen=math.max(0,(c.regen-c.castingRegen)/math.max(.001,1-c.reverence))
@@ -244,14 +271,20 @@ function P:CharacterGearUpgrade(candidate,current,context)
     local afterMetrics=self:GearMetrics(after,c,goal,level,afterEffects)
     if not beforeMetrics or not afterMetrics then return end
     local weights=self:GearGoalWeights(beforeMetrics,afterMetrics,goal)
-    local ratio=1
-    for _,key in ipairs({"survival","threat","mana"})do ratio=ratio*(afterMetrics[key]/beforeMetrics[key])^weights[key] end
+    local ratio=goalRatio(afterMetrics,beforeMetrics,weights)
     if not self:Number(ratio) then return end
     local gain=ratio-1
     local cap=(level+(self.db.gearEnemyOffset or 3))*5+125
     local unsafe=self.db.gearProfile~="threat" and ((c.defense>=cap and after.defense<cap)
         or (beforeMetrics.burstHits>=2 and afterMetrics.burstHits<2))
-    return {yes=not unsafe and gain>.000001,percent=math.max(0,gain*100),gain=gain,newScore=ratio,oldScore=1,safetyGuard=unsafe,
+    local yes=not unsafe and gain>minGain
+    local piecePercent
+    if measurePiece and yes and measurablePiece and not current.empty then
+        piecePercent=pieceUpgradePercent(self,candidate,current,c,goal,level,beforeMetrics,weights,gain)
+    end
+    local overallPercent=math.max(0,gain*100)
+    return {yes=yes,percent=overallPercent,overallPercent=overallPercent,piecePercent=piecePercent,
+        gain=gain,newScore=ratio,oldScore=1,safetyGuard=unsafe,
         estimatedEffects=unrated or protected or false,
         requiresLevel=required>c.level and required<=60 and required or nil,before=beforeMetrics,after=afterMetrics,weights=weights}
 end

@@ -6,11 +6,11 @@ Local development update, December 14, 2026. Client: WoW Forever 1.60.1.
 
 ## Display and controls
 
-The tooltip is `Protection: Yes - +X% upgrade` or `Protection: No upgrade`. Future items can add their required level; rings and trinkets can identify the replacement slot. Coverage flags and diagnostic messages never replace the verdict. Pending native data is retried up to four times while the same tooltip is open; truly unreadable data is not turned into a fabricated No.
+The tooltip is `Protection: Yes - +X% piece upgrade` or `Protection: No upgrade`. A positive player-based recommendation adds `Overall Protection: +Y% estimated`. Future items can show their required level, and rings and trinkets can identify the replacement slot. Coverage flags stay internal. Pending native data is retried up to four times while the same tooltip is open.
 
 Gear advice and character-based comparisons retain their existing toggles. Disabling character-based comparisons retains the archived fixed-weight evaluator. Goals remain Balanced, Survival and Dungeon Threat. No combat icons or breakdown rows are added. Gold wardrobe membership is separate from the verdict.
 
-The percentage estimates a combined Protection goal change. It is not a DPS/TPS percentage, a probability of surviving an encounter, or proof of best-in-slot status.
+Both percentages use the same Protection goal. The overall estimate compares the two full outfits. The piece estimate divides the modeled swap gain by the equipped item's contribution. To measure that contribution, evaluate the same character with the slot's raw stats, effects and lost set breakpoints removed. The baseline keeps the equipped weapon speed and shield capabilities so a hand-slot comparison measures gear within the same role. An empty slot or an equipped piece with no positive modeled contribution has no piece percentage. Fixed-weight mode shows only its item comparison.
 
 ## Native snapshot and talents
 

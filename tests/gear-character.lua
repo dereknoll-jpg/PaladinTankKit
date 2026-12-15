@@ -39,6 +39,10 @@ check(meleeProjection.spellCrit==c.spellCrit and meleeProjection.crit==c.crit+5,
 local rf=clone(c);rf.holyThreatMultiplier=1.9
 check(result({sp=20},rf).percent>result({sp=20}).percent,"Righteous Fury increases Holy's relative contribution instead of treating it like white damage")
 check(near(health.percent,((6150/6000)^health.weights.survival-1)*100),"Health-only composite agrees with the independently exposed goal weight")
+local healthPiece=p:ProtectionGearUpgrade(item({health=300}),item({health=150}),c,true)
+local neutralHealth=(5850/6000)^healthPiece.weights.survival
+check(healthPiece.yes and near(healthPiece.percent,health.percent)
+    and near(healthPiece.piecePercent,health.percent/(1-neutralHealth)),"Item percent divides by the equipped item's contribution, with the same live goal weights")
 check(near(health.after.survival/health.before.survival,6150/6000),"HP gain does not increase reference incoming hit size")
 check(near(result({stamina=10}).percent,health.percent),"Native HP-per-Stamina is used for the swap delta")
 local moreHP=clone(c);moreHP.hp=12000
@@ -245,7 +249,8 @@ check(spellItem.stats.spellCrit==1 and spellItem.stats.crit==0 and spellItem.sta
 C_TooltipInfo.GetHyperlink=oldTooltip
 GameTooltip.lines={};function GameTooltip:AddLine(line)self.lines[#self.lines+1]=line end
 p:AddGearComparison(GameTooltip,"item:9002")
-check(#GameTooltip.lines==1 and GameTooltip.lines[1]:match("^Protection: Yes %- %+[%d%.]+%% upgrade$"),"The real player-based tooltip still contains one Yes and percentage line")
+check(#GameTooltip.lines==2 and GameTooltip.lines[1]:match("^Protection: Yes %- %+[%d%.]+%% piece upgrade$")
+    and GameTooltip.lines[2]:match("^Overall Protection: %+[%d%.]+%% estimated$"),"The real tooltip labels the two distinct percentages")
 GameTooltip.lines={};GameTooltip.ptkGearDone=nil
 p:AddGearComparison(GameTooltip,"item:9003")
 check(#GameTooltip.lines==1 and GameTooltip.lines[1]=="Protection: No upgrade","No upgrade stays one line with no negative percentage")

@@ -45,7 +45,9 @@ local saved=p.GearCharacter
 p.GearCharacter=function()local ctx=clone(c);return ctx end
 GameTooltip.lines={};function GameTooltip:AddLine(line)self.lines[#self.lines+1]=line end
 p:AddGearComparison(GameTooltip,"item:9643")
-check(#GameTooltip.lines==1 and (GameTooltip.lines[1]:find("Protection: Yes",1,true) or GameTooltip.lines[1]=="Protection: No upgrade"),"Optomatic versus Maw retains a real Yes/No verdict with an unrelated statless libram")
+check((#GameTooltip.lines==2 and GameTooltip.lines[1]:find("Protection: Yes",1,true)
+    and GameTooltip.lines[2]:find("Overall Protection",1,true)) or (#GameTooltip.lines==1 and GameTooltip.lines[1]=="Protection: No upgrade"),
+    "Optomatic versus Maw retains a real Yes/No verdict with an unrelated statless libram")
 local matched=p:ProtectionGearUpgrade(p:ReadGearItem("item:9643"),p:ReadGearItem("item:274608:43"),c)
 check(matched and matched.before.selfHealing>0 and matched.before.procDamage>0,"The screenshot's built-in lifesteal remains in the comparison")
 local bare=p:ProtectionGearUpgrade(p:ReadGearItem("item:9643"),p:ReadGearItem("item:274608:0"),c)
@@ -63,7 +65,8 @@ newBoots.unratedEffect=true -- Reproduce the previous false coverage flag.
 local flagged=p:ProtectionGearUpgrade(newBoots,oldBoots,c)
 check(flagged.yes and math.abs(flagged.percent-boots.percent)<.000001,"An unsupported-effect flag cannot cancel ordinary boot stat gains")
 GameTooltip.lines={};GameTooltip.ptkGearDone=nil;p:AddGearComparison(GameTooltip,"item:9637")
-check(#GameTooltip.lines==1 and GameTooltip.lines[1]:find("Protection: Yes - +",1,true),"The boot tooltip gives Yes and its calculated percentage")
+check(#GameTooltip.lines==2 and GameTooltip.lines[1]:find("% piece upgrade",1,true)
+    and GameTooltip.lines[2]:find("Overall Protection: +",1,true),"The boot tooltip gives Yes with piece and overall percentages")
 print(string.format("BOOT FIXTURE: +%.3f%% Protection; survival %+.3f%%; threat %+.3f%%; mana %+.3f%% (declared level-48 stats, not a live snapshot).",
     boots.percent,100*(boots.after.survival/boots.before.survival-1),100*(boots.after.threat/boots.before.threat-1),100*(boots.after.mana/boots.before.mana-1)))
 p.GearCharacter=function()local ctx=clone(c);ctx.hp=nil;return ctx end
@@ -76,7 +79,7 @@ p:AddGearComparison(GameTooltip,"item:9643")
 check(#timers==1 and #GameTooltip.lines==0,"Pending data schedules a quiet retry rather than a third verdict")
 p.GearCharacter=function()return clone(c)end
 table.remove(timers,1)()
-check(#GameTooltip.lines==1 and GameTooltip.lines[1]:match("^Protection: (.+)"),"A successful retry adds the calculated verdict")
+check(GameTooltip.lines[1] and GameTooltip.lines[1]:match("^Protection: (.+)"),"A successful retry adds the calculated verdict")
 GameTooltip.lines={};GameTooltip.ptkGearDone=nil;GameTooltip.ptkGearRequest=nil
 p.GearCharacter=function()local ctx=clone(c);ctx.hp=nil;return ctx end
 p:AddGearComparison(GameTooltip,"item:9643")
@@ -129,6 +132,8 @@ local function verdict(link)
 end
 local message,retries=verdict(candidate)
 check(message and message:find("Protection: Yes",1,true) and retries==0,"First ring gives immediate usable advice")
+check(message:find("fills empty slot",1,true) and not message:find("%",1,true)
+    and GameTooltip.lines[2]:find("Overall Protection",1,true),"An empty ring slot shows the outfit gain without a fabricated piece percentage")
 selectedSlot="INVTYPE_TRINKET"
 message,retries=verdict(trinket)
 check(message and message:find("Protection: Yes",1,true) and retries==0,"First trinket gives immediate usable advice")

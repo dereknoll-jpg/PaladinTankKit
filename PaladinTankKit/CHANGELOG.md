@@ -1,3 +1,9 @@
+# 1.2.6
+
+- Gear tooltips now show how much better the piece is for Protection. Upgrades get a second line with the estimated gain for your whole setup.
+- The comparison still uses your stats, talents, and equipped gear, including supported procs, set bonuses, and cap checks.
+- Downgrades show **No upgrade**. Future upgrades still show the level you can equip them.
+
 # 1.2.5
 
 - Gear advice now checks weapon requirements and unique-equipped limits. Empty slots can get recommendations, and tooltips recover when item stats or weapon speed load late.

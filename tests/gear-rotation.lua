@@ -77,10 +77,16 @@ local plain=clone(storm);plain.id=900003
 local rapier=gear(7944,{dps=48.5/1.7,agility=8},"INVTYPE_WEAPON");rapier.speed=1.7;rapier.classID=2;rapier.subclass=7
 local proc=compare(storm,rapier);local noProc=compare(plain,rapier)
 check(proc.yes and proc.after.procDamage>0 and proc.percent>noProc.percent,"Stormhammer receives real proc value in addition to its weapon improvement")
+local weaponPiece=p:ProtectionGearUpgrade(storm,rapier,context(),true)
+local plainWeaponPiece=p:ProtectionGearUpgrade(plain,rapier,context(),true)
+check(weaponPiece.piecePercent>plainWeaponPiece.piecePercent and weaponPiece.piecePercent>weaponPiece.percent,
+    "The weapon's own comparison credits its intrinsic proc while the overall gain remains separate")
 local hoj=gear(11815,{ap=12},"INVTYPE_TRINKET");local ordinaryTrinket=clone(hoj);ordinaryTrinket.id=900004
 local trinket=compare(hoj,ordinaryTrinket)
 check(trinket.after.extraAttacks>0 and trinket.after.rotation.seal>trinket.before.rotation.seal,"Hand of Justice's extra attacks also trigger seal damage")
 check(trinket.after.extraAttacks<.1,"Hand of Justice does not apply the Dwarf-only 3 percent rate to ordinary encounters")
+local trinketPiece=p:ProtectionGearUpgrade(hoj,ordinaryTrinket,context(),true)
+check(trinketPiece.yes and trinketPiece.piecePercent>trinketPiece.percent,"A trinket proc contributes to the piece score even with identical printed stats")
 local equipped=context();equipped.outfit={[13]=hoj,[16]=rapier};equipped.replaceSlot=16
 local withTrinket=compare(storm,rapier,equipped)
 check(withTrinket.before.extraAttacks>0 and withTrinket.after.extraAttacks>0,"Unchanged equipped procs stay in both sides of a weapon swap")
@@ -122,6 +128,8 @@ local vulnerable=context();vulnerable.defense=350
 check(ready.weights.threat>compare(gear(900008,{sp=10}),nil,vulnerable).weights.threat,"Threat receives more weight once permanent survival needs are met")
 local capLoss=compare(gear(900009,{sp=30}),gear(900010,{defense=1}))
 check(not capLoss.yes and capLoss.safetyGuard,"Balanced keeps permanent crit immunity rather than trading it for a small threat gain")
+local guarded=p:ProtectionGearUpgrade(gear(900009,{sp=30}),gear(900010,{defense=1}),context(),true)
+check(guarded.safetyGuard and not guarded.yes and not guarded.piecePercent,"A requested piece percentage cannot bypass a Defense cap guard")
 local setContext=context();setContext.setCounts={[124]=2}
 local deathbone=gear(14624)
 local setGain=compare(deathbone,blank,setContext)
@@ -129,12 +137,29 @@ check(setGain.after.procStats.sp>0,"Completing Deathbone's three-piece bonus add
 setContext.setCounts={[124]=3}
 local setLoss=compare(blank,deathbone,setContext)
 check(not setLoss.unrated and (setLoss.before.procStats.sp or 0)>(setLoss.after.procStats.sp or 0),"Losing Deathbone is quantified, not an unconditional veto")
+local oldSetPiece=gear(14624,{stamina=12})
+local newSetPiece=gear(14622,{stamina=24})
+local keptSet=p:ProtectionGearUpgrade(newSetPiece,oldSetPiece,setContext,true)
+p.db.gearSetGuard=false
+local ignoredSet=p:ProtectionGearUpgrade(newSetPiece,oldSetPiece,setContext,true)
+p.db.gearSetGuard=true
+check(keptSet.yes and keptSet.before.procStats.sp>0 and keptSet.after.procStats.sp>0
+    and keptSet.piecePercent<ignoredSet.piecePercent,"A retained set proc counts in the equipped piece's contribution")
 setContext.setCounts={[321]=2}
 local imperial=gear(12422)
 local delta=p:CharacterGearSetDelta(imperial,blank,setContext)
 check(delta.hit==1,"Imperial Plate's current three-piece hit bonus is included")
 setContext.setCounts={[1673]=3}
 check(compare(gear(226992),blank,setContext).estimatedEffects,"Unverified set coverage remains internal to the model")
+
+local beltContext=context();beltContext.level=49;beltContext.defense=245;beltContext.hp=4000;beltContext.armor=3500
+local stonefist=gear(6742,{armor=234,strength=6,stamina=5},"INVTYPE_WAIST");stonefist.subclass=3
+local brigam=gear(13142,{armor=369,strength=14,stamina=18,hit=1},"INVTYPE_WAIST");brigam.required=58
+local belt=p:ProtectionGearUpgrade(brigam,stonefist,beltContext,true)
+check(belt.yes and belt.requiresLevel==58 and belt.piecePercent>belt.percent*10 and belt.percent>0,
+    "Brigam shows a large belt improvement, a smaller outfit gain and the required level")
+print(string.format("BELT FIXTURE: +%.1f%% piece, +%.1f%% overall at level %d (declared character stats).",
+    belt.piecePercent,belt.percent,belt.requiresLevel))
 
 local nativeStats,info,tip=C_Item.GetItemStats,C_Item.GetItemInfo,C_TooltipInfo
 local ench={id=2568,amount=22}
@@ -167,7 +192,7 @@ p:AddGearComparison(GameTooltip,"candidate")
 check(#GameTooltip.lines==1 and GameTooltip.lines[1]=="Protection: No upgrade","Unknown effects never replace the Yes/No tooltip")
 p.GearCharacter,p.GearOutfit,p.ReadGearItem,GetInventoryItemLink=savedCharacter,savedOutfit,savedRead,savedInventory
 
-local tested=0
+local tested,pieceSlots=0,{}
 check(#GEAR_REAL_ITEMS>=150,"Broad fixtures contain at least 150 real Forever gear records")
 for _,talents in ipairs({{},baseTalents,{["holy shield"]=1,["holy shock"]=1,["reverence"]=2}})do
     local c=context(talents)
@@ -175,14 +200,20 @@ for _,talents in ipairs({{},baseTalents,{["holy shield"]=1,["holy shock"]=1,["re
         local old=gear(900100,{stamina=8,armor=100},candidate.equipLoc)
         old.classID=candidate.classID;old.subclass=candidate.subclass
         if candidate.classID==2 then old.stats={dps=48.5/1.7,agility=8};old.speed=1.7 end
-        local value=compare(candidate,old,c)
+        local value=p:ProtectionGearUpgrade(candidate,old,c,true)
         check(value and (value.unrated or (p:Number(value.gain) and p:Number(value.percent))),"Finite real-item comparison: "..candidate.name)
         if value and not value.unrated then
             check(value.before.threat>0 and value.after.threat>0 and value.after.survival>0,"Positive bounded outcomes: "..candidate.name)
         end
+        if value.yes and value.piecePercent then
+            check(p:Number(value.piecePercent) and value.piecePercent>0 and value.percent>0,"Finite positive piece and outfit gains: "..candidate.name)
+            pieceSlots[candidate.equipLoc]=true
+        end
         tested=tested+1
     end
 end
+check(pieceSlots.INVTYPE_WEAPON and pieceSlots.INVTYPE_SHIELD and pieceSlots.INVTYPE_FINGER and pieceSlots.INVTYPE_CHEST,
+    "The real-item suite exercises piece scores for weapons, shields, rings and armor")
 -- Isolate attack type from mana and rotation cadence.
 local rangedContext=context()
 rangedContext.mana=100000

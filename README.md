@@ -33,11 +33,11 @@ Enable the features you want. Adjust position, scale, glow and animation, or cho
 
 ## Current release
 
-**1.2.5** improves gear advice and adds four HUD preview scenes, a clearer Bulwark fill and a mounted Divine Intervention button. [Release notes](release/RELEASE_NOTES.md). [Gear plan details](PaladinTankKit/WARDROBE_PLAN.md).
+**1.2.6** shows the gear piece’s upgrade percentage first and the estimated overall Protection gain below it. [Release notes](release/RELEASE_NOTES.md). [Gear plan details](PaladinTankKit/WARDROBE_PLAN.md).
 
 ## Installation
 
-Extract `PaladinTankKit-1.2.5.zip` into `World of Warcraft/_forever_/Interface/AddOns/`. The addon file should be at `AddOns/PaladinTankKit/PaladinTankKit.toc`. Restart the game after a first installation or use `/reload` after an update. Settings are saved per character.
+Extract `PaladinTankKit-1.2.6.zip` into `World of Warcraft/_forever_/Interface/AddOns/`. The addon file should be at `AddOns/PaladinTankKit/PaladinTankKit.toc`. Restart the game after a first installation or use `/reload` after an update. Settings are saved per character.
 
 ## Development
 
