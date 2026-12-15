@@ -15,7 +15,7 @@ local function context(talents)
     local c={level=60,hp=6000,armor=6500,mana=4000,strength=220,agility=100,stamina=300,intellect=150,spirit=100,
         hpPerStamina=15,defense=440,dodge=12,parry=10,block=20,blockValue=150,crit=12,spellCrit=8,haste=0,
         regen=25,castingRegen=6,spiritRegen=18.75,spiritCasting=0,speed=1.7,weaponDPS=48.5/1.7+500/14,
-        attackPower=500,spellPower=180,baseMana=1512,meleeHit=5,spellHit=5,expertise=2,hasShield=true,
+        attackPower=500,spellPower=180,baseMana=1512,meleeHit=5,rangedHit=5,spellHit=5,expertise=2,hasShield=true,
         strengthMultiplier=1.1,intellectMultiplier=1,armorMultiplier=1.1,blockMultiplier=1.3,shieldTalent=2,
         reverence=0,sealMultiplier=1.15,primaryMultiplier=1,damageMultiplier=1,resistance=12,
         dodgeFromAgility=5,critFromAgility=5,critFromIntellect=2.5,talents=talents or baseTalents,holyThreatMultiplier=1.9,outfit={}}
@@ -181,6 +181,53 @@ for _,talents in ipairs({{},baseTalents,{["holy shield"]=1,["holy shock"]=1,["re
             check(value.before.threat>0 and value.after.threat>0 and value.after.survival>0,"Positive bounded outcomes: "..candidate.name)
         end
         tested=tested+1
+    end
+end
+-- Isolate attack type from mana and rotation cadence.
+local rangedContext=context()
+rangedContext.mana=100000
+local function rangedMetric(stat)
+    return compare(gear(990950,{[stat]=2}),blank,rangedContext)
+end
+local meleeOnly=rangedMetric("meleeHit")
+local rangedOnly=rangedMetric("rangedHit")
+local generic=rangedMetric("hit")
+check(near(meleeOnly.after.rotation.judgement,meleeOnly.before.rotation.judgement),"Melee-only hit cannot improve Fury Judgement")
+check(rangedOnly.after.rotation.judgement>rangedOnly.before.rotation.judgement and
+    near(generic.after.rotation.judgement,rangedOnly.after.rotation.judgement),"Ranged and generic hit both improve Fury Judgement")
+
+local limited=context()
+local goal={duration=180,targets=1,hit=.18}
+local mods={extra=0,mana=0}
+local tab=p:GearCombatTable(limited,limited,goal,60,mods)
+limited.mana=0;limited.castingRegen=0;tab.blockMana=0
+limited.rotation.seal.cost=0;limited.rotation.judgement.cost=0
+limited.gearTalents.consecratedGround=0
+local off=p:GearRotationDamage(limited,limited,goal,tab,mods)
+limited.gearTalents.consecratedGround=2
+local on=p:GearRotationDamage(limited,limited,goal,tab,mods)
+check(on.rates.ground==0 and on.judgement>0 and near(on.judgement,off.judgement),"Uncast Consecration grants no Holy damage bonus")
+
+local avoidance=context()
+p.db.gearEnemyOffset=0
+avoidance.defense=300;avoidance.dodge=93.9;avoidance.parry=0;avoidance.block=0
+avoidance.rotation.shield=nil
+-- At most 1.1% of swings can deal damage. Over ten seconds at 0.5 swings/s
+-- the probability of any 10% proc is at most 0.0055, before charge removal.
+local rare=p:GearCombatTable(avoidance,avoidance,goal,60,mods)
+check(rare.block<=.011*.0055+.000001,"Redoubt uses damaging attacks, not attempts")
+p.db.gearEnemyOffset=3
+
+-- At marginal mana, newly funded strikes also earn the same percentage refund.
+-- Check the returned rotation against each stream, across encounter lengths.
+for _,seconds in ipairs({30,60,180}) do
+    for _,mana in ipairs({1800,3000,4500}) do
+        local snap=context()
+        snap.mana=mana
+        local result=p:GearMetrics(snap,snap,{duration=seconds,targets=1,hit=.18},60,{})
+        local q=result.tableData.blockRate*.5*snap.shieldTalent
+        local expected=snap.mana*.04*(q/(1+3*q)+result.rotation.strikeHits*.5*snap.shieldTalent)
+        check(near(result.blockMana,expected,.01),"Refunds match final eligible strikes and blocks at "..seconds.."s/"..mana.." mana")
     end
 end
 local registered=0

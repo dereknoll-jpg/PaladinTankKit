@@ -1,6 +1,7 @@
 local _,P=...
 local minimum={PRIEST=10,PALADIN=12,SHAMAN=12,DRUID=12}
 local media="Interface\\AddOns\\PaladinTankKit\\Media\\"
+local dockWidth, dockHeight = 38, 28
 local statusHints={
     ["DI rescue is off"]="Disabled",["Divine Intervention is not learned"]="Spell not learned",
     ["Group required"]="Join a group",["Enable raid DI outside combat"]="Raid use disabled",
@@ -96,7 +97,6 @@ function P:RefreshRescue()
     self.rescueButton:SetAttribute("type1",macro and "macro" or nil)
     self.rescueButton:SetAttribute("macrotext1",macro)
     self.rescueButton:SetShown(self.db.showDI and self.db.enabled)
-    if type(self.frame.SetClampRectInsets)=="function" then self.frame:SetClampRectInsets(0,self.db.showDI and -62 or 0,0,0) end
     self.rescueMacro=macro
     self.rescueStateAt=nil
 end
@@ -173,21 +173,48 @@ function P:RescueStatus(now)
     return state
 end
 
+local function rescueArt(b,bridgeWidth)
+    b.dock=b:CreateTexture(nil,"BACKGROUND",nil,-3);b.dock:SetAllPoints()
+    b.dock:SetTexture(media.."IconFace");b.dock:SetVertexColor(.035,.044,.055,.95)
+    b.bridge=b:CreateTexture(nil,"BACKGROUND",nil,-4)
+    b.bridge:SetTexture(media.."Rail");b.bridge:SetVertexColor(.84,.67,.37,.45)
+    b.bridge:SetPoint("RIGHT",b,"LEFT");b.bridge:SetSize(bridgeWidth,2)
+    b.icon=b:CreateTexture(nil,"ARTWORK");b.icon:SetPoint("CENTER");b.icon:SetSize(24,24)
+    b.icon:SetTexture(media.."RescueIcon")
+    b.rim=b:CreateTexture(nil,"OVERLAY");b.rim:SetAllPoints();b.rim:SetTexture(media.."MetalRim")
+    b.glow=b:CreateTexture(nil,"BACKGROUND",nil,-2);b.glow:SetPoint("CENTER");b.glow:SetSize(46,46)
+    b.glow:SetTexture(media.."Halo");b.glow:SetBlendMode("ADD");b.glow:SetVertexColor(1,.48,.18)
+    b.label=b:CreateFontString(nil,"OVERLAY");b.label:SetFont(STANDARD_TEXT_FONT,8,"OUTLINE")
+    b.label:SetPoint("TOP",b,"BOTTOM",0,-2);b.label:SetText("DI unavailable")
+end
+
 function P:CreateRescue()
     if self.rescueButton then return end
     if InCombatLockdown() then self.rescueCreatePending=true;return end
     self.rescueCreatePending=nil
     local b=CreateFrame("Button","PaladinTankKitRescue",self.frame,"SecureActionButtonTemplate")
     self.rescueButton=b
-    b:SetSize(30,30);b:SetPoint("LEFT",self.frame,"TOPRIGHT",12,self.layout.y)
+    local layout=self.layout
+    local bridgeWidth=layout.rescueOffset-dockWidth/2
+    b:SetSize(dockWidth,dockHeight)
+    b:SetPoint("CENTER",self.frame,"TOPLEFT",layout.start+layout.length+layout.rescueOffset,layout.y)
     b:RegisterForClicks("LeftButtonUp","RightButtonUp","MiddleButtonUp")
     b:SetAttribute("useOnKeyDown",false)
-    b.icon=b:CreateTexture(nil,"ARTWORK");b.icon:SetAllPoints();b.icon:SetTexture(media.."RescueIcon")
-    b.rim=b:CreateTexture(nil,"OVERLAY");b.rim:SetAllPoints();b.rim:SetTexture(media.."MetalRim")
-    b.glow=b:CreateTexture(nil,"BACKGROUND");b.glow:SetPoint("CENTER");b.glow:SetSize(54,54)
-    b.glow:SetTexture(media.."Halo");b.glow:SetBlendMode("ADD");b.glow:SetVertexColor(1,.48,.18)
-    b.label=b:CreateFontString(nil,"OVERLAY");b.label:SetFont(STANDARD_TEXT_FONT,9,"OUTLINE")
-    b.label:SetPoint("TOP",b,"BOTTOM",0,-2);b.label:SetText("SOS")
+    rescueArt(b,bridgeWidth)
+    local sample=CreateFrame("Frame",nil,self.frame)
+    self.previewRescue=sample
+    sample:SetSize(dockWidth,dockHeight);sample:SetPoint("CENTER",b,"CENTER")
+    sample:SetFrameLevel(b:GetFrameLevel()+2);sample:EnableMouse(true)
+    rescueArt(sample,bridgeWidth)
+    sample:SetScript("OnEnter",function()
+        local scene=self:PreviewSample()
+        if not scene then return end
+        GameTooltip:SetOwner(sample,"ANCHOR_TOP");GameTooltip:SetText("DI preview",1,.8,.4)
+        GameTooltip:AddLine(scene.rescue.ready and "Ready" or statusHints[scene.rescue.reason],.9,.86,.75,true)
+        GameTooltip:AddLine("Sample only. This control cannot cast.",.65,.68,.7,true);GameTooltip:Show()
+    end)
+    sample:SetScript("OnLeave",function()GameTooltip:Hide()end)
+    sample:Hide()
     b:SetScript("OnEnter",function()
         local s=self:RescueStatus(GetTime())
         GameTooltip:SetOwner(b,"ANCHOR_TOP");GameTooltip:SetText("Divine Intervention",1,.8,.4)
@@ -196,7 +223,8 @@ function P:CreateRescue()
         GameTooltip:AddLine("Right-click: options. Middle-click: hide (out of combat).",.6,.65,.7,true);GameTooltip:Show()
     end)
     b:SetScript("OnLeave",function()GameTooltip:Hide()end)
-    b:SetScript("OnClick",function(_,button)
+    b:SetScript("PostClick",function(_,button,down)
+        if down then return end
         if button=="RightButton" then self:ToggleSettings();self:SelectSettingsPage("emergency")
         elseif button=="MiddleButton" then
             if InCombatLockdown() then self:Print("Change emergency-button settings outside combat.");return end
@@ -206,16 +234,38 @@ function P:CreateRescue()
     self:RefreshRescue()
 end
 
-function P:RenderRescue(now)
+local function showRescueArt(self,b,state,now,preview)
+    local animated=not preview and self.db.effects and self.db.stateAnimations and not self.db.reducedMotion
+    if not animated or not state.ready then b.readySince=nil
+    elseif b.lastReady==false then b.readySince=now end
+    b.lastReady=state.ready
+    local age=b.readySince and now-b.readySince
+    if age and age>=.45 then b.readySince=nil;age=nil end
+    local mounted=self.db.metalSkin and 1 or 0
+    b.icon:SetAlpha(state.ready and 1 or .54)
+    b.dock:SetAlpha(mounted);b.bridge:SetAlpha(mounted);b.rim:SetAlpha(mounted)
+    b.rim:SetVertexColor(state.ready and 1 or .84,state.ready and .81 or .67,state.ready and .48 or .37,
+        state.ready and 1 or .7)
+    local emphasis=age and .18*math.sin(math.pi*age/.45) or 0
+    b.glow:SetAlpha(self.db.effects and state.ready and (.20+emphasis) or 0)
+    b.label:SetAlpha(1);b.label:SetText(state.ready and "DI ready" or "DI unavailable")
+    b.label:SetTextColor(state.ready and 1 or .76,state.ready and .81 or .73,state.ready and .48 or .66)
+end
+
+function P:RenderRescue(now,scene)
     local b=self.rescueButton
-    if not b or not self.db.showDI then return end
-    local state=self:RescueStatus(now)
-    local animated=self.db.effects and self.db.stateAnimations and not self.db.reducedMotion
-    local dt=math.max(0,math.min(.1,now-(b.lastRender or now)))
-    b.lastRender=now
-    local target=state.ready and 1 or .35
-    b.opacity=animated and (b.opacity or target)+(target-(b.opacity or target))*(1-math.exp(-12*dt)) or target
-    b.icon:SetAlpha(b.opacity);b.rim:SetAlpha(self.db.metalSkin and 1 or 0)
-    local glow=self.db.effects and state.ready and (animated and .25+.09*math.sin(now*2.4) or .25) or 0
-    b.glow:SetAlpha(glow)
+    if not b then return end
+    local sample=self.previewRescue
+    local simulate=scene~=nil and self.db.showDI
+    if not not sample:IsShown()~=simulate then sample:SetShown(simulate) end
+    if not self.db.showDI then return end
+    if simulate then
+        -- The sample has no secure template or binding. Its mouse surface
+        -- intercepts preview clicks while the real action keeps its attributes.
+        b.label:SetAlpha(0);b.icon:SetAlpha(0);b.rim:SetAlpha(0);b.glow:SetAlpha(0)
+        b.dock:SetAlpha(0);b.bridge:SetAlpha(0)
+        showRescueArt(self,sample,scene.rescue,now,true)
+    else
+        showRescueArt(self,b,self:RescueStatus(now),now,false)
+    end
 end

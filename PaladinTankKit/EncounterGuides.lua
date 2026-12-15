@@ -85,8 +85,9 @@ function P:EncounterUnits()
 end
 
 function P:UpdateEncounterCue()
+    if self.preview then return end
     self.encounterCue=nil
-    if not self.db.enabled or not self.db.bossNotes or not self.db.encounterCues or self.preview
+    if not self.db.enabled or not self.db.bossNotes or not self.db.encounterCues
         or not self:IsForeverNotesClient() or IsInRaid() or UnitIsDeadOrGhost("player") or IsMounted() then
         self.encounterState=nil;return
     end

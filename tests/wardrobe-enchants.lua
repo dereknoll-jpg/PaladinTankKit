@@ -11,7 +11,7 @@ local expected={{436,6.5,435,62,14,422},{441,8.6,440,63,30,411},{440,8.3,440,63,
 for index,profile in ipairs(p.bisProfiles)do
     p.db.bisProfile=profile.key;p:RefreshWardrobe(true)
     local e=expected[index]
-    check(w.planStats.text=="With enchants: "..e[1].." Defense / "..e[2].."% melee hit","Displayed totals explicitly include enhancements and identify the hit cap")
+    check(w.planStats.text=="Completed plan, enchanted: "..e[1].." Defense / "..e[2].."% melee hit","Displayed totals explicitly include enhancements and identify the hit cap")
     check(w.planTarget.text:find(e[3].." Defense",1,true) and w.planTarget.text:find("level "..e[4],1,true),"Dungeon and raid targets use different enemy levels")
     check(w.planRequirements.text:find("Level 60",1,true) and w.planRequirements.text:find("trained Defense 300",1,true)
         and w.planRequirements.text:find("Anticipation 5/5",1,true) and w.planRequirements.text:find("Precision 3/3",1,true),"Full skill and talent assumptions stay visible")
@@ -44,6 +44,33 @@ COMBAT=true;w.enchantsButton.scripts.OnClick();w.enchantsButton.scripts.OnClick(
 check(reads==beforeReads and links==beforeLinks and icons==beforeIcons,"Combat view changes use cached data without item or inventory reads")
 COMBAT=false;w.enchantsButton.scripts.OnClick()
 check(not w.showEnchants and w.slots[1].label.text=="Gyth's Skull","Returning to gear restores the revised goal cards")
+-- Collection feedback should survive every motion opt-out and never replay on opening.
+local function setCollected(profile,done)
+    for _,id in ipairs(profile.ids) do p.db.bisCollected[id]=true end
+    if not done then p.db.bisCollected[profile.ids[1]]=nil end
+end
+local function frameAfter(seconds)
+    NOW=NOW+seconds;w.scripts.OnUpdate(w,seconds)
+end
+local profile=p:FarmProfile()
+p.db.effects=true;p.db.stateAnimations=true;p.db.reducedMotion=false
+setCollected(profile,false);p:RefreshWardrobe(false)
+setCollected(profile,true);p:RefreshWardrobe(false)
+check(w.progress.text:find("Plan complete",1,true) and w.glintStarted,"Observed completion shows the static crest and starts one glint")
+local started=w.glintStarted
+frameAfter(.2);check(w.completionGlint.alpha>0,"The completion glint changes opacity without moving the crest")
+p:RefreshWardrobe(false);check(w.glintStarted==started,"A repeated ownership refresh cannot restart the glint")
+frameAfter(.25);check(not w.glintStarted and w.completionGlint.alpha==0,"The one-shot glint ends")
+w.scripts.OnShow(w);check(not w.glintStarted,"Reopening a complete plan cannot replay it")
+for _,choice in ipairs({{"reducedMotion",true},{"effects",false},{"stateAnimations",false}}) do
+    local field=choice[1];local previous=p.db[field];p.db[field]=choice[2]
+    w.glintStarted=NOW;frameAfter(.1)
+    check(not w.glintStarted and w.completionGlint.alpha==0 and w.completionCrest.alpha==1,
+        "The static completion crest remains visible with "..field.."="..tostring(choice[2]))
+    p.db[field]=previous
+end
+p.db.bisProfile="allin";setCollected(p:FarmProfile(),true);p:RefreshWardrobe(false)
+check(not w.glintStarted and w.progress.text:find("Plan complete",1,true),"Changing to an already complete plan is static")
 p.db.farmList=false;w.enchantsButton.scripts.OnClick()
 check(not w.slots[1].itemID and not w.slots[1].enchant and not w.model:IsShown(),"Disabling the wardrobe clears both gear and enhancement content")
 check(#p.timerKeys==5 and #p.statusSpecs==5 and #MARKS==0 and #SENT_CHAT==0,"Enhancement planning adds no combat icons or game actions")

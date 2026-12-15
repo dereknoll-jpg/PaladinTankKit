@@ -58,9 +58,16 @@ function PTK:Command(message)
 end
 
 events:SetScript("OnEvent", function(_, event, ...)
-    if event == "ADDON_LOADED" then
-        if ... ~= addonName then return end
+    if event == "ADDON_LOADED" or (event=="PLAYER_REGEN_ENABLED" and PTK.waitingForStartup) then
+        if event=="ADDON_LOADED" and ... ~= addonName then return end
         events:UnregisterEvent("ADDON_LOADED")
+        if InCombatLockdown() then
+            PTK.waitingForStartup=true
+            events:RegisterEvent("PLAYER_REGEN_ENABLED")
+            return
+        end
+        if PTK.waitingForStartup then events:UnregisterEvent("PLAYER_REGEN_ENABLED") end
+        PTK.waitingForStartup=nil
         local _, class = UnitClass("player")
         PTK.isPaladin = class == "PALADIN"
         PTK:InitializeDB()
@@ -132,6 +139,10 @@ events:SetScript("OnEvent", function(_, event, ...)
         PTK:RememberCastRequest(...)
         return
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+        local unit=...
+        -- Encounter cues poll enemy casts independently. Only player successes
+        -- need an immediate refresh of the player's timers and aura snapshot.
+        if not PTK:Readable(unit) or unit~="player" then return end
         PTK:SuccessfulCast(...)
     elseif event == "UNIT_SPELLCAST_FAILED" or event == "UNIT_SPELLCAST_INTERRUPTED" then
         PTK:CancelCast(...)

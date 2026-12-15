@@ -14,6 +14,8 @@ tick()
 check(p.encounterCue and p.encounterCue.text:find("heal"),"Observed Cookie heal creates a relevant cue")
 check(p.notesCard:IsShown() and not p.notesOpen,"A private cue can use the collapsed ribbon")
 check(p.noteBody.text:find("Cookie's Cooking"),"Ribbon names the observed ability")
+check(p.noteBody.text:sub(1,#p.encounterCue.text)==p.encounterCue.text,
+    "The active tactical instruction precedes boss identification on the ribbon")
 check(#SENT_CHAT==0,"Automatic cues never send group chat")
 p.noteCloseButton.scripts.OnClick();tick()
 check(not p.notesCard:IsShown(),"Closing dismisses an ongoing cue")

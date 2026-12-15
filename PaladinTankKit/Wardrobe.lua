@@ -47,12 +47,13 @@ function P:RefreshWardrobe(scan)
     local enchants=self.bisEnchantPlans[profile.enchantPlan]
     local enchantView=window.showEnchants==true
     window.enchantsButton.label:SetText(enchantView and "Show gear" or "Show enchants")
-    window.planStats:SetText("With enchants: "..profile.defense.." Defense / "..profile.hit.."% melee hit")
+    window.planStats:SetText("Completed plan, enchanted: "..profile.defense.." Defense / "..profile.hit.."% melee hit")
     window.planTarget:SetText("Target: "..profile.targetDefense.." Defense"..(profile.enemy==63 and " / 8% melee hit" or "").." vs level "..profile.enemy)
     window.planRequirements:SetText("Level "..profile.level.." / trained Defense "..profile.baseDefense.." / Anticipation "..profile.anticipation.."/5 / Precision "..profile.precision.."/3")
     window.planEnchant:SetText("* Required enchants: +"..enchants.defense.." Defense / without enchants: "..(profile.defense-enchants.defense).." Defense")
     window.planCost:SetText(profile.cost)
     local total=0
+    for _,segment in ipairs(window.sealSegments)do segment.count=0;segment.total=0 end
     window.icons=window.icons or {}
     for index,row in ipairs(window.slots)do
         local id=enabled and profile.ids[index] or nil
@@ -62,6 +63,12 @@ function P:RefreshWardrobe(scan)
         row.enchantView=enchantView
         local owned=id and self.db.bisCollected[id]==true
         if owned then total=total+1 end
+        if id then
+            local group=index==2 and 2 or index<=10 and 1 or index<=12 and 2 or index<=14 and 3 or 4
+            local segment=window.sealSegments[group]
+            segment.total=segment.total+1
+            if owned then segment.count=segment.count+1 end
+        end
         if enabled and enchantView then
             row.label:SetText(names[index]..": "..(row.enchant and (row.enchant.short or row.enchant.name) or "No enchant"))
             row.label:SetTextColor(row.enchant and .95 or .48,row.enchant and .79 or .53,row.enchant and .42 or .56)
@@ -82,7 +89,23 @@ function P:RefreshWardrobe(scan)
         end
         row.icon:SetTexture((iconID and window.icons[iconID]) or (enchantView and "Interface\\Icons\\INV_Enchant_EssenceMagicLarge" or "Interface\\Icons\\INV_Misc_QuestionMark"))
     end
-    window.progress:SetText(not enabled and "Enable the farm list in /ptk." or (total.." / "..#profile.ids.." gear collected"..(InCombatLockdown() and "  •  snapshot" or "")))
+    for _,segment in ipairs(window.sealSegments)do
+        segment:SetAlpha(segment.total>0 and segment.count==segment.total and 1 or .28)
+    end
+    local complete=enabled and total==#profile.ids
+    if complete and window.lastProfile==profile.key and window.lastComplete==false
+        and not window.completedProfiles[profile.key] and self.db.effects and self.db.stateAnimations
+        and not self.db.reducedMotion then window.glintStarted=GetTime() end
+    if window.glintStarted and (not complete or window.lastProfile~=profile.key) then
+        window.glintStarted=nil;window.completionGlint:SetAlpha(0)
+    end
+    if complete then window.completedProfiles[profile.key]=true end
+    window.lastProfile=enabled and profile.key or nil
+    window.lastComplete=complete
+    window.completionRim:SetAlpha(complete and .95 or .28)
+    window.completionCrest:SetAlpha(complete and 1 or .45)
+    window.progress:SetText(not enabled and "Enable the farm list in /ptk." or
+        ((complete and "Plan complete  •  " or "")..total.." / "..#profile.ids.." gear collected"..(InCombatLockdown() and "  •  snapshot" or "")))
     window.modelButton.label:SetText(self.db.wardrobe and "Character: on" or "Character: off")
     window.model:SetShown(self.db.wardrobe and enabled)
     if self.db.wardrobe and enabled and scan and not InCombatLockdown() and type(window.model.SetUnit)=="function" then
@@ -110,6 +133,37 @@ function P:CreateWardrobe()
         window.showEnchants=not window.showEnchants;GameTooltip:Hide();self:RefreshWardrobe(false)
     end);window.enchantsButton:SetPoint("TOP",0,-76)
     window.progress=label(window,"",10,.68,.74,.73);window.progress:SetPoint("BOTTOM",0,6)
+    window.completedProfiles={}
+    window.completionCrest=window:CreateTexture(nil,"ARTWORK")
+    window.completionCrest:SetPoint("RIGHT",window.progress,"LEFT",-5,0)
+    window.completionCrest:SetSize(16,16);window.completionCrest:SetTexture(media.."AddonIcon")
+    window.sealSegments={}
+    local seal=CreateFrame("Frame",nil,window)
+    seal:SetSize(24,24);seal:SetPoint("CENTER",window.completionCrest,"CENTER")
+    seal:EnableMouse(true)
+    local corners={{"TOPLEFT",0,.5,0,.5},{"TOPRIGHT",.5,1,0,.5},{"BOTTOMLEFT",0,.5,.5,1},{"BOTTOMRIGHT",.5,1,.5,1}}
+    local groups={"Armor","Jewelry","Trinkets","Arms"}
+    for i,part in ipairs(corners)do
+        local segment=seal:CreateTexture(nil,"ARTWORK")
+        segment:SetTexture(media.."MetalRim");segment:SetVertexColor(.98,.79,.46)
+        segment:SetSize(11,11);segment:SetPoint(part[1],seal,part[1])
+        segment:SetTexCoord(part[2],part[3],part[4],part[5])
+        segment.count=0;segment.total=0;window.sealSegments[i]=segment
+    end
+    seal:SetScript("OnEnter",function()
+        GameTooltip:SetOwner(seal,"ANCHOR_TOP");GameTooltip:SetText("Plan collection")
+        for i,segment in ipairs(window.sealSegments)do
+            GameTooltip:AddLine(groups[i].."  "..segment.count.." / "..segment.total,.9,.84,.7)
+        end
+        GameTooltip:Show()
+    end)
+    seal:SetScript("OnLeave",function()GameTooltip:Hide()end)
+    window.completionRim=window:CreateTexture(nil,"OVERLAY")
+    window.completionRim:SetAllPoints(window.completionCrest);window.completionRim:SetTexture(media.."MetalRim")
+    window.completionRim:SetVertexColor(.95,.75,.42)
+    window.completionGlint=window:CreateTexture(nil,"OVERLAY")
+    window.completionGlint:SetAllPoints(window.completionCrest);window.completionGlint:SetTexture(media.."MetalRim")
+    window.completionGlint:SetVertexColor(1,.9,.65);window.completionGlint:SetBlendMode("ADD");window.completionGlint:SetAlpha(0)
     window.model=CreateFrame("PlayerModel",nil,window);window.model:SetSize(310,365);window.model:SetPoint("TOP",0,-122)
     window.planStats=label(window,"",11,.95,.81,.50);window.planStats:SetPoint("TOP",0,-496)
     window.planTarget=label(window,"",10,.74,.78,.79);window.planTarget:SetPoint("TOP",0,-514)
@@ -124,8 +178,10 @@ function P:CreateWardrobe()
         local right=index>8
         row:SetPoint("TOPLEFT",right and 590 or 20,-115-((right and index-9 or index-1)*46))
         row.icon=row:CreateTexture(nil,"ARTWORK");row.icon:SetSize(32,32);row.icon:SetPoint("LEFT",4,0)
-        row.label:ClearAllPoints();row.label:SetPoint("TOPLEFT",43,-5);row.label:SetWidth(162);row.label:SetWordWrap(false);row.label:SetMaxLines(1)
-        row.source=label(row,"",9,.55,.61,.64);row.source:SetPoint("TOPLEFT",43,-25);row.source:SetWidth(162);row.source:SetWordWrap(false);row.source:SetMaxLines(1)
+        row.label:ClearAllPoints();row.label:SetPoint("TOPLEFT",43,-2);row.label:SetWidth(162);row.label:SetHeight(26)
+        row.label:SetFont(STANDARD_TEXT_FONT,11,"");row.label:SetWordWrap(true);row.label:SetMaxLines(2);row.label:SetJustifyH("LEFT")
+        if row.label.SetJustifyV then row.label:SetJustifyV("TOP") end
+        row.source=label(row,"",9,.55,.61,.64);row.source:SetPoint("BOTTOMLEFT",43,3);row.source:SetWidth(162);row.source:SetJustifyH("LEFT");row.source:SetWordWrap(false);row.source:SetMaxLines(1)
         row:SetScript("OnEnter",function(button)
             button.hovered=true
             if not self.db.effects or self.db.reducedMotion or not self.db.stateAnimations then button.glow:SetAlpha(self.db.effects and .12 or 0) end
@@ -156,14 +212,24 @@ function P:CreateWardrobe()
         end)
         window.slots[index]=row
     end
-    window:SetScript("OnShow",function()window.openedAt=GetTime();self:RefreshWardrobe(true)end)
+    window:SetScript("OnShow",function()
+        window.openedAt=GetTime();window.lastProfile=nil;window.glintStarted=nil
+        window.completionGlint:SetAlpha(0);self:RefreshWardrobe(true)
+    end)
     window:SetScript("OnUpdate",function(_,elapsed)
         if not self.db.effects or self.db.reducedMotion or not self.db.stateAnimations then
+            if window.glintStarted then window.glintStarted=nil;window.completionGlint:SetAlpha(0) end
             window:SetAlpha(1)
             for _,row in ipairs(window.slots)do row.glow:SetAlpha(self.db.effects and row.hovered and .12 or 0) end
             return
         end
-        window:SetAlpha(math.min(1,.5+(GetTime()-(window.openedAt or GetTime()))*3))
+        local now=GetTime()
+        if window.glintStarted then
+            local phase=(now-window.glintStarted)/.4
+            window.completionGlint:SetAlpha(phase<1 and .45*math.sin(math.pi*phase) or 0)
+            if phase>=1 then window.glintStarted=nil end
+        end
+        window:SetAlpha(math.min(1,.5+(now-(window.openedAt or now))*3))
         for _,row in ipairs(window.slots)do
             local target=row.hovered and .12 or 0
             row.wardrobeGlow=(row.wardrobeGlow or 0)+(target-(row.wardrobeGlow or 0))*(1-math.exp(-14*math.min(elapsed,.1)))

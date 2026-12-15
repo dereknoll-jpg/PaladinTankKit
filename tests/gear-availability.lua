@@ -89,6 +89,169 @@ GameTooltip.ptkGearRequest=nil;p.GearCharacter=function()return clone(c)end
 stale()
 check(#GameTooltip.lines==0,"A cleared tooltip cancels an old item retry")
 C_Timer=oldTimers
+-- Empty slots, pending links and unique group limits go through the loot tooltip.
+local slots={}
+local pendingID
+function GetInventoryItemLink(_,slot)return slots[slot]end
+function GetInventoryItemID(_,slot)
+    if slot==11 and pendingID then return pendingID end
+    return slots[slot] and tonumber(slots[slot]:match("item:(%d+)"))
+end
+local uniqueAPI=false
+local ring1,ring2,candidate="item:19325","item:991002","item:21563"
+local trinket="item:991005"
+local stats={[ring1]=30,[ring2]=1,[candidate]=20,[trinket]=20}
+local selectedSlot="INVTYPE_FINGER"
+C_Item.GetItemInfo=function(link)return "Item",link,3,50,1,"Armor","Misc",1,selectedSlot,1,1,4,0 end
+C_Item.GetItemStats=function(link)return {ITEM_MOD_STAMINA_SHORT=stats[link] or 2}end
+C_TooltipInfo.GetHyperlink=function(link)
+    local group=not uniqueAPI and (link==candidate or link==ring1)
+    return {lines={{leftText=group and "Unique-Equipped: Alterac Valley Rings (1)" or "Item"}}}
+end
+C_Item.GetItemUniquenessByID=function(link)
+    if not uniqueAPI then return end
+    if link==candidate or link==ring1 or link==19325 or link==21563 then
+        return true,"Alterac Valley Rings",1,73
+    end
+    return false
+end
+p.GearCharacter=function()local ctx=clone(c);ctx.level=60;return ctx end
+local function verdict(link)
+    p:ClearGearCache()
+    local queue={}
+    C_Timer={After=function(_,fn)queue[#queue+1]=fn end}
+    GameTooltip.ptkGearRequest=nil;GameTooltip.ptkGearDone=nil;GameTooltip.lines={}
+    p:AddGearComparison(GameTooltip,link)
+    local retries=0
+    while #queue>0 do table.remove(queue,1)();retries=retries+1;assert(retries<=4) end
+    C_Timer=oldTimers
+    return GameTooltip.lines[1],retries
+end
+local message,retries=verdict(candidate)
+check(message and message:find("Protection: Yes",1,true) and retries==0,"First ring gives immediate usable advice")
+selectedSlot="INVTYPE_TRINKET"
+message,retries=verdict(trinket)
+check(message and message:find("Protection: Yes",1,true) and retries==0,"First trinket gives immediate usable advice")
+selectedSlot="INVTYPE_FINGER";slots[12]=ring2;pendingID=19325
+message,retries=verdict(candidate)
+check(not message and retries>0,"An occupied unresolved link can hide a unique conflict, so retry")
+pendingID=nil;slots[11]=ring1
+for _,byAPI in ipairs({false,true}) do
+    uniqueAPI=byAPI
+    message,retries=verdict(candidate)
+    check(message=="Protection: No upgrade" and retries==0,"Only legal AV ring replacement is a downgrade")
+end
+-- Arbitrary shared family across different equipment slots, independent of bundled IDs.
+local unrelated="item:991020"
+candidate="item:991021";stats[candidate]=20
+slots[11]=nil;slots[1]=unrelated
+local limit=1
+C_Item.GetItemUniquenessByID=function(link)
+    return true,(link==unrelated or link==candidate) and "Shared craft" or nil,limit,
+        (link==unrelated or link==candidate) and 7219 or nil
+end
+message=verdict(candidate)
+check(message=="Protection: No upgrade","An equipped item outside the ring slots can forbid a ring")
+limit=2
+message=verdict(candidate)
+check(message and message:find("Protection: Yes",1,true),"A family with a limit of two permits its second item")
+limit=1
+C_Item.GetItemUniquenessByID=function(link)
+    if link==candidate then return true,"Shared craft",1,7219 end
+    if link~=unrelated then return false end
+end
+C_TooltipInfo.GetHyperlink=function(link)
+    return {lines={{leftText=link==unrelated and "Unique-Equipped: Shared craft (1)" or "Item"}}}
+end
+message=verdict(candidate)
+check(message=="Protection: No upgrade","Native category and fallback tooltip agree across two different slots")
+local savedLocale=GetLocale
+function GetLocale()return "deDE" end
+C_Item.GetItemUniquenessByID=function()return nil end
+C_TooltipInfo.GetHyperlink=function()return {lines={{leftText="Einzigartig anlegbar: Test (1)"}}} end
+message,retries=verdict(candidate)
+check(not message and retries>0,"An unreadable native category with a localized tooltip cannot certify a legal outfit")
+p:ClearGearCache()
+local family,maximum,ready=p:GearEquipLimit(p:ReadGearItem(ring1))
+check(ready and family and maximum==1,"Verified AV ring limits still resolve without a translated tooltip")
+GetLocale=savedLocale
+slots[1]=nil
+-- Shields cannot fill an off hand while an incompatible weapon occupies both hands.
+local shield,twoHand="item:991030","item:991031"
+local mainHandReady=true
+slots[11]=nil;slots[12]=nil;slots[16]=twoHand
+C_Item.GetItemUniquenessByID=function()return false end
+C_Item.GetItemInfo=function(link)
+    if link==twoHand then
+        if not mainHandReady then return end
+        return "Two-handed sword",link,3,50,1,"Weapon","Swords",1,"INVTYPE_2HWEAPON",1,1,2,8
+    end
+    return "Shield",link,3,50,1,"Armor","Shields",1,"INVTYPE_SHIELD",1,1,4,6
+end
+C_Item.GetItemStats=function()return {RESISTANCE0_NAME=800} end
+C_TooltipInfo.GetHyperlink=function()return {lines={{leftText="Shield"}}} end
+message=verdict(shield)
+check(message=="Protection: No upgrade","An occupied two-handed weapon prevents an empty off-hand shield recommendation")
+mainHandReady=false
+message,retries=verdict(shield)
+check(not message and retries>0,"Unreadable main-hand identity cannot authorize a shield")
+slots[16]=nil
+message=verdict(shield)
+check(message and message:find("Protection: Yes",1,true) and message:lower():find("empty",1,true)
+    and not message:find("%",1,true),"An empty hand gets a usable fill verdict without inventing a percentage")
+-- An item link can gain speed after the item's primary stat record arrives.
+local warmed=false
+C_Item.GetItemInfo=function(link) return "Sword",link,3,50,1,"Weapon","Sword",1,"INVTYPE_WEAPON",1,1,2,7 end
+C_Item.GetItemStats=function()return {ITEM_MOD_DAMAGE_PER_SECOND_SHORT=30}end
+C_TooltipInfo.GetHyperlink=function()if warmed then return {lines={{leftText="Sword",rightText="Speed 2.00"}}} end end
+p:ClearGearCache()
+local cold=p:ReadGearItem("item:991006")
+check(not cold or not cold.speed,"Missing weapon speed remains unresolved")
+warmed=true
+p.events.scripts.OnEvent(p.events,"GET_ITEM_INFO_RECEIVED",991006,true)
+local warm=p:ReadGearItem("item:991006")
+check(warm and warm.speed==2,"The same weapon acquires speed after its tooltip warms")
+-- The opposite loading order must work without waiting for a second mouseover.
+local rawReady=false
+local weapon="item:991035:43"
+C_Item.GetItemStats=function()if rawReady then return {ITEM_MOD_DAMAGE_PER_SECOND_SHORT=30} end end
+C_Item.GetItemUniquenessByID=function()return false end
+local delayed={}
+C_Timer={After=function(_,callback)delayed[#delayed+1]=callback end}
+p:ClearGearCache();GameTooltip.ptkGearRequest=nil;GameTooltip.ptkGearDone=nil;GameTooltip.lines={}
+p:AddGearComparison(GameTooltip,weapon)
+check(#delayed==1 and #GameTooltip.lines==0,"Equippable weapon with delayed stats gets one quiet retry")
+rawReady=true
+table.remove(delayed,1)()
+check(#GameTooltip.lines==1 and GameTooltip.lines[1]:find("Protection: Yes",1,true) and #delayed==0,
+    "Enchanted weapon with ready speed receives its verdict on the original hover")
+C_Item.GetItemInfo=function(link)return "Potion",link,1,1,1,"Consumable","Potion",1,"",1,1,0,1 end
+C_Item.GetItemStats=function()return nil end
+p:ClearGearCache();GameTooltip.ptkGearRequest=nil;GameTooltip.ptkGearDone=nil;GameTooltip.lines={}
+p:AddGearComparison(GameTooltip,"item:991036")
+p:AddGearComparison(GameTooltip,nil)
+check(#delayed==0 and #GameTooltip.lines==0,"Known consumables and missing links never schedule a gear retry")
+C_Timer=oldTimers
+C_Item.GetItemInfo=function(link)return "Ring",link,3,50,1,"Armor","Misc",1,"INVTYPE_FINGER",1,1,4,0 end
+C_Item.GetItemStats=function(link)return {RESISTANCE2_NAME=link=="item:991007" and 20 or 0}end
+C_TooltipInfo.GetHyperlink=function()return {lines={{leftText="Ring"}}} end
+p:ClearGearCache()
+local fire,plain=p:ReadGearItem("item:991007"),p:ReadGearItem("item:991008")
+local resistanceCompare=p:ProtectionGearUpgrade(fire,plain,c)
+check(resistanceCompare and resistanceCompare.gain>0,"Fire resistance affects a mixed-magic comparison")
+C_Item.GetItemInfo=function(link)
+    local isDagger=link=="item:991009"
+    return "Weapon",link,3,50,1,"Weapon",isDagger and "Daggers" or "Swords",1,"INVTYPE_WEAPON",1,1,2,isDagger and 15 or 7
+end
+C_Item.GetItemStats=function(link)return {ITEM_MOD_DAMAGE_PER_SECOND_SHORT=link=="item:991009" and 88 or 30} end
+C_TooltipInfo.GetHyperlink=function()return {lines={{leftText="Weapon",rightText="Speed 1.80"}}} end
+p:ClearGearCache()
+local dagger,sword=p:ReadGearItem("item:991009"),p:ReadGearItem("item:991010")
+for _,smart in ipairs({true,false})do
+    p.db.smartGear=smart
+    check(not p:ProtectionGearUpgrade(dagger,sword,c).yes,"Every scoring mode rejects daggers")
+end
+p.db.smartGear=true
 p.GearCharacter=saved
 -- An unavailable optional getter must not shadow a working Classic getter.
 function UnitHealthMax()return 4800 end

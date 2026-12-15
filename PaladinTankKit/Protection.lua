@@ -171,10 +171,14 @@ function P:RefreshProtection()
             if effect.duration and effect.duration>0 and effect.duration<=60 then
                 self.db.observedDurations["protection:"..def.key]=effect.duration
             end
-            if def.key=="absorb" and effect.amount then
+            if def.key=="absorb" then
                 -- This is an observed baseline, never a health-derived maximum.
                 local same=old and math.abs(old.expires-effect.expires)<.15
-                effect.capacity=math.max(effect.amount,(same and old.capacity) or 0)
+                if same and old.capacity and (not effect.amount or effect.amount<=old.capacity) then
+                    effect.capacity=old.capacity
+                elseif effect.amount and effect.duration and math.abs(effect.expires-now-effect.duration)<.15 then
+                    effect.capacity=effect.amount
+                end
             end
             self.protection[def.key]=effect
         elseif pending and (now<pending.holdUntil or not (absent[def.key] and not uncertain[def.key])) then

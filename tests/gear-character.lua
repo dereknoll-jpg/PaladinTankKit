@@ -181,6 +181,8 @@ function GetCritChance()return c.crit end
 function GetSpellCritChance()return c.spellCrit end
 function GetMeleeHaste()return c.haste end
 function GetHitModifier()return c.meleeHit end
+function GetRangedHitModifier()return c.meleeHit end
+function GetCombatRatingBonus()return 0 end
 function GetSpellHitModifier()return c.spellHit end
 function GetExpertisePercent()return c.expertise,c.expertise end
 function GetManaRegen()return c.regen,c.castingRegen end
@@ -253,4 +255,26 @@ check(reads==before,"Combat tooltip hooks never query character stats")
 COMBAT=false
 p.db.smartGear=false
 check(p:ProtectionGearUpgrade(p:ReadGearItem("item:9002"),p:ReadGearItem("item:9001"),{level=60,hpPerStamina=15}).yes,"Disabling the player-based option retains the original weighted mode")
+-- Match Forever's PaperDollFrame_SetHitChance, including each rating channel.
+function GetHitModifier()return 1 end
+function GetRangedHitModifier()return 2 end
+function GetSpellHitModifier()return 3 end
+function GetCombatRatingBonus(channel)return ({[6]=4,[7]=5,[8]=6})[channel] end
+p:ClearGearCache()
+local chan=p:GearCharacter()
+check(chan.meleeHit==5 and chan.rangedHit==7 and chan.spellHit==9,
+    "Melee, ranged and spell each combine their own native modifier and rating")
+function GetCombatRating()return 40 end
+data["item:991440"]={ITEM_MOD_HIT_RATING_SHORT=10,ITEM_MOD_HIT_MELEE_RATING_SHORT=10,
+    ITEM_MOD_HIT_RANGED_RATING_SHORT=10,ITEM_MOD_HIT_SPELL_RATING_SHORT=10}
+C_TooltipInfo.GetHyperlink=function()return {lines={{leftText="Unified hit item"}}} end
+local unified=p:ReadGearItem("item:991440").stats
+check(unified.hit==1 and unified.meleeHit==0 and unified.rangedHit==0 and unified.spellHit==0,
+    "A unified rating and its aliases count only once")
+function GetRangedHitModifier()return SECRET end
+function GetCombatRatingBonus(channel)return channel==6 and SECRET or 1 end
+p:ClearGearCache()
+local private=p:GearCharacter()
+check(private.meleeHit==nil and private.rangedHit==nil and private.spellHit==4,
+    "Unreadable hit components must not turn into zero or another channel")
 print("PASS: "..n.." player-based gear checks (native snapshots, shield math, Spirit, talents, caps, broad gear ranges and simple tooltips).")

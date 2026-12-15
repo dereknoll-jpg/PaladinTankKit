@@ -14,8 +14,9 @@ local originalHealthMax=UnitHealthMax
 function UnitHealthMax()contextReads=contextReads+1;return 1000 end
 function UnitArmor()return 1500,1500,1500,0 end
 function UnitDefenseSkill()return 300,140 end
-function GetHitModifier()return 7 end
-function GetSpellHitModifier()return 16 end
+function GetHitModifier()return 6 end
+function GetRangedHitModifier()return 6 end
+function GetSpellHitModifier()return 15 end
 function GetExpertise()return 6 end
 function GetCombatRating()return 10 end
 function GetCombatRatingBonus()return 1 end

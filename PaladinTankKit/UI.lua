@@ -37,7 +37,7 @@ local function tile(parent, texture, size)
         frame.iconMask:SetAllPoints(frame.icon); frame.icon:AddMaskTexture(frame.iconMask)
     end
     frame.count = frame:CreateFontString(nil, "OVERLAY", nil)
-    frame.count:SetFont("Fonts\\ARIALN.TTF", 10, "")
+    frame.count:SetFont("Fonts\\ARIALN.TTF", 10, "OUTLINE")
     frame.count:SetShadowColor(0, 0, 0, 0.95); frame.count:SetShadowOffset(0, -1)
     frame.count:SetTextColor(0.88, 0.84, 0.75)
     frame.count:SetPoint("TOP", frame, "BOTTOM", 0, -2)
@@ -195,9 +195,11 @@ function PTK:CreateUI()
         self:AttachTimerHiding(icon,"track"..key:sub(1,1):upper()..key:sub(2))
     end
     self.nowLabel = text(f, 8, 0.48, 0.48, 0.48)
-    self.nowLabel:SetPoint("TOPLEFT", self.layout.start-3, -31); self.nowLabel:SetText("0")
+    -- Keep the axis labels above the icons and countdowns at both endpoints.
+    self.nowLabel:SetPoint("BOTTOM", f, "TOPLEFT", self.layout.start, self.layout.y+13)
+    self.nowLabel:SetText("0")
     self.horizonLabel = text(f, 8, 0.48, 0.48, 0.48)
-    self.horizonLabel:SetPoint("TOPLEFT", self.layout.start+self.layout.length-10, -31)
+    self.horizonLabel:SetPoint("BOTTOM", f, "TOPLEFT", self.layout.start+self.layout.length, self.layout.y+13)
     self.warning = text(f, 10, 1, 0.64, 0.40)
     self.warning:SetPoint("BOTTOM", f, "TOP", 0, 4); self.warning:SetWidth(620)
     self.warning:SetWordWrap(false); self.warning:SetMaxLines(1)
@@ -227,42 +229,77 @@ function PTK:RenderLane(key, aura, now, state)
     self:PresentTimer(key,state=="cooldown" and "cooldown" or "active",aura,now,
         self:FormatTime(aura.expires-now,aura.estimated))
 end
+PTK.previewScenes={"Boss pull","Crowded timers","Expiring effects","DI unavailable"}
+function PTK:PreviewSample()
+    if not self.preview then return end
+    local index=self.previewScene or 1
+    local at=self.previewStart or 0
+    local cached=self.previewSample
+    if cached and cached.index==index and cached.at==at then return cached end
+    local function aura(seconds) return {active=true,expires=at+seconds,duration=seconds} end
+    local sample={index=index,at=at,protection={},rescue={ready=true,reason="Ready"}}
+    if index==1 then
+        sample.seal=aura(24);sample.ground=aura(8);sample.holy=aura(10)
+        sample.protection.iron=aura(6);sample.protection.absorb=aura(8)
+        sample.protection.absorb.amount=1000;sample.protection.absorb.capacity=1000
+        sample.note=self.dungeons[36].byName["edwin vancleef"]
+    elseif index==2 then
+        sample.seal=aura(8);sample.ground=aura(7);sample.holy=aura(9)
+        sample.justice=aura(8);sample.bulwark=aura(8);sample.fb=aura(20)
+        sample.protection.block=aura(6);sample.protection.absorb=aura(5)
+        sample.protection.absorb.amount=500;sample.protection.absorb.capacity=1000
+    elseif index==3 then
+        sample.seal=aura(2);sample.ground=aura(1);sample.holy=aura(2)
+        sample.protection.iron=aura(1);sample.protection.block=aura(2);sample.protection.absorb=aura(1)
+        sample.protection.absorb.amount=100;sample.protection.absorb.capacity=1000
+    else
+        sample.rescue={ready=false,reason="No eligible living group member"}
+    end
+    self.previewSample=sample
+    return sample
+end
+
 function PTK:Render()
     if not self.frame then return end
     local enabled = self.isPaladin and self.db.enabled
     if not InCombatLockdown() then self.frame:SetShown(enabled) end
     if not enabled then self.buffAlertEpisodes=nil;return end
     local now = GetTime()
-    if not self.lastCooldownRefresh or now-self.lastCooldownRefresh >= 0.1 then
-        self:RefreshUsedCooldowns(now); self.lastCooldownRefresh = now
-    end
-    local seal = self.auras and self.auras.seal
-    local ground, fb = self.ground, self.auras and self.auras.forbearance
-    local justice, justiceState = self:UsedTimerView("justice",now)
-    local holy = self.auras and self.auras.holy
-    local bulwark, bulwarkState = self:UsedTimerView("bulwark",now)
-    local groundCooldown, groundState = self:UsedTimerView("ground",now)
-    local warning = self:Warnings()
-    local markingIssue = not self.assistedMarking and (self:MarkPermissionIssue() or self.markingBlocked or (self.marking and self.marking.paused))
-    if not self.assistedMarking and self.markingBlocked then markingIssue="WoW blocked addon marking; use native target-marker bindings." end
-    if markingIssue then warning = warning ~= "" and (warning .. " / " .. markingIssue) or markingIssue end
-    if ground and ground.expires <= now then ground = nil; self.ground = nil end
-    if self.preview then
-        local elapsed = (now - self.previewStart) % 30
-        seal = {active = true, expires = now + 30 - elapsed}
-        local groundPhase = elapsed % 10
-        ground = groundPhase < 8 and {active = true, expires = now + 8 - groundPhase, estimated = true} or nil
-        groundCooldown, groundState = nil, groundPhase >= 8 and groundPhase < 8.8 and "ready" or nil
-        justice = elapsed < 20 and {active=true, expires=now+20-elapsed, cooldown=true} or nil
-        justiceState = justice and "cooldown" or nil
-        holy = elapsed < 10 and {active=true, expires=now+10-elapsed} or nil
-        bulwark, bulwarkState = {active=true, expires=now+60-elapsed, cooldown=true}, "cooldown"
-        fb = {active = true, expires = now + 21}
-        warning = "PREVIEW  /  right-click Skull for settings"
-        local cycle = math.floor((now-self.previewStart)/10)
-        if self.lastPreviewCycle ~= cycle then
-            self.lastPreviewCycle = cycle; self.markFlash = {at = now, icon = 8, promotion = true}
+    local sample=self:PreviewSample()
+    -- Real spells must never inherit fading sample tiles or their deadlines.
+    self.restoringLiveHUD=self.hudWasPreview and not sample
+    if self.restoringLiveHUD then
+        for _,key in ipairs(self.timerKeys)do
+            local motion=self[key.."Tile"].motion
+            motion.state="hidden";motion.alpha=0;motion.expiration=nil;motion.refreshAt=nil;motion.x=nil
         end
+        for _,tile in pairs(self.statusTiles)do
+            tile.motion.state="hidden";tile.motion.alpha=0;tile.motion.expiration=nil;tile.absorbFraction=nil
+        end
+    end
+    self.hudWasPreview=sample~=nil
+    local seal,ground,fb,justice,justiceState,holy,bulwark,bulwarkState,groundCooldown,groundState,warning
+    if sample then
+        now=sample.at
+        seal,ground,fb,holy=sample.seal,sample.ground,sample.fb,sample.holy
+        justice,bulwark=sample.justice,sample.bulwark
+        justiceState=justice and "cooldown";bulwarkState=bulwark and "cooldown"
+        warning="PREVIEW  /  "..self.previewScenes[sample.index]
+    else
+        if not self.lastCooldownRefresh or now-self.lastCooldownRefresh >= 0.1 then
+            self:RefreshUsedCooldowns(now); self.lastCooldownRefresh = now
+        end
+        seal = self.auras and self.auras.seal
+        ground, fb = self.ground, self.auras and self.auras.forbearance
+        justice, justiceState = self:UsedTimerView("justice",now)
+        holy = self.auras and self.auras.holy
+        bulwark, bulwarkState = self:UsedTimerView("bulwark",now)
+        groundCooldown, groundState = self:UsedTimerView("ground",now)
+        warning = self:Warnings()
+        local markingIssue = not self.assistedMarking and (self:MarkPermissionIssue() or self.markingBlocked or (self.marking and self.marking.paused))
+        if not self.assistedMarking and self.markingBlocked then markingIssue="WoW blocked addon marking; use native target-marker bindings." end
+        if markingIssue then warning = warning ~= "" and (warning .. " / " .. markingIssue) or markingIssue end
+        if ground and ground.expires <= now then ground = nil; self.ground = nil end
     end
     local suppressed = UnitIsDeadOrGhost("player") or IsMounted()
     if suppressed and not self.preview then seal, ground, fb, warning, justice = nil, nil, nil, "", nil end
@@ -270,7 +307,8 @@ function PTK:Render()
     local active = self.preview or not self.db.locked or InCombatLockdown() or bossNote
         or (seal and seal.active) or ground or justice or (holy and holy.active) or bulwark or warning ~= "" or (fb and fb.active)
         or next(self.protection or {})~=nil or self.personalCleanse~=nil
-    self:HUDOpacity(active and 1 or (self.db.idleFade and 0.25 or 1), now)
+    if sample then self.frame:SetAlpha(1)
+    else self:HUDOpacity(active and 1 or (self.db.idleFade and 0.25 or 1), now) end
     if self.db.locked and self:FinishHUDDrag() then self:Position() end
     self.anchor:EnableMouse(not self.db.locked)
     self.anchorLabel:SetShown(not self.db.locked)
@@ -301,13 +339,19 @@ function PTK:Render()
         end
     end
     self.warning:SetText(warning)
-    self:RenderTankBuffAlerts(now)
+    if sample then
+        self.warning:SetAlpha(1);self.warning:SetTextColor(1,.78,.45)
+        self.warning:SetFont(STANDARD_TEXT_FONT,10,"OUTLINE");self.warningUrgent=nil
+        self.warningGlow:SetAlpha(0)
+    else self:RenderTankBuffAlerts(now) end
     self:RenderProtection(now,fb,suppressed and not self.preview)
-    local markingStatus=self:MarkingStatus()
+    local markingStatus=sample and "ASSIST" or self:MarkingStatus()
     self.markStatus:SetText(markingStatus)
     self:RenderNotes(bossNote,true)
-    self:TickMarkEffects(now)
-    self:RenderRescue(now)
+    if sample then self.markGlow:SetAlpha(0);self.markGhost:SetAlpha(0)
+    else self:TickMarkEffects(now) end
+    self:RenderRescue(now,sample)
+    self.restoringLiveHUD=nil
 end
 
 function PTK:SetScale(value)
@@ -319,6 +363,6 @@ function PTK:TogglePreview()
     if InCombatLockdown() then self:Print("Preview is available out of combat."); return end
     if not self.db.enabled then self:Print("Turn on Tank mode to preview the layout."); return end
     self.preview = not self.preview; self.previewStart = GetTime()
-    self.lastPreviewCycle = nil
+    self.previewSample=nil
     self:SyncSettings(); self:Render()
 end

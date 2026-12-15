@@ -14,6 +14,10 @@ check(p.skull.point[4]==skullX and p.skull.point[5]==skullY and p.cross.point[4]
 check(p.statusTiles.iron.sweep.alpha>0 and p.statusTiles.iron.scale>1,"A new protection application gets a bounded arrival sweep")
 for i=1,50 do render(.016)end
 check(p.statusTiles.iron.sweep.alpha==0 and p.statusTiles.iron.scale==1,"Arrival light settles instead of looping forever")
+local railText,badgeText=p.sealTile.count,p.statusTiles.iron.count
+check(railText.fontFlags=="OUTLINE" and badgeText.fontFlags=="OUTLINE" and railText.fontFamily==badgeText.fontFamily,
+    "Timeline and protection countdowns use the same outlined face")
+check(railText.point[1]=="TOP" and badgeText.point[1]=="BOTTOMRIGHT","Outlined labels preserve rail and badge anchors")
 local absorb=p.statusTiles.absorb;p.protection.absorb.amount=200;render(.016)
 check(absorb.absorbFraction>.2 and absorb.absorbFraction<1 and absorb.absorbEdge:IsShown(),"Readable absorb changes ease towards the new amount")
 for i=1,30 do render(.016)end

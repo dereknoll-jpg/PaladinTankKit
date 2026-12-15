@@ -5,10 +5,10 @@ local function add(list,effects)
     for _,e in ipairs(effects or {})do list[#list+1]=e end
 end
 
-function P:GearOutfit()
+function P:GearOutfit(requireConfirmedSlots)
     if InCombatLockdown() then return end
-    if self.gearOutfit then return self.gearOutfit end
-    local outfit={}
+    if self.gearOutfit and (not requireConfirmedSlots or self.gearOutfitConfirmed) then return self.gearOutfit end
+    local outfit,confirmed={},true
     for slot=1,18 do if slot~=4 then
         local link,readable=self:Call(GetInventoryItemLink,"player",slot)
         if not readable then return end
@@ -17,11 +17,16 @@ function P:GearOutfit()
             if not item then return end
             outfit[slot]=item
         else
-            local id=self:Call(GetInventoryItemID,"player",slot)
+            local id,idReadable=self:Call(GetInventoryItemID,"player",slot)
             if self:Number(id) and id>0 then return end
+            if not idReadable or (id~=nil and id~=0) then
+                if requireConfirmedSlots then return end
+                confirmed=false
+            end
         end
     end end
-    self.gearOutfit=outfit;return outfit
+    self.gearOutfit=outfit;self.gearOutfitConfirmed=confirmed
+    return outfit
 end
 
 function P:GearItemEffects(item)
@@ -123,17 +128,40 @@ function P:GearCombatTable(a,c,goal,level,mods)
     local hsBlock=clamp((blockNative+30-.2*offset)/100,0,1)
     local charge=math.min(1,4/math.max(.001,incoming*hsBlock*10))
     hs=hs*charge
-    local redoubt=1-math.exp(-incoming*.1*10)
-    redoubt=redoubt*math.min(1,5/math.max(.001,incoming*clamp((blockNative+6*(t.redoubt or 0))/100,0,1)*10))
-    if not c.hasShield or (t.redoubt or 0)==0 then redoubt=0 end
+    local miss=clamp((5+.04*defense)/100,0,1)
+    local dodge=clamp((a.dodge-.2*offset)/100,0,1-miss)
+    local parry=clamp((a.parry-.2*offset)/100,0,1-miss-dodge)
+    local landed=1-miss-dodge-parry
     local rawHit=c.hp*goal.hit;local hit=rawHit*(1-armor)
+    -- A fully absorbed block cannot proc Redoubt. Calculate the damaging
+    -- probability for each Holy Shield / Redoubt state before mixing them.
+    local function damagingFraction(active)
+        local ordinary=clamp((blockNative+active*6*(t.redoubt or 0)-.2*offset)/100,0,landed)
+        local holy=clamp((blockNative+30+active*6*(t.redoubt or 0)-.2*offset)/100,0,landed)
+        return landed-(a.blockValue>=hit and ordinary*(1-hs) or 0)
+            -(a.blockValue*(1+(mods.shieldValue or 0))>=hit and holy*hs or 0)
+    end
+    local redoubt=0
+    if c.hasShield and (t.redoubt or 0)>0 then
+        local inactive,active=damagingFraction(0),damagingFraction(1)
+        local charges=math.min(1,5/math.max(.001,incoming*clamp((blockNative+6*t.redoubt)/100,0,landed)*10))
+        local function uptime(u)
+            return charges*(1-math.exp(-incoming*.1*10*(inactive+(active-inactive)*u)))
+        end
+        redoubt=uptime(0)
+        if active~=inactive then
+            local low,high=0,redoubt
+            for i=1,18 do
+                local mid=(low+high)/2
+                if uptime(mid)>mid then low=mid else high=mid end
+            end
+            redoubt=(low+high)/2
+        end
+    end
     local physical,blocks,crits,crushes,landedIncoming,hsBlocks=0,0,0,0,0,0
     local coverage=0
     for _,h in ipairs({0,1})do for _,r in ipairs({0,1})do
         local weight=(h==1 and hs or 1-hs)*(r==1 and redoubt or 1-redoubt)
-        local miss=clamp((5+.04*defense)/100,0,1)
-        local dodge=clamp((a.dodge-.2*offset)/100,0,1-miss)
-        local parry=clamp((a.parry-.2*offset)/100,0,1-miss-dodge)
         local block=clamp((blockNative+30*h+6*(t.redoubt or 0)*r-.2*offset)/100,0,1-miss-dodge-parry)
         if not c.hasShield then block=0 end
         local remaining=math.max(0,1-miss-dodge-parry-block)
@@ -160,7 +188,7 @@ function P:GearCombatTable(a,c,goal,level,mods)
     local glance=math.min(land,offset==3 and .4 or .1+.1*offset)
     return {armor=armor,physical=physical,rawHit=rawHit,armoredHit=hit,block=blocks,blockRate=blockRate,
         crit=crits,critExposure=nativeCrit,crush=crushes,coverage=coverage,takenRate=incoming*landedIncoming,hsBlockRate=math.min(.4,incoming*hsBlocks),
-        landed=land,spellLand=clamp(1-math.max(0,caps[2]-a.spellHit)/100,0,1),meleeMiss=meleeMiss,
+        landed=land,rangedMiss=clamp((caps[1]-(a.rangedHit or a.meleeHit))/100,0,1),redoubtUptime=redoubt,spellLand=clamp(1-math.max(0,caps[2]-a.spellHit)/100,0,1),meleeMiss=meleeMiss,
         holySpellLand=clamp(1-math.max(0,caps[2]-a.spellHit-4*(t.divinePrecision or 0))/100,0,1),
         reckoning=reckoning,blockMana=blockMana,shieldChargeUptime=charge,shieldUptime=hs,
         glance=glance,glanceMultiplier=offset==3 and .65 or .95-.1*offset,enemyPhysical=.6}
@@ -216,8 +244,22 @@ function P:GearLoadoutState(a,base,c,goal,level,mods,stats)
     local rotation=self:GearRotationDamage(a,c,goal,tab,mods)
     local t=c.gearTalents or {}
     if c.hasShield and (t.shieldsworn or 0)>0 then
-        local extraMana=rotation.strikeHits*.5*c.shieldTalent*a.mana*.04
-        if extraMana>0 then tab.blockMana=tab.blockMana+extraMana;rotation=self:GearRotationDamage(a,c,goal,tab,mods) end
+        local blockRefund=tab.blockMana
+        local refundPerStrike=.5*c.shieldTalent*a.mana*.04
+        local refund=rotation.strikeHits*refundPerStrike
+        if refund>0 then
+            -- Reconcile the funded cast rate with the mana it generates.
+            -- All strikes take a global, bounding the maximum refund at 1/1.5 s.
+            local low,high=0,refundPerStrike/1.5
+            for i=1,32 do
+                tab.blockMana=blockRefund+refund
+                rotation=self:GearRotationDamage(a,c,goal,tab,mods)
+                local earned=rotation.strikeHits*refundPerStrike
+                if math.abs(earned-refund)<.000001 then break end
+                if earned>refund then low=refund else high=refund end
+                refund=i<=3 and earned or (low+high)/2
+            end
+        end
     end
     local physical=.8*tab.physical/tab.rawHit
     local magic=.2*(1-math.min(.75,math.max(0,a.resistance or 0)*.75/(5*(level+(self.db.gearEnemyOffset or 3)))))

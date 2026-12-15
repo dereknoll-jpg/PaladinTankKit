@@ -12,7 +12,7 @@ local aliases={
     ap={"ITEM_MOD_ATTACK_POWER_SHORT"},health={"ITEM_MOD_HEALTH_SHORT"},blockValue={"ITEM_MOD_BLOCK_VALUE_SHORT"},
     defense={"ITEM_MOD_DEFENSE_SKILL_SHORT"},dps={"ITEM_MOD_DAMAGE_PER_SECOND_SHORT"}}
 local ratings={hit={"ITEM_MOD_HIT_RATING_SHORT",6},meleeHit={"ITEM_MOD_HIT_MELEE_RATING_SHORT",6},
-    spellHit={"ITEM_MOD_HIT_SPELL_RATING_SHORT",8},crit={"ITEM_MOD_CRIT_RATING_SHORT",9},
+    rangedHit={"ITEM_MOD_HIT_RANGED_RATING_SHORT",7},spellHit={"ITEM_MOD_HIT_SPELL_RATING_SHORT",8},crit={"ITEM_MOD_CRIT_RATING_SHORT",9},
     meleeCrit={"ITEM_MOD_CRIT_MELEE_RATING_SHORT",9},spellCrit={"ITEM_MOD_CRIT_SPELL_RATING_SHORT",11},
     haste={"ITEM_MOD_HASTE_RATING_SHORT",18},dodge={"ITEM_MOD_DODGE_RATING_SHORT",3},
     parry={"ITEM_MOD_PARRY_RATING_SHORT",4},block={"ITEM_MOD_BLOCK_RATING_SHORT",5},
@@ -24,6 +24,87 @@ function P:ClearGearCache()self.gearCache={};self.gearContext=nil;self.gearCache
 
 function P:GearTooltipData(link)
     return self:Call(C_TooltipInfo and C_TooltipInfo.GetHyperlink,link)
+end
+
+-- Forever's native equip-limit API covers shared categories across slots.
+-- The two verified families also work when an item's metadata is loading.
+local verifiedCategories={[19325]=722,[21563]=722,[273916]="artisan's tier",[273917]="artisan's tier",
+    [273918]="artisan's tier",[273919]="artisan's tier"}
+local function englishGearText(self)
+    local locale=GetLocale and self:Call(GetLocale) or "enUS"
+    return locale=="enUS" or locale=="enGB"
+end
+
+local function tooltipLimit(self,item)
+    -- Other locales use localized family labels. Wait for the native category
+    -- instead of treating an unrecognized translated line as unrestricted.
+    if not englishGearText(self) then return nil,nil,false end
+    local lines=self:Field(self:GearTooltipData(item.link),"lines")
+    if type(lines)~="table" or #lines==0 then return nil,nil,false end
+    for _,line in ipairs(lines)do
+        local value=self:Field(line,"leftText")
+        if type(value)=="string" then
+            value=value:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r",""):lower()
+            local name,count=value:match("^unique%-equipped:%s*(.-)%s*%((%d+)%)")
+            if name then return name,tonumber(count),true end
+            name=value:match("^unique%-equipped:%s*(.+)$")
+            if name then return name,1,true end
+            if value=="unique-equipped" or value=="unique" then return "item:"..item.id,1,true end
+        end
+    end
+    return nil,nil,true
+end
+
+function P:GearEquipLimit(item)
+    if item.limitRead then return item.limitCategory,item.limitMax,true end
+    local category,maximum
+    local info=C_Item and C_Item.GetItemUniquenessByID
+    if type(info)=="function" then
+        local ok,unique,name,count,id=pcall(info,item.link)
+        if ok and self:Readable(unique) and type(unique)=="boolean" then
+            if self:Readable(name) and type(name)=="string" and name~="" then item.limitName=name:lower() end
+            if self:Number(id) and id>0 then category=id
+            elseif item.limitName then category=item.limitName
+            elseif unique then category="item:"..item.id end
+            maximum=self:Number(count) and count>0 and count or 1
+            item.limitRead=true
+        end
+    end
+    if not category and C_Item and type(C_Item.GetItemUniqueness)=="function" then
+        local ok,id,count=pcall(C_Item.GetItemUniqueness,item.link)
+        if ok and self:Number(id) then
+            if id>0 then category=id end
+            maximum=self:Number(count) and count>0 and count or 1
+            item.limitRead=true
+        end
+    end
+    if verifiedCategories[item.id] then
+        category=verifiedCategories[item.id]
+        maximum=1
+    elseif not category and not item.limitRead then
+        category,maximum,item.limitRead=tooltipLimit(self,item)
+        if not item.limitRead and (type(info)=="function" or (C_Item and C_Item.GetItemUniqueness)
+            or not englishGearText(self)) then
+            return nil,nil,false
+        end
+    end
+    if category then item.limitRead=true end
+    item.limitCategory,item.limitMax=category,maximum or 1
+    return category,item.limitMax,true
+end
+
+function P:GearLimitMatches(candidate,equipped)
+    local a,b=candidate.limitCategory,equipped.limitCategory
+    if not a or not b then return false end
+    if type(a)==type(b) then return a==b end
+    -- A cold native record can leave one item with just a localized tooltip
+    -- name. Match the second representation, or wait until it is available.
+    local numeric=type(a)=="number" and candidate or equipped
+    local name=type(a)=="string" and a or b
+    if name:match("^item:%d+$") then return candidate.id==equipped.id end
+    numeric.limitName=numeric.limitName or tooltipLimit(self,numeric)
+    if not numeric.limitName then return nil end
+    return numeric.limitName==name
 end
 
 -- Outfit effects and set counts need identity, not a second complete stat
@@ -57,21 +138,29 @@ function P:ReadGearItem(link)
     local enchant=tonumber(link:match("item:%d+:(%d+)")) or 0
     if enchant>0 then
         local plain=link:gsub("(item:%d+:)%d+",function(prefix)return prefix.."0"end,1)
-        local base=self:ReadGearItem(plain);if not base then return end
+        local base,reason=self:ReadGearItem(plain);if not base then return nil,reason end
         local item={};for key,value in pairs(base)do item[key]=value end
         item.link=link;item.enchantID=enchant
-        if not item.partial then self.gearCache[link]=item;self.gearCacheCount=(self.gearCacheCount or 0)+1 end
+        if not item.partial and not item.pendingWeapon then self.gearCache[link]=item;self.gearCacheCount=(self.gearCacheCount or 0)+1 end
         return item
     end
     local fn=C_Item and C_Item.GetItemInfo or GetItemInfo
     if type(fn)~="function" then return end
     local ok,name,_,_,_,required,_,_,_,equipLoc,_,_,classID,subclass,_,_,setID=pcall(fn,link)
-    if not ok or not self:Readable(name) or type(name)~="string" or not self:Readable(equipLoc)
-        or type(equipLoc)~="string" or not self.gearSlots[equipLoc] then return end
+    if not ok or not self:Readable(name) or not self:Readable(equipLoc) then return end
+    if type(name)~="string" then
+        local instant=C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+        if type(instant)=="function" then
+            local loaded,_,_,_,slot=pcall(instant,link)
+            if loaded and self:Readable(slot) and type(slot)=="string" and self.gearSlots[slot] then return nil,"pending" end
+        end
+        return
+    end
+    if type(equipLoc)~="string" or not self.gearSlots[equipLoc] then return end
     local raw=self:Call(C_Item and C_Item.GetItemStats or GetItemStats,link)
     if type(raw)~="table" then
         self:Call(C_Item and C_Item.RequestLoadItemDataByID,tonumber(link:match("item:(%d+)")))
-        return
+        return nil,"pending"
     end
     local item={link=link,id=tonumber(link:match("item:(%d+)")),name=name,equipLoc=equipLoc,stats={},warnings={},
         enchantID=tonumber(link:match("item:%d+:(%d+)")) or 0,
@@ -91,11 +180,23 @@ function P:ReadGearItem(link)
             end
         end
     end
+    -- The native character baseline averages Fire, Nature, Frost, Shadow and
+    -- Arcane. Use the same units for the marginal item contribution.
+    item.stats.resist=0
+    local schools={"FIRE","NATURE","FROST","SHADOW","ARCANE"}
+    for index,schoolName in ipairs(schools) do
+        local resistance,readable=self:Field(raw,"RESISTANCE"..(index+1).."_NAME")
+        if readable and resistance==nil then
+            resistance,readable=self:Field(raw,"ITEM_MOD_"..schoolName.."_RESISTANCE_SHORT")
+        end
+        if not readable or (resistance~=nil and not self:Number(resistance)) then item.partial=true
+        elseif resistance then item.stats.resist=item.stats.resist+resistance/5 end
+    end
     local lines=self:Field(self:GearTooltipData(link),"lines")
     item.tooltipReady=type(lines)=="table" and #lines>0
     local percents={}
     local displayedArmor,displayedBonusArmor,displayedBlock,displayedBonusBlock
-    local english=not GetLocale or self:Call(GetLocale)=="enUS" or self:Call(GetLocale)=="enGB"
+    local english=englishGearText(self)
     if type(lines)=="table" then
         for _,line in ipairs(lines)do
             local right=self:Field(line,"rightText")
@@ -137,6 +238,7 @@ function P:ReadGearItem(link)
                     elseif value:find("spell",1,true) and value:find("critical",1,true) then kind="spellCrit"
                     elseif value:find("melee",1,true) and value:find("critical",1,true) then kind="meleeCrit"
                     elseif value:find("spell",1,true) and (value:find("hit",1,true)) then kind="spellHit"
+                    elseif value:find("ranged",1,true) and value:find("hit",1,true) then kind="rangedHit"
                     elseif value:find("melee",1,true) and value:find("hit",1,true) then kind="meleeHit"
                     elseif value:find("dodge and parry",1,true) then kind="expertise"
                     else
@@ -163,9 +265,9 @@ function P:ReadGearItem(link)
         local rawValue,readable=self:Field(raw,definition[1])
         if not readable then item.partial=true end
         if (key=="meleeCrit" or key=="spellCrit") and self:Field(raw,"ITEM_MOD_CRIT_RATING_SHORT")~=nil then rawValue=nil end
-        if (key=="hit" or key=="meleeHit" or key=="spellHit") and (percents.hit or percents.meleeHit or percents.spellHit)
+        if (key=="hit" or key=="meleeHit" or key=="rangedHit" or key=="spellHit") and (percents.hit or percents.meleeHit or percents.rangedHit or percents.spellHit)
             and percents[key]==nil then rawValue=nil end
-        if (key=="meleeHit" or key=="spellHit") and self:Field(raw,"ITEM_MOD_HIT_RATING_SHORT")~=nil then rawValue=nil end
+        if (key=="meleeHit" or key=="rangedHit" or key=="spellHit") and self:Field(raw,"ITEM_MOD_HIT_RATING_SHORT")~=nil then rawValue=nil end
         if percents[key]~=nil then item.stats[key]=percents[key]
         elseif rawValue~=nil then
             local rating=self:Call(GetCombatRating,definition[2])
@@ -179,12 +281,22 @@ function P:ReadGearItem(link)
         else item.stats[key]=item.stats[key] or 0 end
     end
     if percents.expertise then item.stats.expertise=percents.expertise end
+    local weapon=equipLoc=="INVTYPE_WEAPON" or equipLoc=="INVTYPE_WEAPONMAINHAND"
+    if weapon and (not self:Number(item.speed) or item.speed<=0 or item.stats.dps<=0) then item.pendingWeapon=true end
     if not next(raw) then item.partial=true end
     if self.gearCacheCount and self.gearCacheCount>150 then self.gearCache={};self.gearCacheCount=0 end
     -- Tooltip/stat data may arrive on different frames. Do not retain a partial
     -- read forever when a later hover could resolve it.
-    if not item.partial then self.gearCache[link]=item;self.gearCacheCount=(self.gearCacheCount or 0)+1 end
+    if not item.partial and not item.pendingWeapon then self.gearCache[link]=item;self.gearCacheCount=(self.gearCacheCount or 0)+1 end
     return item
+end
+
+local function nativeHit(self,modifier,rating)
+    local flat=self:Call(modifier)
+    if not self:Number(flat) then return end
+    if type(GetCombatRatingBonus)~="function" then return flat end
+    local bonus=self:Call(GetCombatRatingBonus,rating)
+    if self:Number(bonus) then return flat+bonus end
 end
 
 function P:GearCharacter()
@@ -193,8 +305,10 @@ function P:GearCharacter()
     local now=GetTime()
     if self.gearContext and now-self.gearContext.at<.5 then return self.gearContext end
     local context={at=now,level=self:Call(UnitLevel,"player"),
-        hpPerStamina=self:Call(UnitHPPerStamina,"player"),meleeHit=self:Call(GetHitModifier),
-        spellHit=self:Call(GetSpellHitModifier)}
+        hpPerStamina=self:Call(UnitHPPerStamina,"player"),
+        meleeHit=nativeHit(self,GetHitModifier,CR_HIT_MELEE or 6),
+        rangedHit=nativeHit(self,GetRangedHitModifier,CR_HIT_RANGED or 7),
+        spellHit=nativeHit(self,GetSpellHitModifier,CR_HIT_SPELL or 8)}
     -- Skill units must never be fed into percentage caps.
     if type(GetExpertisePercent)=="function" then
         local ok,mh=pcall(GetExpertisePercent)

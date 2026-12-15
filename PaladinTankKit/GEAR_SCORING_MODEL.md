@@ -71,3 +71,10 @@ Include set bonuses controls supported set stat and effect contributions. Unveri
 Unsupported effects are not numerically invented. The verdict and percentage use available item stats, current character data and supported effects. An unmodeled effect can change the practical result, so the percentage is an estimate; no third verdict is shown. Applied enchants are excluded. Positioning, exact enemy armor/resistance, proc luck, healer throughput, parry haste and cooldown decisions remain encounter-dependent.
 
 Focused checks cover formulas, talents, mana, effects, shared-use exclusion, temporary Defense, sets, enchants, cap guards, broad real gear and the compact tooltip. Full tests retain native events, combat isolation and caching. Live text/combat behavior still needs client verification. See [sources](GEAR_SCORING_SOURCES.md).
+
+
+### Equipment eligibility and conditional effects
+
+The loot comparison checks unique-equipped constraints against the other occupied slots for each candidate swap. Both scoring modes share the same permanent weapon and armor eligibility rules. A confirmed empty slot can receive its first item. An unresolved occupied slot or a weapon awaiting its native speed is retried quietly.
+
+The character score combines survival, threat and mana for the selected goal. Fury Judgement uses ranged hit. Generic hit improves both physical hit channels, while melee-only and ranged-only bonuses affect their own channel. Consecrated Ground scales other Holy damage with the time targets spend in active Consecration. Redoubt uses damaging incoming melee events, excluding avoidance and fully blocked damage. Ordinary resistance items use the same five-school average as the native resistance baseline. Shieldsworn's strike refund and the mana-limited strike rate are solved together for each evaluated loadout state.

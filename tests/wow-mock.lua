@@ -74,6 +74,7 @@ local methods = {}
 function methods:SetScript(name, value) self.scripts[name] = value end
 function methods:RegisterEvent(name) self.events[name] = true end
 function methods:UnregisterEvent(name) self.events[name] = nil end
+function methods:SetFont(family,size,flags) self.fontFamily=family;self.fontSize=size;self.fontFlags=flags end
 function methods:SetText(value) assert(not issecretvalue(value)); self.text = value end
 local function protectedMutation(frame)
     assert(not (COMBAT and frame.protected),"Protected frame mutation in combat")
@@ -95,13 +96,17 @@ function methods:GetScale()return self.scale or 1 end
 function methods:GetEffectiveScale()return self:GetScale()*(self.parent and self.parent:GetEffectiveScale() or 1)end
 function methods:SetTexture(value) self.texture = value end
 function methods:AddMaskTexture(value) self.mask = value end
+function methods:SetWidth(w)self.width=w end
+function methods:SetHeight(h)self.height=h end
+function methods:SetWordWrap(v)self.wrap=v end
+function methods:SetMaxLines(n)self.maxLines=n end
 function methods:SetSize(w, h) self.width, self.height = w, h end
 function methods:GetCenter() return 400, 300 end
 function methods:GetFrameLevel() return 2 end
 function methods:StartMoving() self.moving = true end
 function methods:StopMovingOrSizing() self.moving = false end
-local noop = {"ClearAllPoints", "SetAllPoints", "SetColorTexture", "SetTexCoord", "SetFont",
-    "SetTextColor", "SetWordWrap", "SetWidth", "SetHeight", "SetMaxLines", "SetJustifyH", "SetFrameLevel", "SetFrameStrata",
+local noop = {"ClearAllPoints", "SetAllPoints", "SetColorTexture", "SetTexCoord",
+    "SetTextColor", "SetJustifyH", "SetFrameLevel", "SetFrameStrata",
     "SetBlendMode", "SetVertexColor", "SetShadowColor", "SetShadowOffset",
     "SetClampedToScreen", "SetMovable", "RegisterForDrag", "RegisterForClicks", "SetBackdrop",
     "SetBackdropColor", "SetBackdropBorderColor", "SetOwner", "AddLine"}
@@ -117,6 +122,9 @@ function methods:CreateFontString() return make() end
 function CreateFrame(_, name,parent,template)
     local f=make(name);f.parent=parent;f.template=template
     if template and template:find("SecureActionButtonTemplate",1,true) then
+        -- The template installs its protected dispatcher before addon code runs.
+        f.templateOnClick=function(self)self.templateClicks=(self.templateClicks or 0)+1 end
+        f.scripts.OnClick=f.templateOnClick
         local ancestor=f
         while ancestor do ancestor.protected=true;ancestor=ancestor.parent end
     end

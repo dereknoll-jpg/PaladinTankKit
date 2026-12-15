@@ -41,7 +41,8 @@ HARMFUL={{spellId=25771,name="Forbearance",expirationTime=NOW+40,duration=50}}
 event("UNIT_AURA","player")
 check(not p.protection.absorb.estimated and p.protection.absorb.expires==NOW+4,"Live Bulwark timing immediately replaces its estimate")
 check(not p.auras.forbearance.estimated and p.auras.forbearance.expires==NOW+40,"Live Forbearance timing immediately replaces its estimate")
-check(p.statusTiles.absorb.absorbFill:IsShown(),"Real absorb data enables the fill; cast estimates never do")
+check(p.protection.absorb.amount==400 and not p.protection.absorb.capacity and not p.statusTiles.absorb.absorbFill:IsShown()
+    and not p.statusTiles.absorb.absorbTick:IsShown(),"A partial first reading reports the amount and timer without inventing a full capacity")
 HELPFUL={};HARMFUL={};event("UNIT_AURA","player")
 check(not p.protection.absorb and not p.protection.iron and not p.protection.block and not p:ForbearanceActive(),"Readable early removal clears all four upper effects")
 

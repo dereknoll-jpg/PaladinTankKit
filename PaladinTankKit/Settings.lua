@@ -198,7 +198,8 @@ function P:ToggleSettings()
     self.gearEnemyButton=self:QuietButton(gear,"",250,28,function()
         self.db.gearEnemyOffset=(self.db.gearEnemyOffset+1)%4;self:ClearGearCache();self:SyncSettings()
     end);self.gearEnemyButton:SetPoint("TOPLEFT",0,-285)
-    label(gear,"Percent: estimated improvement for your chosen goal.\nGold: collection goal.",10,.55,.60,.63):SetPoint("TOPLEFT",0,-324)
+    self.gearScoreHint=label(gear,"",10,.55,.60,.63)
+    self.gearScoreHint:SetPoint("TOPLEFT",0,-324)
     self:CreateFarmSettings(farm,label,toggle)
     for i,option in ipairs({{"effects","Light effects","Soft halos, face lighting and feathered trails."},
         {"reducedMotion","Reduced motion","Keep the light. Remove pulses and travel effects."},
@@ -213,6 +214,13 @@ function P:ToggleSettings()
         self.db.horizon=self.db.horizon==15 and 30 or (self.db.horizon==30 and 60 or 15)
         self:SyncSettings(); self:Render()
     end); self.horizonButton:SetPoint("TOPLEFT",182,-295)
+    self.previewSceneButton=self:QuietButton(appearance,"",205,28,function()
+        if InCombatLockdown() then return end
+        self.previewScene=(self.previewScene or 1)%#self.previewScenes+1
+        if self.preview then self.previewStart=GetTime();self.previewSample=nil end
+        self:SyncSettings();self:Render()
+    end)
+    self.previewSceneButton:SetPoint("TOPLEFT",182,-333)
     local reset=self:QuietButton(appearance,"Reset position",150,28,function() self:FinishHUDDrag(true);self.db.position=nil; self:Position() end); reset:SetPoint("TOPLEFT",12,-333)
     local footer=panel:CreateTexture(nil,"ARTWORK"); footer:SetTexture(media.."Rail"); footer:SetSize(616,1); footer:SetPoint("BOTTOMLEFT",22,57); footer:SetVertexColor(.84,.67,.36,.22)
     self.settingsFooter=footer
@@ -242,9 +250,12 @@ function P:SyncSettings()
     if not self.settings then return end
     self.scaleLabel:SetText(math.floor(self.db.scale*100+.5).."% scale")
     self.horizonButton.label:SetText(self.db.horizon.." second timeline")
+    self.gearScoreHint:SetText((self.db.smartGear and "Percent: combined change in survival, threat and mana." or
+        "Percent: change in the weighted item score.").."\nGold: collection goal.")
     self.gearEnemyButton.label:SetText("Compare vs enemy level +"..self.db.gearEnemyOffset)
     self.gearProfileButton.label:SetText("Goal: "..self.gearProfiles[self.db.gearProfile].label..(not self.db.smartGear and " (smart comparisons off)" or ""))
     self.auraChoiceButton.label:SetText("Preferred: "..self:PreferredAura().name)
+    self.previewSceneButton.label:SetText("Scene: "..self.previewScenes[self.previewScene or 1])
     self.previewButton.label:SetText(self.preview and "End preview" or "Preview HUD")
     self.moveButton.label:SetText(self.db.locked and "Move HUD" or "Lock HUD")
     self.diPreferredButton.label:SetText("Preferred: "..(self.db.diPreferred~="" and self.db.diPreferred or "automatic"))

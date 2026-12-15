@@ -1,4 +1,4 @@
-Paladin TankKit 1.2.1 - WoW Forever 1.60.1 (Interface 16001)
+Paladin TankKit 1.2.5 - WoW Forever 1.60.1 (Interface 16001)
 Mark. Track. Protect.
 
 /ptk opens the wardrobe. /ptk version prints the installed version.
@@ -21,10 +21,13 @@ included. Lighter body-armor swaps require an opt-in. Player-based comparisons u
 your health, armor, shield, talents, weapon damage and Spirit/mana regeneration.
 Percentages estimate the change for the selected goal under a reference encounter.
 They are not exact performance predictions. Disable Player-based comparisons to
-use legacy item weights. See GEAR_MODEL.md for calculations and limitations.
+use legacy item weights. See GEAR_SCORING_MODEL.md for calculations and limitations.
 
-Wardrobe opens first. Three pre-raid plans: Budget, Hit-capped + AV, and All-in.
-At 60 with trained Defense, 5/5 Anticipation and 3/3 Precision: Budget 440 Defense / 5.3% hit; AV 440 / 8.8%; All-in 441 / 8.0%. These are plan totals, not your current character stats. Budget requires no AH gear, Reals or AV reputation. The AV plan avoids expensive BoE epics. All-in includes crafted epics and self-crafted Blacksmithing wrists. None claims crush immunity.
+Wardrobe shows Dungeon budget, Pre-raid + AV and All-in collection plans.
+At level 60 with 300 trained Defense, 5/5 Anticipation, 3/3 Precision and all planned enchants,
+their Defense / melee hit totals are 436 / 6.5%, 441 / 8.6% and 440 / 8.3%.
+These describe the completed outfits. See WARDROBE_PLAN.md for targets and requirements.
+Hover the seal beside collection progress for Armor, Jewelry, Trinkets and Arms counts.
 Optional gold goals do not override the equipped-item recommendation.
 
 Timers: active Seal, Consecration, Hammer of Justice, Holy Shield and Bulwark CD.
@@ -40,7 +43,10 @@ when another Paladin's received aura is equal/higher rank. Unknown stays quiet.
 
 Appearance: optional metal lighting, state transitions, effects and Reduced Motion.
 Middle-click an icon to hide it. Restore under Ability timers / Protection, or
-use /ptk restore. /ptk preview shows a labeled sample outside combat.
+use /ptk restore. Under Appearance, choose a Scene and click Preview HUD.
+The four scenes use fixed sample timers. End preview or enter combat to return to the live HUD.
+The live rescue caption reads DI ready or DI unavailable. Hover it for the reason.
+During preview, the DI sample cannot cast when clicked. The real emergency keybinding stays assigned.
 
 Boss notes open for supported selected dungeon bosses. Share party posts only
 when clicked; notes do not automatically send chat messages.

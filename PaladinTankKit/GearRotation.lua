@@ -80,7 +80,6 @@ function P:GearRotationDamage(a,c,goal,tableData,mods)
         result[name]=result[name]+damage;result.damage=result.damage+damage
         result.threat=result.threat+damage*rf*(threat or 1)
     end
-    local holyBonus=1+.05*(t.consecratedGround or 0)*(r.ground and 1 or 0)
     local mana=(a.mana/duration+a.castingRegen+tableData.blockMana+(mods.mana or 0))
     local globals=1/1.5
     local rates={};local function allocate(key,cd,gcd,discount)
@@ -121,6 +120,9 @@ function P:GearRotationDamage(a,c,goal,tableData,mods)
     if c.targetUndead or c.exorcist then allocate("exorcism",15*(1-({0,.17,.33})[(t.purifyingPower or 0)+1]),1) end
     -- Reference final 20% execute window; cast time also consumes available globals.
     if r.wrath then allocate("wrath",30,1.0) end
+    local groundCoverage=math.min(1,(rates.ground or 0)*8)
+    local holyBonus=1+.05*(t.consecratedGround or 0)*groundCoverage
+    local rangedLand=1-(tableData.rangedMiss or tableData.meleeMiss)
     result.rates=rates;result.shieldUptime=math.min(1,shieldRate*10)*tableData.shieldChargeUptime
     result.spellBlockUptime=c.hasShield and math.min(1,strikeRate*6)*(t.shieldsworn or 0) or 0
     local function value(e)return e and self:GearEffectValue(e,c.level) or 0 end
@@ -158,7 +160,7 @@ function P:GearRotationDamage(a,c,goal,tableData,mods)
     result.furyAbsorb=c.hasShield and (r.sealKind=="fury" or not c.rotation) and sealDPS or 0
     local judgeCrit=clamp((a.rangedCrit or a.crit)/100,0,1)
     local judges=(rates.judgement or 0)+(rates.swift or 0)
-    holy("judgement",judges*judgeDamage*(1-tableData.meleeMiss)*(1+judgeCrit)*holyBonus*(1+(mods.judgementDamage or 0)))
+    holy("judgement",judges*judgeDamage*rangedLand*(1+judgeCrit)*holyBonus*(1+(mods.judgementDamage or 0)))
     if r.strike then
         local d=r.strike.data;local flat=effect(d,"E_NORMALIZED_WEAPON_DMG");local percent=value(effect(d,"E_WEAPON_PERCENT_DAMAGE"))/100
         local amount=(value(flat)+normalized+(flat and flat.sp or 0)*sp)*percent*(1+.20*(t.sacredArbiter or 0))
@@ -171,7 +173,7 @@ function P:GearRotationDamage(a,c,goal,tableData,mods)
             local base,bonus=tick.effects[1],tick.effects[2]
             local count=goal.targets
             local amount=(value(base)+(base.sp or 0)*sp)*count+(value(bonus)+(bonus.sp or 0)*sp)*math.min(4,count)
-            holy("ground",(rates.ground or 0)*8*math.max(0,amount)*spellLand*(1+.5*spellCrit)*holyBonus)
+            holy("ground",(rates.ground or 0)*8*math.max(0,amount)*spellLand*(1+.5*spellCrit)*(1+.05*(t.consecratedGround or 0)))
         end
     elseif c.groundDamage and c.groundDamage.known then
         holy("ground",math.max(0,c.groundDamage.damage+.336*(a.spellDelta or 0))/8*goal.targets*spellLand*(1+.5*spellCrit))
@@ -191,18 +193,18 @@ function P:GearRotationDamage(a,c,goal,tableData,mods)
         holy("shock",(rates.shock or 0)*damage(hit)*spellLand*(1+.5*clamp(spellCrit+(mods.shockCrit or 0)/100,0,1))*holyBonus)
     end
     if r.exorcism and (c.targetUndead or c.exorcist) then holy("exorcism",(rates.exorcism or 0)*damage(r.exorcism.data)*spellLand*(1+.5*spellCrit)*holyBonus) end
-    if r.wrath then holy("wrath",(rates.wrath or 0)*damage(r.wrath.data)*(1-tableData.meleeMiss)*(1+judgeCrit)*holyBonus) end
+    if r.wrath then holy("wrath",(rates.wrath or 0)*damage(r.wrath.data)*rangedLand*(1+judgeCrit)*holyBonus) end
     if r.aura and c.retributionAura then
         local e=effect(r.aura.data,nil,"A_DAMAGE_SHIELD")
         holy("aura",tableData.takenRate*(value(e)+(e and e.sp or 0)*sp)*holyBonus)
     end
-    result.spellHits=judges*(1-tableData.meleeMiss)+result.strikeHits*(t.shieldsworn or 0)*spellLand
+    result.spellHits=judges*rangedLand+result.strikeHits*(t.shieldsworn or 0)*spellLand
         +(rates.ground or 0)*goal.targets*spellLand+(rates.shock or 0)*spellLand+(rates.exorcism or 0)*spellLand
     result.weaponHits=result.autoHits+result.sealHits+result.strikeHits
     result.availableMana=math.max(0,mana)*duration
     result.ironUptime=math.min(1,strikeRate*6)
     local critRate=(result.autoHits+result.sealHits+result.strikeHits)*crit
-        +judges*(1-tableData.meleeMiss)*judgeCrit+(rates.shock or 0)*spellLand*spellCrit
+        +judges*rangedLand*judgeCrit+(rates.shock or 0)*spellLand*spellCrit
     local stacks=math.min(5,critRate*30)*(1-math.exp(-critRate*math.min(30,duration*.5)))
     local vengeance=1+.01*(t.vengeance or 0)*stacks
     result.damage=result.damage*vengeance;result.threat=result.threat*vengeance

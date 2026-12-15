@@ -9,7 +9,7 @@ INSTANCE_KIND,INSTANCE_ID,GROUP,LEADER,RAID="party",36,true,true,false
 check(p.assistedMarking and p:MarkingStatus()=="ASSIST","Assisted mode is the production default")
 check(p.skull.template=="SecureActionButtonTemplate" and p.cross.template=="SecureActionButtonTemplate","Both anchored controls use Blizzard secure actions")
 check(p.skull.parent==p.frame and p.cross.parent==p.frame,"Both controls stay anchored to the HUD")
-check(not p.skull.scripts.OnClick and not p.cross.scripts.OnClick,"No insecure OnClick overrides the secure template")
+check(p.skull.scripts.OnClick==p.skull.templateOnClick and p.cross.scripts.OnClick==p.cross.templateOnClick,"No insecure OnClick overrides the secure template")
 for _,b in ipairs({p.skull,p.cross}) do
     check(b:GetAttribute("unit")=="target" and b:GetAttribute("*type1")=="raidtarget","Secure actions always address the selected target")
     check(b:GetAttribute("*action1")=="set" and b:GetAttribute("ctrl-action1")=="clear","Repeated marks set instead of toggling; clear is explicit")

@@ -14,7 +14,7 @@ const xml = fs.readFileSync(path.join(dir, 'Bindings.xml'), 'utf8');
 assert.match(xml, /name="CLICK PaladinTankKitSkull:Mark"/);
 assert.match(xml, /name="CLICK PaladinTankKitCross:Mark"/);
 assert.ok(!xml.includes('PaladinTankKit_Mark(') && !xml.includes('PaladinTankKit_Pull('));
-function scenario(className, legacyQueue = false) {
+function scenario(className, legacyQueue = false, inCombatAtLoad = false) {
   const L = lauxlib.luaL_newstate();
   lualib.luaL_openlibs(L);
   function run(source, name) {
@@ -30,6 +30,7 @@ function scenario(className, legacyQueue = false) {
     parse(source, { luaVersion: '5.1' });
     run(`assert(load(${JSON.stringify(source)}, ${JSON.stringify(file)}))('PaladinTankKit', TEST_NS)`, file);
   }
+  if (inCombatAtLoad) run("COMBAT = true", "Enter combat before addon initialization");
   run("TEST_NS.events.scripts.OnEvent(TEST_NS.events, 'ADDON_LOADED', 'PaladinTankKit')", 'Addon load');
   // Retain regression coverage for the old queue, which production no longer uses.
   if (legacyQueue) run('TEST_NS.assistedMarking=false', 'Legacy queue fixture');
@@ -46,6 +47,9 @@ if(process.argv.includes('--gear')){
   }
   console.log('PASS: focused gear checks.');process.exit(0);
 }
+const deferred = scenario('PALADIN', false, true);
+deferred(fs.readFileSync(path.join(__dirname, 'review-events.lua'), 'utf8'), 'Combat initialization, secure controls and cast filtering');
+scenario('PALADIN')(fs.readFileSync(path.join(__dirname, 'ux-preview.lua'), 'utf8'), 'HUD preview and accessibility');
 const run = scenario('PALADIN', true);
 const assisted = scenario('PALADIN', false);
 assisted(fs.readFileSync(path.join(__dirname, 'assisted-marking.lua'), 'utf8'), 'Secure assisted marking');

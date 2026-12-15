@@ -1,5 +1,5 @@
 local _, P = ...
-P.layout = {width = 520, height = 42, start = 76, length = 362, y = -16}
+P.layout = {width = 520, height = 42, start = 76, length = 362, y = -16, rescueOffset = 31}
 local media = "Interface\\AddOns\\PaladinTankKit\\Media\\"
 local function clamp(x) return math.max(0, math.min(1, x)) end
 local function ease(x) x = clamp(x); return 1 - (1-x)^3 end
@@ -80,7 +80,7 @@ function P:PresentTimer(key, state, aura, now, label)
     local shown = state ~= "hidden"
     local target = shown and 1 or 0
     local animated = self.db.effects
-    local transitions=animated and self.db.stateAnimations
+    local transitions=animated and self.db.stateAnimations and not self.preview and not self.restoringLiveHUD
     if transitions and not self.db.reducedMotion then m.alpha = approach(m.alpha, target, dt, 20)
     else m.alpha = target end
     if not transitions or self.db.reducedMotion then m.refreshAt=nil end
@@ -102,7 +102,8 @@ function P:PresentTimer(key, state, aura, now, label)
     if key == "justice" then r, g, b = 0.83, 0.77, 1 end
     if key == "holy" then r, g, b = 0.82, 0.90, 0.66 end
     if state == "ready" then r, g, b = 0.79, 0.9, 0.65 end
-    local locked=key=="bulwark" and self.db.forbearanceAware and self:ForbearanceActive(now)
+    local sample=self:PreviewSample()
+    local locked=key=="bulwark" and self.db.forbearanceAware and ((sample and sample.fb) or (not sample and self:ForbearanceActive(now)))
     if locked then r,g,b=1,.67,.35 end
     local warning = state == "active" and remaining and remaining > 0 and remaining <= 5
     local pulse = 0

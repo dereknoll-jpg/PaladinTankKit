@@ -2,7 +2,7 @@ local _, PTK = ...
 
 function PTK:CurrentBossNote()
     if not self.db.enabled or not self.db.bossNotes then return nil end
-    if self.preview then return self.dungeons[36].byName["edwin vancleef"] end
+    if self.preview then return self:PreviewSample().note end
     if not self:IsForeverNotesClient() then return nil end
     local instanceID, kind = self:Instance()
     if kind ~= "party" then return nil end
@@ -47,13 +47,17 @@ end
 
 function PTK:CreateNotesUI()
     local button = self:QuietButton(self.frame,"Notes",60,22,function()
+        if self.preview then
+            local scene=self:PreviewSample();scene.noteClosed=not scene.noteClosed;self:RenderNotes();return
+        end
         if self.encounterCue and self.dismissedCue~=self.encounterCue.key and not self.notesOpen then
             self.dismissedCue=self.encounterCue.key
         else self.notesOpen=not self.notesOpen end
         self:RenderNotes()
     end)
     self.notesButton = button
-    button:SetPoint("TOPLEFT", 456, -5)
+    local layout = self.layout
+    button:SetPoint("CENTER", self.frame, "TOPLEFT", layout.start+layout.length+layout.rescueOffset, 27)
     local card = CreateFrame("Frame", nil, self.frame, "BackdropTemplate")
     self.notesCard = card
     card:SetSize(720, 28); card:SetPoint("TOP", self.frame, "BOTTOM", 0, -8)
@@ -81,6 +85,9 @@ function PTK:CreateNotesUI()
     local share = self:QuietButton(card,"Share party",72,20,function() self:ShareBossNote() end)
     share:SetPoint("RIGHT", -29, 0); self.noteShareButton=share
     local close = self:QuietButton(card,"x",20,20,function()
+        if self.preview then
+            self:PreviewSample().noteClosed=true;self:RenderNotes();return
+        end
         self.notesOpen=false;self.dismissedCue=self.encounterCue and self.encounterCue.key;self:RenderNotes()
     end)
     self.noteCloseButton=close
@@ -90,6 +97,14 @@ end
 
 function PTK:RenderNotes(note,provided)
     if not provided then note=self:CurrentBossNote() end
+    if self.preview then
+        self.notesButton:SetShown(note~=nil);self.notesCard:SetShown(note~=nil and not self:PreviewSample().noteClosed)
+        self.notesCard:ClearAllPoints();self.notesCard:SetPoint("TOP",self.frame,"BOTTOM",0,-8)
+        self.notesCard:SetAlpha(1);self.noteShareButton.label:SetText("Preview")
+        self.noteShareButton.glow:SetAlpha(0)
+        if note then self.noteBody:SetText((note.note:gsub("^Plan:%s*",""):gsub("{skull}","Skull"):gsub("{cross}","Cross"))) end
+        return
+    end
     if note ~= self.displayedNote then
         self.notesOpen = not not (note and self.db.autoOpenNotes and not self.preview)
         self.displayedNote = note;self.dismissedCue=nil
@@ -104,6 +119,6 @@ function PTK:RenderNotes(note,provided)
     self.noteShareButton.glow:SetAlpha(self.db.effects and note and not self.preview and .10 or 0)
     if note then
         local body=showCue and cue.text or note.note
-        self.noteBody:SetText((self.preview and "PREVIEW  |  " or "")..note.name .. "  |  " .. (body:gsub("{skull}", "Skull"):gsub("{cross}", "Cross")))
+        self.noteBody:SetText((body:gsub("^Plan:%s*",""):gsub("{skull}", "Skull"):gsub("{cross}", "Cross")).."  |  "..note.name)
     end
 end

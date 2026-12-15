@@ -171,6 +171,7 @@ function P:GearProjection(item,current,c,setDelta)
     a.spellCrit=c.spellCrit+delta("crit")+delta("spellCrit")+intellect*c.critPerIntellect
     a.rangedCrit=(c.rangedCrit or c.crit)+delta("crit")+delta("meleeCrit")+agility*c.critPerAgility
     a.meleeHit=c.meleeHit+delta("hit")+delta("meleeHit")
+    a.rangedHit=(c.rangedHit or c.meleeHit)+delta("hit")+delta("rangedHit")
     a.spellHit=c.spellHit+delta("hit")+delta("spellHit")
     a.expertise=c.expertise+delta("expertise")
     a.haste=math.max(-90,c.haste+delta("haste"))
@@ -208,6 +209,9 @@ function P:CharacterGearUpgrade(candidate,current,context)
     if not c.hasShield then c.blockValue=0 end
     if not c.rotation and (not c.groundDamage or not c.holyDamage or not c.furyDamage) then return end
     if c.rotation and (not self:Number(c.spellPower) or (c.rotation.strike and not self:Number(c.attackPower))) then return nil,"stats" end
+    if c.at and c.rotation and (c.rotation.judgement or c.rotation.wrath or c.rotation.swift) and not self:Number(c.rangedHit) then
+        return nil,"stats"
+    end
     if c.rotation and c.rotation.unresolvedCost then return nil,"spell" end
     c.gearTalents=c.gearTalents or self:GearCurrentTalents(c)
     local function perPoint(total,attribute)
