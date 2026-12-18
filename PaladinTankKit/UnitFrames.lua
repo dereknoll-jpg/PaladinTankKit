@@ -23,13 +23,13 @@ local blessings = {
 }
 local sideBlessings = {blessings[3], blessings[1], blessings[2]}
 local samples = {
-    player={name="Aurelia",class="PALADIN",health=2980,healthMax=4100,mana=1390,manaMax=2100},
-    target={name="Stormcaller",class="SHAMAN",health=2560,healthMax=3500,mana=1490,manaMax=3300},
-    targettarget={name="Sentinel",class="WARRIOR",health=1480,healthMax=2700,mana=0,manaMax=0},
-    party1={name="Wren",class="PRIEST",health=2650,healthMax=3050,mana=1880,manaMax=2700},
-    party2={name="Ash",class="MAGE",health=1340,healthMax=2810,mana=1950,manaMax=2750,dispel="Magic"},
-    party3={name="Cinder",class="ROGUE",health=1980,healthMax=3050,mana=0,manaMax=0},
-    party4={name="Briar",class="DRUID",health=3390,healthMax=3760,mana=1840,manaMax=2660},
+    player={name="Aurelia",class="PALADIN",role="TANK",health=2980,healthMax=4100,mana=1390,manaMax=2100},
+    target={name="Stormcaller",class="SHAMAN",role="DAMAGER",health=2560,healthMax=3500,mana=1490,manaMax=3300},
+    targettarget={name="Sentinel",class="WARRIOR",role="TANK",health=1480,healthMax=2700,mana=0,manaMax=0},
+    party1={name="Wren",class="PRIEST",role="HEALER",health=2650,healthMax=3050,mana=1880,manaMax=2700},
+    party2={name="Ash",class="MAGE",role="DAMAGER",health=1340,healthMax=2810,mana=1950,manaMax=2750,dispel="Magic"},
+    party3={name="Cinder",class="ROGUE",role="DAMAGER",health=1980,healthMax=3050,mana=0,manaMax=0},
+    party4={name="Briar",class="DRUID",role="HEALER",health=3390,healthMax=3760,mana=1840,manaMax=2660},
 }
 local actionEvents = {SPELLS_CHANGED=true, LEARNED_SPELL_IN_SKILL_LINE=true, PLAYER_TALENT_UPDATE=true}
 local worldEvents = {PLAYER_ENTERING_WORLD=true, GROUP_ROSTER_UPDATE=true}
@@ -859,9 +859,8 @@ function P:InitializeUnitFrames()
             end
         elseif roleEvents[event] then
             if self.db.unitFrameRaidSort=="role" then self:PositionUnitFrames(true) end
-            for _,spec in ipairs(self.raidFrameSpecs) do
-                local frame=self.unitFrames[spec.unit]
-                if frame and frame.enabled and frame:IsVisible() then self:UpdateUnitFrame(spec.unit,false,true) end
+            for token,frame in pairs(self.unitFrames) do
+                if not frame.spec.raid or frame:IsVisible() then self:UpdateUnitFrame(token,false,true) end
             end
         elseif event=="PLAYER_TARGET_CHANGED" then
             self:UpdateUnitFrame("target",true,true)

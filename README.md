@@ -33,11 +33,11 @@ Enable the features you want. Adjust position, scale, glow and animation, or cho
 
 ## Current release
 
-**2.0.0** adds opt-in, Clique-compatible Player, Target, Target of Target, Party, and 20- and 40-player Raid frames. Open **/ptk → Unit frames** to enable or preview layouts, configure auras and emergency buttons, and adjust positions or scale. [Release notes](release/RELEASE_NOTES.md). [Gear plan details](PaladinTankKit/WARDROBE_PLAN.md).
+**2.0.1** adds assigned group-role icons to unit frames. **2.0.0** introduced opt-in, Clique-compatible Player, Target, Target of Target, Party, and 20- and 40-player Raid frames. Open **/ptk → Unit frames** to enable or preview layouts, configure auras and emergency buttons, and adjust positions or scale. [Release notes](release/RELEASE_NOTES.md). [Gear plan details](PaladinTankKit/WARDROBE_PLAN.md).
 
 ## Installation
 
-Extract `PaladinTankKit-2.0.0.zip` into `World of Warcraft/_forever_/Interface/AddOns/`. The addon file should be at `AddOns/PaladinTankKit/PaladinTankKit.toc`. Restart the game after a first installation or use `/reload` after an update. Settings are saved per character.
+Extract `PaladinTankKit-2.0.1.zip` into `World of Warcraft/_forever_/Interface/AddOns/`. The addon file should be at `AddOns/PaladinTankKit/PaladinTankKit.toc`. Restart the game after a first installation or use `/reload` after an update. Settings are saved per character.
 
 ## Development
 

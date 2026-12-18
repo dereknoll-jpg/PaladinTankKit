@@ -182,14 +182,14 @@ function P:CreateUnitFrameDisplay(frame)
     local outer=mirrored and "LEFT" or "RIGHT"
     frame.nameLabel:SetPoint(inner,frame,"BOTTOM"..inner,6*innerSign,(powerTop+stripTop)/2)
     if not spec.raid then
-        local crest=ornament:CreateTexture(nil,"OVERLAY")
-        crest:SetTexture(media.."UnitFrameCrest")
-        local crestSize=compact and 9 or 12
-        crest:SetSize(crestSize,crestSize)
-        crest:SetPoint("CENTER",frame,"BOTTOM",0,(powerTop+stripTop)/2)
-        crest:SetAlpha(.9)
-        frame.artwork[#frame.artwork+1]=crest
-        frame.nameLabel:SetPoint(outer,crest,inner,-3*innerSign,0)
+        local roleIcon=ornament:CreateTexture(nil,"OVERLAY")
+        local roleSize=compact and 9 or 12
+        roleIcon:SetSize(roleSize,roleSize)
+        roleIcon:SetPoint("CENTER",frame,"BOTTOM",0,(powerTop+stripTop)/2)
+        roleIcon:SetAlpha(.9)
+        roleIcon:Hide()
+        frame.groupRoleIcon=roleIcon
+        frame.nameLabel:SetPoint(outer,roleIcon,inner,-3*innerSign,0)
     end
     frame.nameLabel:SetJustifyH(inner)
 
@@ -315,6 +315,22 @@ local function classColor(self, class, useAccent)
         return base+.35*r,base+.35*g,base+.35*b
     end
     return unpack(neutral)
+end
+
+local function paintGroupRole(self, frame, class, sample)
+    local unit=frame.spec.unit
+    local role
+    if sample then
+        role=sample.role
+    elseif (unit=="player" or frame.spec.party or class) and self:Call(IsInGroup)==true then
+        role=self:Call(UnitGroupRolesAssigned,unit)
+    end
+
+    local texture=role=="TANK" and class=="PALADIN" and "UnitFrameCrest" or roleMedia[role]
+    if frame.groupRoleTexture==texture then return end
+    frame.groupRoleTexture=texture
+    if texture then frame.groupRoleIcon:SetTexture(media..texture) end
+    frame.groupRoleIcon:SetShown(texture~=nil)
 end
 
 local function paintRaidMarkers(self, frame, class, dead, reset, sample)
@@ -460,7 +476,8 @@ function P:PaintUnitFrameDisplay(frame, name, status, reset, sample)
     frame.statusLabel:SetText(not dead and status or "")
     local class=sample and sample.class or visibleClass(self,unit,unit=="player" or frame.spec.party~=nil or raid)
     frame.health:SetStatusBarColor(classColor(self,class))
-    if raid then paintRaidMarkers(self,frame,class,dead,reset,sample) end
+    if raid then paintRaidMarkers(self,frame,class,dead,reset,sample)
+    else paintGroupRole(self,frame,class,sample) end
     local interpolation=not reset and not InCombatLockdown() and self.db.effects and self.db.stateAnimations and not self.db.reducedMotion
         and Enum and Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.ExponentialEaseOut or 0
 

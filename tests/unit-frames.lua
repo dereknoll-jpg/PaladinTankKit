@@ -128,6 +128,38 @@ if not FIRST_CLIQUE then
 end
 local player, target, targettarget = kit.unitFrames.player, kit.unitFrames.target, kit.unitFrames.targettarget
 local party = kit.unitFrames.party1
+local function showsRole(frame, artwork)
+    local icon = frame.groupRoleIcon
+    return icon:IsShown() and icon.texture:sub(-#artwork) == artwork
+end
+
+local getAssignedRole = UnitGroupRolesAssigned
+local assignedRoles = {player="TANK",party1="TANK",party2="HEALER",party4="DAMAGER",target="TANK"}
+UnitGroupRolesAssigned = function(unit) return assignedRoles[unit] or "NONE" end
+event("PLAYER_ROLES_ASSIGNED")
+check(showsRole(player,"UnitFrameCrest"), "An assigned Paladin tank gets the TankKit crest")
+check(showsRole(party,"RaidRoleTank"), "An assigned non-Paladin tank gets a shield")
+check(showsRole(kit.unitFrames.party2,"RaidRoleHealer"), "Assigned healing role takes precedence over class")
+check(showsRole(kit.unitFrames.party4,"RaidRoleDamage"), "An assigned damage role gets a sword")
+check(not kit.unitFrames.party3.groupRoleIcon:IsShown() and not target.groupRoleIcon:IsShown(),
+    "Unassigned members and NPC targets have no role badge")
+assignedRoles.player, assignedRoles.party1 = "HEALER", "DAMAGER"
+COMBAT = true
+event("ROLE_CHANGED_INFORM")
+check(showsRole(player,"RaidRoleHealer") and showsRole(party,"RaidRoleDamage"),
+    "Assigned role changes replace the badges immediately in combat")
+COMBAT = false
+assignedRoles.party1 = nil
+event("GROUP_ROSTER_UPDATE")
+check(not party.groupRoleIcon:IsShown(), "The roster event clears an old badge when the role is removed")
+local wasGrouped = GROUP
+GROUP = false
+event("GROUP_ROSTER_UPDATE")
+check(not player.groupRoleIcon:IsShown(), "Leaving the group clears the role badge")
+GROUP = wasGrouped
+UnitGroupRolesAssigned = getAssignedRole
+event("GROUP_ROSTER_UPDATE")
+
 local function anchorOffsetY(region, name)
     for index=1,region:GetNumPoints() do
         local point, relative, relativePoint, _, y=region:GetPoint(index)
@@ -814,6 +846,35 @@ check(ownBuffs[1].time.text=="" and not ownBuffs[1].timerShade:IsShown() and own
 clickSetting("unitFrameBuffTimers")
 check(ownBuffs[1].time.text~="" and ownBuffs[1].timerShade:IsShown() and ownDebuffs[1].time.text=="",
     "Re-enabling countdowns restores helpful text only")
+local readPartyAuras = C_UnitAuras.GetUnitAuras
+local partyHarmful = {}
+local partyPoison = {name="Dungeon poison",spellId=102,icon=202,auraInstanceID=300,dispelName="Poison"}
+C_UnitAuras.GetUnitAuras = function(unit, filter, ...)
+    if unit=="party1" then
+        if filter=="HARMFUL|RAID" then return partyHarmful end
+        if filter=="HELPFUL" and COMBAT then return SECRET end
+    end
+    return readPartyAuras(unit,filter,...)
+end
+for _,inCombat in ipairs({false,true}) do
+    COMBAT = inCombat
+    partyPoison.expirationTime = inCombat and SECRET or NOW+12
+    partyHarmful[1] = partyPoison
+    event("UNIT_AURA","party1")
+    local shown = visibleAuras(party,true)
+    check(#shown==1 and shown[1].auraName=="Dungeon poison",
+        "Party dispels appear when helpful auras or debuff timing are restricted: combat="..tostring(inCombat))
+    if inCombat then
+        check(#visibleAuras(party,false)==0,"Restricted combat buffs do not prevent a readable party debuff")
+    end
+    partyHarmful[1] = nil
+    event("UNIT_AURA","party1")
+    check(#visibleAuras(party,true)==0,"Party dispels clear on removal: combat="..tostring(inCombat))
+end
+COMBAT = false
+C_UnitAuras.GetUnitAuras = readPartyAuras
+event("UNIT_AURA","party1")
+
 for key,value in pairs(modes) do db[key]=value end
 db.unitFrameTargetTargetBuffs="off"
 UNITS.target,UNITS.targettarget,UNITS.party1,GROUP=originalTarget,originalToT,originalParty,originalGroup

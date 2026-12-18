@@ -1,3 +1,7 @@
+# 2.0.1
+
+- Player, target, target-of-target, and party frames now show the role assigned in your group. Tanks get a shield, healers a cross, and damage dealers a sword. Paladin tanks get the TankKit crest.
+
 # 2.0.0
 
 - **Unit frames.** Enable Player, Target, Target of Target, Party, and 20- and 40-player Raid frames under **/ptk → Unit frames**. The custom frames support Clique.
