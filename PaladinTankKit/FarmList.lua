@@ -1,4 +1,5 @@
 local _,P=...
+local skin=P.skin
 -- Exact Forever records. Full sources and scope are in PROTECTION_RESEARCH.md.
 P.bisItems={
     [12952]={"Gyth's Skull","Upper Blackrock Spire - Gyth"},
@@ -68,7 +69,7 @@ end
 
 function P:RefreshFarmList()
     if not self.farmRows or not self.settings or not self.settings:IsShown()
-        or self.settingsPage~="farm" or not self.isPaladin then return end
+        or self.settingsPage~="gear" or self.gearView~="collection" or not self.isPaladin then return end
     local enabled=self.db.enabled and self.db.farmList and self:IsForeverNotesClient()
     local profile=self:FarmProfile()
     if enabled and not self.farmDisplayOnly and not InCombatLockdown() then
@@ -89,7 +90,8 @@ function P:RefreshFarmList()
         if entry then
             local complete=self.db.bisCollected[id]==true
             row.label:SetText((complete and "[+] " or "[ ] ")..entry[1])
-            row.label:SetTextColor(complete and .49 or .96,complete and .79 or .83,complete and .60 or .55)
+            if complete then row.label:SetTextColor(.49,.79,.60)
+            else row.label:SetTextColor(unpack(skin.brass)) end
             row.source:SetText(entry[2])
         end
     end
@@ -97,8 +99,6 @@ function P:RefreshFarmList()
 end
 
 function P:CreateFarmSettings(page,label,toggle)
-    self.wardrobeOpenButton=self:QuietButton(page,"Wardrobe",108,24,function()self:ToggleWardrobe()end)
-    self.wardrobeOpenButton:SetPoint("TOPRIGHT",0,0)
     toggle(page,1,"farmList","Personal farm list","Track a pre-raid setup. Click a piece to check it off.")
     self.farmProfileButton=self:QuietButton(page,"",440,26,function()
         for index,profile in ipairs(self.bisProfiles)do
@@ -118,20 +118,23 @@ function P:CreateFarmSettings(page,label,toggle)
         row:SetPoint("TOPLEFT",0,-128-(index-1)*33)
         row.label:ClearAllPoints();row.label:SetPoint("TOPLEFT",9,-3);row.label:SetWidth(420)
         row.label:SetWordWrap(false);row.label:SetMaxLines(1)
-        row.source=label(row,"",9,.52,.59,.61);row.source:SetPoint("TOPLEFT",30,-18)
+        row.source=label(row,"",10,unpack(skin.muted));row.source:SetPoint("TOPLEFT",30,-18)
         row.source:SetWidth(400);row.source:SetWordWrap(false);row.source:SetMaxLines(1)
         row:SetScript("OnEnter",function(button)
             if not button.itemID then return end
+            button.hovered=true;self:StyleQuietButton(button)
             local item=self.bisItems[button.itemID]
             GameTooltip:SetOwner(button,"ANCHOR_TOP");GameTooltip:SetText(item[1],1,.82,.3)
             GameTooltip:AddLine(item[2],.8,.8,.8,true)
             GameTooltip:AddLine("Click to mark collected.",.6,.65,.65,true)
             GameTooltip:Show()
         end)
-        row:SetScript("OnLeave",function()GameTooltip:Hide()end)
+        row:SetScript("OnLeave",function(button)
+            button.hovered=false;self:StyleQuietButton(button);GameTooltip:Hide()
+        end)
         self.farmRows[index]=row
     end
-    self.farmStatus=label(page,"",10,.59,.66,.67);self.farmStatus:SetPoint("TOPLEFT",0,-337)
+    self.farmStatus=label(page,"",11,unpack(skin.muted));self.farmStatus:SetPoint("TOPLEFT",0,-337)
     self.farmPrev=self:QuietButton(page,"<",27,22,function()self.farmPage=(self.farmPage or 1)-1;self:RefreshFarmListDisplay()end)
     self.farmPrev:SetPoint("TOPRIGHT",-31,-332)
     self.farmNext=self:QuietButton(page,">",27,22,function()self.farmPage=(self.farmPage or 1)+1;self:RefreshFarmListDisplay()end)

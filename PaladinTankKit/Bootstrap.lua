@@ -15,8 +15,53 @@ local auraEvents = {UNIT_AURA=true, UNIT_SPELLCAST_SUCCEEDED=true, SPELLS_CHANGE
     UPDATE_SHAPESHIFT_FORMS=true}
 events:RegisterEvent("ADDON_LOADED")
 
-function PTK:AuraPollInterval()
-    local now=GetTime()
+local function restoreUnitFrames(self)
+    self:InitializeUnitFrames()
+    self:WatchBlizzardUnitFrames()
+    self:RefreshUnitFrames()
+end
+
+local function scheduleUnitFrameRestore(self)
+    self.unitLayoutPending=true
+    if self.unitLayoutQueued or InCombatLockdown() or not (self.isPaladin and self.frame) then return end
+    if not (C_Timer and C_Timer.After) then
+        restoreUnitFrames(self);self.unitLayoutPending=nil
+        return
+    end
+    self.unitLayoutQueued=true
+    local function apply(retry)
+        if InCombatLockdown() then self.unitLayoutQueued=nil;return end
+        local ok,err=pcall(restoreUnitFrames,self)
+        if retry then
+            -- Reconcile again after native visibility, Edit Mode and Clique have
+            -- finished their own world-entry callbacks.
+            C_Timer.After(.4,function() apply(false) end)
+        else
+            self.unitLayoutQueued=nil
+            self.unitLayoutPending=not ok or nil
+            if not ok and geterrorhandler then geterrorhandler()(err) end
+        end
+    end
+    C_Timer.After(0,function() apply(true) end)
+end
+
+local layoutLifecycle=CreateFrame("Frame")
+layoutLifecycle:RegisterEvent("PLAYER_ENTERING_WORLD")
+layoutLifecycle:RegisterEvent("PLAYER_REGEN_ENABLED")
+layoutLifecycle:RegisterEvent("PLAYER_LOGOUT")
+layoutLifecycle:SetScript("OnEvent",function(_,event)
+    if event=="PLAYER_LOGOUT" then
+        if PTK.db and PTK.frame then
+            PTK:FinishHUDDrag()
+            PTK:FinishUnitFrameDrag()
+        end
+    elseif event=="PLAYER_ENTERING_WORLD" or PTK.unitLayoutPending then
+        scheduleUnitFrameRestore(PTK)
+    end
+end)
+
+function PTK:AuraPollInterval(now)
+    now=now or GetTime()
     if (self.sealPending and now<self.sealPending.untilTime)
         or (self.lastHolyCast and now-self.lastHolyCast<3) then return .2 end
     return InCombatLockdown() and .5 or 1
@@ -28,7 +73,8 @@ function PTK:Command(message)
     if cmd == "on" or cmd == "off" then
         if self.db.showDI and InCombatLockdown() then self:Print("Change emergency-button visibility outside combat.");return end
         self.db.enabled = cmd == "on"; self:ResetMarking(); self:RecoverCooldowns(); self:UpdatePermissionAlert()
-        self:RefreshRescue()
+        self:RefreshRescue();self:RefreshUnitFrames();self:RefreshBlizzardUnitFrames()
+        self:RefreshPlayerCastBarStyle()
         self:RefreshWardrobe(false)
     elseif cmd=="wardrobe" then self:ToggleWardrobe();return
     elseif cmd == "auto" then self.db.autoMark = not self.db.autoMark; self:ResetMarking()
@@ -66,7 +112,8 @@ events:SetScript("OnEvent", function(_, event, ...)
             events:RegisterEvent("PLAYER_REGEN_ENABLED")
             return
         end
-        if PTK.waitingForStartup then events:UnregisterEvent("PLAYER_REGEN_ENABLED") end
+        local returningFromCombat = PTK.waitingForStartup
+        if returningFromCombat then events:UnregisterEvent("PLAYER_REGEN_ENABLED") end
         PTK.waitingForStartup=nil
         local _, class = UnitClass("player")
         PTK.isPaladin = class == "PALADIN"
@@ -87,19 +134,21 @@ events:SetScript("OnEvent", function(_, event, ...)
         local animationElapsed, markingElapsed, encounterElapsed = 0, 0, 0
         events:SetScript("OnUpdate", function(_, elapsed)
             if not PTK.db.enabled then return end
+            local now=GetTime()
             animationElapsed = animationElapsed + elapsed
             markingElapsed = markingElapsed + elapsed
             encounterElapsed = encounterElapsed + elapsed
             if markingElapsed >= 0.35 then PTK:UpdateMarkAdvice(); markingElapsed = 0 end
-            if not PTK.lastAuraRefresh or GetTime()-PTK.lastAuraRefresh>=PTK:AuraPollInterval() then PTK:RefreshAuras() end
+            if not PTK.lastAuraRefresh or now-PTK.lastAuraRefresh>=PTK:AuraPollInterval(now) then PTK:RefreshAuras() end
             if encounterElapsed>=.2 then PTK:UpdateEncounterCue();encounterElapsed=0 end
-            if animationElapsed >= 1/60 then PTK:Render(); animationElapsed = 0 end
+            if animationElapsed >= 1/60 then PTK:Render(true,now); animationElapsed = 0 end
         end)
         for _,name in ipairs({"GET_ITEM_INFO_RECEIVED","PLAYER_LEVEL_UP","UNIT_STATS","UNIT_MAXHEALTH","BAG_UPDATE_DELAYED","BANKFRAME_CLOSED",
             "UNIT_MAXPOWER","UNIT_ATTACK_POWER","UNIT_DAMAGE","COMBAT_RATING_UPDATE","UNIT_CONNECTION","UNIT_FLAGS","UNIT_NAME_UPDATE"})do events:RegisterEvent(name) end
         PTK:InstallGearTooltips()
         PTK:UpdatePermissionAlert(); PTK:Render()
         PTK:Print("Loaded "..PTK.version..". /ptk for settings; bind Skull in WoW's Key Bindings.")
+        if returningFromCombat then scheduleUnitFrameRestore(PTK);PTK:RefreshPlayerCastBarStyle() end
         return
     end
     if not PTK.isPaladin or not PTK.db then return end
@@ -179,4 +228,10 @@ events:SetScript("OnEvent", function(_, event, ...)
     if auraEvents[event] then PTK:RefreshAuras()
     elseif event == "UPDATE_INVENTORY_DURABILITY" or event == "PLAYER_EQUIPMENT_CHANGED" then PTK:RefreshShieldState() end
     PTK:UpdateMarkAdvice();PTK:UpdateEncounterCue();PTK:RefreshUsedCooldowns(); PTK:Render()
+    if event == "PLAYER_ENTERING_WORLD" then
+        -- Secure frames and click routing need the live player UI. The core HUD
+        -- is already running when the unit-frame replacements are applied.
+        scheduleUnitFrameRestore(PTK)
+        PTK:RefreshPlayerCastBarStyle()
+    end
 end)

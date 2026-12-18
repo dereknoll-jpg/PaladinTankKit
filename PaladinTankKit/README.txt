@@ -1,10 +1,16 @@
-Paladin TankKit 1.2.6 - WoW Forever 1.60.1 (Interface 16001)
+Paladin TankKit 2.0.0 - WoW Forever 1.60.1 (Interface 16001)
 Mark. Track. Protect.
 
-/ptk opens the wardrobe. /ptk version prints the installed version.
+/ptk opens Settings. /ptk version prints the installed version.
 
-Wardrobe is embedded in the main addon window and opens first.
-/ptk wardrobe opens that same section. Options keeps the gear controls together.
+Under Unit frames, enable the Player, Target, Target of Target, Party or Raid
+replacements and set up the layouts in solo preview. The frames support Clique.
+Raid profiles save their positions and scales separately for 20 and 40 players.
+Use the Solo, Party, Raid and Auras tabs to configure cast bars, buff filters,
+debuff icons and emergency buttons. Toggle Unit frame artwork on the Solo tab.
+
+The Gear section contains Wardrobe, Collection and Gear options. /ptk wardrobe
+opens the wardrobe directly.
 DI defaults on for new characters; existing saved choices are preserved. Enable
 Allow DI in raids outside combat to include raid members. Healer-only and
 preferred-only restrictions default off. Under /ptk > Emergency DI, use

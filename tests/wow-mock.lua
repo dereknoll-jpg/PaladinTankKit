@@ -31,7 +31,9 @@ local definitions = {
     [1311015] = "Templar's Bulwark",
     [1311033] = "Iron Creed", [1328551] = "Shieldsworn", [678] = "Holy Strike",
     [4987] = "Cleanse", [1152] = "Purify", [642] = "Divine Shield",
-    [498] = "Divine Protection", [1022] = "Blessing of Protection",
+    [498] = "Divine Protection", [1022] = "Blessing of Protection", [5599] = "Blessing of Protection",
+    [10278] = "Blessing of Protection", [1044] = "Blessing of Freedom",
+    [633] = "Lay on Hands", [2800] = "Lay on Hands", [10310] = "Lay on Hands",
 }
 KNOWN[1311656], KNOWN[25780], KNOWN[26573] = true, true, true
 KNOWN[465]=true
@@ -49,7 +51,13 @@ function GetMacroSpell(id) return MACRO_SPELLS[id] end
 function UseAction() end
 function CastSpellByID() end
 function CastSpellByName() end
-function hooksecurefunc(name,callback)
+function hooksecurefunc(name,callback,methodHook)
+    if type(name)=="table" then
+        local object,method=name,callback
+        local original=object[method]
+        object[method]=function(...) original(...);methodHook(...) end
+        return
+    end
     CAST_HOOKS[name]=callback
     local original=_G[name]
     _G[name]=function(...) original(...);callback(...) end
@@ -73,46 +81,98 @@ end}
 local methods = {}
 function methods:SetScript(name, value) self.scripts[name] = value end
 function methods:RegisterEvent(name) self.events[name] = true end
+function methods:RegisterUnitEvent(name, ...) self.events[name] = {...} end
 function methods:UnregisterEvent(name) self.events[name] = nil end
+function methods:GetName() return self.name end
 function methods:SetFont(family,size,flags) self.fontFamily=family;self.fontSize=size;self.fontFlags=flags end
 function methods:SetText(value) assert(not issecretvalue(value)); self.text = value end
+function methods:SetFormattedText(format, ...)
+    local values={...}
+    for index,value in ipairs(values) do
+        if issecretvalue(value) then values[index]=777 end
+    end
+    self.text=string.format(format,table.unpack(values))
+end
 local function protectedMutation(frame)
     assert(not (COMBAT and frame.protected),"Protected frame mutation in combat")
 end
 function methods:SetAttribute(key,value) protectedMutation(self);self.attributes[key]=value end
 function methods:GetAttribute(key) return self.attributes[key] end
+function methods:SetParent(parent) protectedMutation(self);self.parent=parent end
+function methods:GetParent() return self.parent end
+function methods:RegisterForClicks(...) protectedMutation(self);self.clicks={...} end
 function methods:SetShown(value) protectedMutation(self);self.shown = not not value end
 function methods:Show() self.shown = true end
 function methods:Hide() self.shown = false end
 function methods:IsShown() return self.shown end
+function methods:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
 function methods:SetAlpha(value) self.alpha = value end
 function methods:SetDesaturated(value) self.desaturated = value end
 function methods:SetChecked(value) self.checked = value end
 function methods:GetChecked() return self.checked end
 function methods:EnableMouse(value) self.mouse = value end
-function methods:SetPoint(...) protectedMutation(self);self.point = {...} end
+function methods:SetPoint(...)
+    protectedMutation(self)
+    local point = {...}
+    self.point = point
+    self.points = self.points or {}
+    for index, previous in ipairs(self.points) do
+        if previous[1] == point[1] then
+            self.points[index] = point
+            return
+        end
+    end
+    self.points[#self.points+1] = point
+end
+function methods:GetNumPoints() return self.points and #self.points or 0 end
+function methods:GetPoint(index) return unpack((self.points or {})[index or 1] or {}) end
+function methods:ClearAllPoints() protectedMutation(self);self.point=nil;self.points={} end
 function methods:SetScale(value) protectedMutation(self);self.scale = value end
 function methods:GetScale()return self.scale or 1 end
 function methods:GetEffectiveScale()return self:GetScale()*(self.parent and self.parent:GetEffectiveScale() or 1)end
 function methods:SetTexture(value) self.texture = value end
+function methods:SetAtlas(value) self.atlas = value end
+function methods:SetColorTexture(...) self.colorTexture={...} end
+function methods:SetVertexColor(...) self.vertexColor={...} end
+function methods:SetStatusBarTexture(value) self.statusBarTexture=value end
+function methods:SetTimerDuration(object,interpolation,direction)
+    self.timerDuration,self.timerInterpolation,self.timerDirection=object,interpolation,direction
+end
+function methods:SetCooldown(start,duration) self.cooldownStart,self.cooldownDuration=start,duration;self.durationObject=nil end
+function methods:SetCooldownFromDurationObject(object,clear) self.durationObject,self.clearDurationObject=object,clear end
+function methods:Clear() self.cooldownStart,self.cooldownDuration,self.durationObject=nil,nil,nil end
+function methods:GetStatusBarTexture()
+    if not self.statusBarRegion then self.statusBarRegion=self:CreateTexture() end
+    return self.statusBarRegion
+end
+function methods:SetClipsChildren(value) self.clipsChildren=value end
+function methods:SetStatusBarColor(...) self.statusBarColor={...} end
+function methods:SetReverseFill(value) self.reverseFill=value end
+function methods:SetMinMaxValues(minimum,maximum) self.minimum,self.maximum=minimum,maximum end
+function methods:SetValue(value) self.value=value end
 function methods:AddMaskTexture(value) self.mask = value end
 function methods:SetWidth(w)self.width=w end
+function methods:GetWidth()return self.width end
 function methods:SetHeight(h)self.height=h end
+function methods:GetHeight()return self.height end
 function methods:SetWordWrap(v)self.wrap=v end
+function methods:SetNonSpaceWrap(v)self.nonSpaceWrap=v end
+function methods:SetJustifyH(value)self.justifyH=value end
 function methods:SetMaxLines(n)self.maxLines=n end
 function methods:SetSize(w, h) self.width, self.height = w, h end
 function methods:GetCenter() return 400, 300 end
-function methods:GetFrameLevel() return 2 end
+function methods:GetFrameLevel() return self.frameLevel or (self.parent and self.parent:GetFrameLevel()+1) or 2 end
+function methods:SetFrameLevel(value) self.frameLevel=value end
 function methods:StartMoving() self.moving = true end
 function methods:StopMovingOrSizing() self.moving = false end
-local noop = {"ClearAllPoints", "SetAllPoints", "SetColorTexture", "SetTexCoord",
-    "SetTextColor", "SetJustifyH", "SetFrameLevel", "SetFrameStrata",
-    "SetBlendMode", "SetVertexColor", "SetShadowColor", "SetShadowOffset",
-    "SetClampedToScreen", "SetMovable", "RegisterForDrag", "RegisterForClicks", "SetBackdrop",
+local noop = {"SetAllPoints", "SetTexCoord",
+    "SetTextColor", "SetFrameStrata",
+    "SetBlendMode", "SetShadowColor", "SetShadowOffset",
+    "SetClampedToScreen", "SetMovable", "RegisterForDrag", "SetBackdrop",
     "SetBackdropColor", "SetBackdropBorderColor", "SetOwner", "AddLine"}
 for _, name in ipairs(noop) do methods[name] = function() end end
 local function make(name)
-    local f = setmetatable({scripts = {}, events = {}, attributes={}, shown = true}, {__index = methods})
+    local f = setmetatable({name = name, scripts = {}, events = {}, attributes={}, stateDrivers={}, shown = true}, {__index = methods})
     if name then _G[name] = f end
     return f
 end
@@ -121,7 +181,7 @@ function methods:CreateMaskTexture() return make() end
 function methods:CreateFontString() return make() end
 function CreateFrame(_, name,parent,template)
     local f=make(name);f.parent=parent;f.template=template
-    if template and template:find("SecureActionButtonTemplate",1,true) then
+    if template and (template:find("SecureActionButtonTemplate",1,true) or template:find("SecureUnitButtonTemplate",1,true)) then
         -- The template installs its protected dispatcher before addon code runs.
         f.templateOnClick=function(self)self.templateClicks=(self.templateClicks or 0)+1 end
         f.scripts.OnClick=f.templateOnClick
@@ -130,7 +190,15 @@ function CreateFrame(_, name,parent,template)
     end
     FRAMES[#FRAMES+1]=f;return f
 end
+function RegisterStateDriver(frame,state,condition)
+    protectedMutation(frame);frame.stateDrivers[state]=condition
+end
+function UnregisterStateDriver(frame,state)
+    protectedMutation(frame);frame.stateDrivers[state]=nil
+end
 UIParent, GameTooltip = make(), make()
+function GameTooltip:SetOwner(owner) self.owner=owner end
+function GameTooltip:IsOwned(owner) return self.owner==owner end
 STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
 UISpecialFrames, SlashCmdList = {}, {}
 DEFAULT_CHAT_FRAME = {AddMessage = function(_, msg) MESSAGES[#MESSAGES + 1] = msg end}

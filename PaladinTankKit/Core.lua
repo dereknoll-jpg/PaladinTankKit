@@ -1,6 +1,6 @@
 local _, PTK = ...
 
-PTK.version = "1.2.6"
+PTK.version = "2.0.0"
 -- Forever marking is player-triggered. The retained queue is never armed in this mode.
 PTK.assistedMarking = true
 PTK.timerKeys = {"seal", "ground", "justice", "holy", "bulwark"}
@@ -13,8 +13,18 @@ PTK.defaults = { enabled = true, locked = true, scale = 1, horizon = 30,
     warnCleanse=true, encounterCues=true, protectionExpiryCue=true, bulwarkFill=true,
     warnMissingShield=true,gearAdvice=true,bisHighlights=true,smartGear=true,gearSetGuard=true,
     gearProfile="balanced",allowLighterArmor=false,farmList=true,bisProfile="budget",preferredAura="devotion",
-    metalSkin=true,stateAnimations=true,showDI=true,diAllowRaid=false,diHealersOnly=false,diPreferred="",diPreferredOnly=false,wardrobe=true,
-    gearEnemyOffset=3,autoOpenNotes=true }
+    metalSkin=true,stateAnimations=true,castBarStyle=false,showDI=true,diAllowRaid=false,diHealersOnly=false,diPreferred="",diPreferredOnly=false,wardrobe=true,
+    gearEnemyOffset=3,autoOpenNotes=true,
+    unitFramePlayer=false,unitFrameTarget=false,unitFrameTargetTarget=false,unitFrameParty=false,
+    unitFrameArtwork=true,unitFramePlayerCast=true,unitFrameTargetCast=true,unitFrameTargetTargetCast=true,
+    snapToGrid=true,unitFramePartyGrouped=true,unitFramePartyActions=true,
+    unitFrameRaid=false,unitFrameRaidLayout="auto",unitFrameRaidSort="roster",
+    unitFrameRaidScale20=1,unitFrameRaidScale40=1,unitFrameRaidBuffs="off",unitFrameRaidDebuffs="off",unitFrameRaidActions=true,
+    unitFrameRaidName=true,unitFrameRaidHealthText="off",unitFrameRaidManaText="off",
+    unitFramesLocked=true,unitFrameBoP=false,unitFrameFreedom=false,unitFrameLayOnHands=false,unitFrameHealthText="number",
+    unitFrameBuffs="off",unitFrameDebuffs="off",unitFrameBuffTimers=true,unitFrameAuraLimit=15,
+    unitFrameTargetBuffs="off",unitFrameTargetDebuffs="off",unitFrameTargetTargetBuffs="off",unitFrameTargetTargetDebuffs="off",
+    unitFramePartyBuffs="off",unitFramePartyDebuffs="off",unitFrameManaRule=false }
 PTK.definitions = {
     seal = { label = "Seal", ids = {
         20154, 21084, 20287, 20288, 20289, 20290, 20291, 20292, 20293,
@@ -64,6 +74,31 @@ end
 function PTK:InitializeDB()
     if type(PaladinTankKitDB) ~= "table" then PaladinTankKitDB = {} end
     self.db = PaladinTankKitDB
+    if self.db.unitFrameCastDefaultsMigrated~=true then
+        -- Earlier builds wrote their off defaults even if the user never
+        -- touched the controls. Apply the new defaults once to those saves.
+        self.db.unitFrameTargetCast=true
+        self.db.unitFrameTargetTargetCast=true
+        self.db.unitFrameCastDefaultsMigrated=true
+    end
+    if type(self.db.unitFrameRaidBuffs)=="boolean" then
+        self.db.unitFrameRaidBuffs=self.db.unitFrameRaidBuffs and "all" or "off"
+    end
+    if self.db.unitFrameRaidDebuffs==nil then self.db.unitFrameRaidDebuffs=self.db.unitFrameDebuffs end
+    for _, group in ipairs({"Target","TargetTarget","Party"}) do
+        local buffKey,debuffKey="unitFrame"..group.."Buffs","unitFrame"..group.."Debuffs"
+        if self.db[buffKey]==nil then
+            self.db[buffKey]=self.db.unitFrameBuffs
+            if group=="Party" and self.db[buffKey]=="all" and self.db.unitFrameHidePartyBuffs then
+                self.db[buffKey]="consumables"
+            end
+        end
+        if self.db[debuffKey]==nil then self.db[debuffKey]=self.db.unitFrameDebuffs end
+    end
+    if not self.db.unitFrameAuraRowsMigrated then
+        if self.db.unitFrameAuraLimit==5 then self.db.unitFrameAuraLimit=self.defaults.unitFrameAuraLimit end
+        self.db.unitFrameAuraRowsMigrated=true
+    end
     for key, value in pairs(self.defaults) do
         if type(self.db[key]) ~= type(value) then self.db[key] = value end
     end
@@ -80,6 +115,34 @@ function PTK:InitializeDB()
     if not ({devotion=true,retribution=true,fire=true,frost=true,shadow=true})[self.db.preferredAura] then self.db.preferredAura="devotion" end
     if type(self.db.bisCollected)~="table" then self.db.bisCollected={} end
     if type(self.db.observedDurations)~="table" then self.db.observedDurations={} end
+    if type(self.db.unitFramePositions)~="table" then self.db.unitFramePositions={} end
+    if self.db.unitFrameRaidLayout~="20" and self.db.unitFrameRaidLayout~="40" then self.db.unitFrameRaidLayout="auto" end
+    if self.db.unitFrameRaidSort~="role" then self.db.unitFrameRaidSort="roster" end
+    if type(self.db.unitFrameRaidPositions)~="table" then self.db.unitFrameRaidPositions={} end
+    for _, layout in ipairs({"20","40"}) do
+        if type(self.db.unitFrameRaidPositions[layout])~="table" then self.db.unitFrameRaidPositions[layout]={} end
+    end
+    for _, key in ipairs({"unitFrameRaidScale20","unitFrameRaidScale40"}) do
+        local scale=self.db[key]
+        self.db[key]=self:Number(scale) and math.max(.60,math.min(1.50,scale)) or self.defaults[key]
+    end
+    local valueModes={off=true,number=true,percent=true,both=true}
+    for _, key in ipairs({"unitFrameHealthText","unitFrameRaidHealthText","unitFrameRaidManaText"}) do
+        if not valueModes[self.db[key]] then self.db[key]=self.defaults[key] end
+    end
+    local buffModes={off=true,all=true,world=true,flask=true,consumables=true}
+    for _, key in ipairs({"unitFrameBuffs","unitFrameTargetBuffs","unitFrameTargetTargetBuffs","unitFramePartyBuffs"}) do
+        if not buffModes[self.db[key]] and not (key=="unitFramePartyBuffs" and self.db[key]=="paladin") then
+            self.db[key]="off"
+        end
+    end
+    if not buffModes[self.db.unitFrameRaidBuffs] and self.db.unitFrameRaidBuffs~="paladin" then self.db.unitFrameRaidBuffs="off" end
+    local debuffModes={off=true,all=true,cleanse=true}
+    for _, key in ipairs({"unitFrameDebuffs","unitFrameTargetDebuffs","unitFrameTargetTargetDebuffs","unitFramePartyDebuffs","unitFrameRaidDebuffs"}) do
+        if not debuffModes[self.db[key]] then self.db[key]="off" end
+    end
+    local auraLimit=self.db.unitFrameAuraLimit
+    self.db.unitFrameAuraLimit=self:Number(auraLimit) and math.max(1,math.min(20,math.floor(auraLimit))) or self.defaults.unitFrameAuraLimit
     self.memory, self.spells, self.byID, self.byName = {}, {}, {}, {}
     self.used, self.cooldownTimers, self.readyUntil = {}, {}, {}
 end

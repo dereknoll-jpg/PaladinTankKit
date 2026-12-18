@@ -1,41 +1,127 @@
 local _, P = ...
 local media = "Interface\\AddOns\\PaladinTankKit\\Media\\"
+local skin = P.skin
+local settingsSkin = {
+    recessed={.045,.056,.073},
+    control={.077,.094,.118},
+    hover={.135,.149,.174},
+    selected={.183,.126,.088},
+    rim={.47,.32,.20},
+    switchOff={.38,.43,.50},
+    switchOn={.71,.47,.24},
+    knobOn={1,.83,.57},
+    knobOff={.73,.78,.84},
+}
+local valueModes = {
+    number={label="Numbers", next="percent"},
+    percent={label="Percentages", next="both"},
+    both={label="Both", next="off"},
+    off={label="Off", next="number"},
+}
+local buffModes = {
+    off={"Off","all"},all={"All buffs","world"},world={"World buffs","flask"},
+    flask={"Flasks","consumables"},consumables={"World buffs and flasks","off"},
+}
+local groupBuffModes=setmetatable({
+    consumables={"World buffs and flasks","paladin"},paladin={"Paladin buffs","off"},
+},{__index=buffModes})
+local debuffModes = {off={"Off","cleanse"},cleanse={"Paladin dispels","all"},all={"All debuffs","off"}}
+local unitFramePages={{"frames","Solo"},{"partyFrames","Party"},{"raidFrames","Raid"},{"frameAuras","Auras"}}
+local raidLayouts = {
+    auto={label="Automatic", next="20"},
+    ["20"]={label="20-player profile (with overflow)", next="40"},
+    ["40"]={label="40-player profile", next="auto"},
+}
 local function label(parent, value, size, r,g,b)
     local t=parent:CreateFontString(nil,"OVERLAY")
     t:SetFont("Fonts\\ARIALN.TTF",size or 12,"")
-    t:SetTextColor(r or .86,g or .85,b or .80); t:SetText(value)
+    t:SetTextColor(r or skin.ivory[1],g or skin.ivory[2],b or skin.ivory[3]); t:SetText(value)
     return t
 end
-local function backdrop(frame, r,g,b,a, border)
+function P:ApplyPanelSkin(frame, fill, edge)
     frame:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
-    frame:SetBackdropColor(r,g,b,a)
-    frame:SetBackdropBorderColor(.52,.43,.27,border or .22)
+    frame:SetBackdropColor(fill[1],fill[2],fill[3],.98)
+    frame:SetBackdropBorderColor(edge[1],edge[2],edge[3],1)
+end
+
+local function insideSettings(panel, frame)
+    while frame and panel do
+        if frame==panel then return true end
+        frame=frame:GetParent()
+    end
+    return false
+end
+
+local function surface(parent, layer, name, x, y, sublevel)
+    local art=parent:CreateTexture(nil,layer,nil,sublevel)
+    art:SetTexture(media..name)
+    art:SetPoint("TOPLEFT",parent,"TOPLEFT",x,-y)
+    art:SetPoint("BOTTOMRIGHT",parent,"BOTTOMRIGHT",-x,y)
+    return art
+end
+
+function P:StyleQuietButton(button)
+    local active=button.selected or button.hovered
+    local fill=active and skin.raised or skin.panel
+    local edge=button.hovered and skin.brass or button.selected and skin.trim or skin.edge
+    if button.settingsGlaze then
+        fill=button.selected and settingsSkin.selected or button.hovered and settingsSkin.hover or settingsSkin.control
+        edge=button.selected and skin.brass or button.hovered and settingsSkin.rim or skin.edge
+        button.settingsGlaze:SetAlpha(button.selected and .92 or button.hovered and .55 or .22)
+        button.settingsBevel:SetAlpha(button.selected and .90 or button.hovered and .48 or .18)
+    end
+    button:SetBackdropColor(fill[1],fill[2],fill[3],.98)
+    button:SetBackdropBorderColor(edge[1],edge[2],edge[3],1)
+    if button.selectionMark then
+        button.selectionMark:SetShown(not not button.selected)
+        button.label:SetTextColor(unpack(button.selected and skin.brass or skin.ivory))
+    end
+end
+
+local function addSelectionMark(button)
+    local mark=button:CreateTexture(nil,"ARTWORK")
+    mark:SetPoint("TOPLEFT",1,-1);mark:SetPoint("BOTTOMRIGHT",button,"BOTTOMLEFT",3,1)
+    mark:SetColorTexture(skin.brass[1],skin.brass[2],skin.brass[3],1)
+    mark:Hide()
+    button.selectionMark=mark
 end
 
 function P:QuietButton(parent, value, width, height, callback)
     local b=CreateFrame("Button",nil,parent,"BackdropTemplate")
-    b:SetSize(width,height); backdrop(b,.055,.064,.074,.97)
+    b:SetSize(width,height); self:ApplyPanelSkin(b,skin.panel,skin.edge)
     b.label=label(b,value,12); b.label:SetPoint("CENTER")
+    if insideSettings(self.settings,parent) then
+        b.settingsGlaze=surface(b,"BACKGROUND","SettingsGlaze",1,1,1)
+        b.settingsBevel=b:CreateTexture(nil,"ARTWORK")
+        b.settingsBevel:SetTexture(media.."AgedGoldEdge")
+        b.settingsBevel:SetPoint("TOPLEFT",b,"TOPLEFT",1,0)
+        b.settingsBevel:SetPoint("TOPRIGHT",b,"TOPRIGHT",-1,0)
+        b.settingsBevel:SetHeight(1)
+        self:StyleQuietButton(b)
+    end
     b.glow=b:CreateTexture(nil,"BACKGROUND",nil,-1)
     b.glow:SetTexture(media.."Halo"); b.glow:SetBlendMode("ADD")
-    b.glow:SetPoint("CENTER"); b.glow:SetSize(width+22,height+28); b.glow:SetVertexColor(.95,.77,.42); b.glow:SetAlpha(0)
-    b:SetScript("OnEnter",function() b.hovered=true; b:SetBackdropBorderColor(.85,.68,.36,.65); b.glow:SetAlpha(.12) end)
-    b:SetScript("OnLeave",function() b.hovered=false; b:SetBackdropBorderColor(.52,.43,.27,b.selected and .65 or .22); b.glow:SetAlpha(b.selected and .08 or 0) end)
+    b.glow:SetAllPoints(); b.glow:SetVertexColor(unpack(skin.brass)); b.glow:SetAlpha(0)
+    b:SetScript("OnEnter",function() b.hovered=true; self:StyleQuietButton(b) end)
+    b:SetScript("OnLeave",function() b.hovered=false; self:StyleQuietButton(b) end)
     b:SetScript("OnClick",callback)
     return b
 end
 
 function P:SelectSettingsPage(key)
     self.settingsPage=key
+    local unitPage=self.unitFrameTabs[key]~=nil
+    if unitPage then self.unitFramePage=key end
+    self.unitFrameNav:SetShown(unitPage)
+    for name,button in pairs(self.unitFrameTabs) do
+        button.selected=name==key
+        self:StyleQuietButton(button)
+    end
     for name,page in pairs(self.settingsPages) do page:SetShown(name==key) end
     for name,b in pairs(self.settingsTabs) do
-        b.selected=name==key
-        b:SetBackdropColor(b.selected and .12 or .055,b.selected and .115 or .064,b.selected and .085 or .074,.97)
-        b:SetBackdropBorderColor(.70,.56,.31,b.selected and .65 or .15)
-        b.label:SetTextColor(b.selected and .96 or .63,b.selected and .81 or .66,b.selected and .55 or .66)
-        b.glow:SetAlpha(b.selected and .08 or 0)
+        b.selected=name==key or (name=="frames" and unitPage)
+        self:StyleQuietButton(b)
     end
-    if key=="farm" then self:RefreshFarmList() end
     self.settings:SetSize(key=="gear" and 900 or 660,key=="gear" and 740 or 540)
     if self.settingsFooter then self.settingsFooter:SetWidth(key=="gear" and 856 or 616) end
     if key=="gear" then self:SelectGearView(self.gearView or "wardrobe")
@@ -44,93 +130,302 @@ end
 
 function P:SelectGearView(view)
     self.gearView=view
+    for key,button in pairs(self.gearTabs) do
+        button.selected=view==key
+        self:StyleQuietButton(button)
+    end
     self.gearOptions:SetShown(view=="options")
+    self.gearCollection:SetShown(view=="collection")
     if view=="wardrobe" then
         if not self.wardrobeWindow then self:CreateWardrobe() end
         self.wardrobeWindow:Show();self.wardrobeWindow.openedAt=GetTime();self:RefreshWardrobe(true)
     elseif self.wardrobeWindow then self.wardrobeWindow:Hide() end
+    if view=="collection" then self:RefreshFarmList() end
 end
 
 function P:ToggleSettings()
     if self.settings then
         local opening=not self.settings:IsShown()
         self.settings:SetShown(opening)
-        if opening then self.gearView="wardrobe";self:SelectSettingsPage("gear") end
+        if opening then self:SelectSettingsPage(self.settingsPage or "appearance") end
         self:SyncSettings();return
     end
     local panel=CreateFrame("Frame","PaladinTankKitSettings",UIParent,"BackdropTemplate")
     self.settings=panel
     panel:SetSize(660,540); panel:SetPoint("CENTER"); panel:SetFrameStrata("DIALOG")
     panel:SetClampedToScreen(true); panel:EnableMouse(true); panel:SetMovable(true); panel:RegisterForDrag("LeftButton")
-    panel:SetScript("OnDragStart",panel.StartMoving); panel:SetScript("OnDragStop",panel.StopMovingOrSizing)
-    backdrop(panel,.030,.039,.052,.99,.50)
-    local halo=panel:CreateTexture(nil,"BACKGROUND",nil,-8)
-    halo:SetTexture(media.."Halo"); halo:SetBlendMode("ADD"); halo:SetVertexColor(.95,.75,.38)
-    halo:SetPoint("TOPLEFT",-65,75); halo:SetSize(380,240); halo:SetAlpha(.13)
+    panel:SetScript("OnDragStart",panel.StartMoving)
+    panel:SetScript("OnDragStop",function(window)
+        window:StopMovingOrSizing()
+        if not self.db.snapToGrid then return end
+        local x,y,scale=self:LayoutFrameCenter(window)
+        if x then
+            x,y=self:SnapLayoutPoint(x,y)
+            window:ClearAllPoints()
+            window:SetPoint("CENTER",UIParent,"CENTER",x/scale,y/scale)
+        end
+    end)
+    self:ApplyPanelSkin(panel,skin.shell,settingsSkin.rim)
+    local body=panel:CreateTexture(nil,"BACKGROUND")
+    body:SetPoint("TOPLEFT",panel,"TOPLEFT",184,-103)
+    body:SetPoint("BOTTOMRIGHT",panel,"BOTTOMRIGHT",-12,47)
+    body:SetColorTexture(.063,.078,.10,1)
+    local sidebar=panel:CreateTexture(nil,"BACKGROUND",nil,1)
+    sidebar:SetPoint("TOPLEFT",panel,"TOPLEFT",12,-103)
+    sidebar:SetPoint("BOTTOMRIGHT",panel,"BOTTOMLEFT",180,47)
+    sidebar:SetColorTexture(settingsSkin.recessed[1],settingsSkin.recessed[2],settingsSkin.recessed[3],1)
+    local header=panel:CreateTexture(nil,"BACKGROUND")
+    header:SetPoint("TOPLEFT",1,-1);header:SetPoint("BOTTOMRIGHT",panel,"TOPRIGHT",-1,-94)
+    header:SetColorTexture(skin.panel[1],skin.panel[2],skin.panel[3],1)
+    local headerGlaze=panel:CreateTexture(nil,"BACKGROUND",nil,2)
+    headerGlaze:SetTexture(media.."SettingsGlaze")
+    headerGlaze:SetPoint("TOPLEFT",panel,"TOPLEFT",1,-1)
+    headerGlaze:SetPoint("BOTTOMRIGHT",panel,"TOPRIGHT",-1,-94)
+    headerGlaze:SetAlpha(.96)
     local logo=panel:CreateTexture(nil,"ARTWORK")
-    logo:SetTexture(media.."AddonIcon"); logo:SetSize(56,56); logo:SetPoint("TOPLEFT",22,-20)
-    label(panel,"PALADIN TANKKIT",23,.96,.83,.60):SetPoint("TOPLEFT",94,-24)
-    label(panel,"MARK. TRACK. PROTECT.",10,.55,.59,.60):SetPoint("TOPLEFT",95,-54)
-    local close=self:QuietButton(panel,"x",26,26,function() panel:Hide() end); close:SetPoint("TOPRIGHT",-18,-18)
+    logo:SetTexture(media.."SettingsBadge"); logo:SetSize(66,66); logo:SetPoint("TOPLEFT",19,-14)
+    label(panel,"Paladin TankKit",26,unpack(skin.ivory)):SetPoint("TOPLEFT",94,-25)
+    label(panel,"Protection Paladin",12,unpack(skin.brass)):SetPoint("TOPLEFT",95,-56)
+    local close=self:QuietButton(panel,"Close",60,28,function() panel:Hide() end); close:SetPoint("TOPRIGHT",-18,-18)
     local rule=panel:CreateTexture(nil,"ARTWORK")
-    rule:SetTexture(media.."Rail"); rule:SetVertexColor(.84,.67,.36,.35); rule:SetSize(616,1); rule:SetPoint("TOPLEFT",22,-94)
+    rule:SetTexture(media.."AgedGoldEdge")
+    rule:SetPoint("TOPLEFT",22,-93);rule:SetPoint("BOTTOMRIGHT",panel,"TOPRIGHT",-22,-95)
     self.settingsPages,self.settingsTabs,self.checks,self.toggleRows={},{},{},{}
     local function page(key,title,description)
         local f=CreateFrame("Frame",nil,panel); f:SetSize(440,364); f:SetPoint("TOPLEFT",194,-116)
-        label(f,title,19,.92,.88,.78):SetPoint("TOPLEFT",0,0)
-        label(f,description,11,.55,.60,.63):SetPoint("TOPLEFT",0,-27)
+        label(f,title,21,unpack(skin.ivory)):SetPoint("TOPLEFT",0,0)
+        label(f,description,12,unpack(skin.muted)):SetPoint("TOPLEFT",0,-27)
         self.settingsPages[key]=f; return f
     end
-    local general=page("general","Ready when you are.","Quiet reminders. No extra bars.")
-    local timers=page("timers","Your abilities, one timeline.","Middle-click an icon to hide it. Re-enable it below.")
+    local general=page("general","Tank reminders","Manage buff, shield and cleanse alerts.")
+    local timers=page("timers","Ability timers","Middle-click a HUD icon to hide it. Re-enable it here.")
     self.restoreTimersButton=self:QuietButton(timers,"Restore all",98,24,function()self:RestoreTimers()end)
     self.restoreTimersButton:SetPoint("TOPRIGHT",0,0)
-    local protection=page("protection","Active protection.","Fixed icons above the rail. Middle-click to hide.")
+    local protection=page("protection","Active protection","Manage the icons above the timeline.")
     local emergency=page("emergency","Emergency rescue","One click to protect a living resurrection-class ally.")
     self.restoreProtectionButton=self:QuietButton(protection,"Restore all",98,24,function()self:RestoreTimers()end)
     self.restoreProtectionButton:SetPoint("TOPRIGHT",0,0)
     local marking=page("marking","Marking & bosses","Select a target, then click Skull or X.")
-    local gearPage=page("gear","Your Paladin","Gear goals and collection progress.")
+    local gearPage=page("gear","Gear","Gear goals and collection progress.")
     gearPage:SetSize(680,560)
     local gear=CreateFrame("Frame",nil,gearPage);gear:SetSize(440,364);gear:SetPoint("TOPLEFT",0,-52)
     self.gearOptions=gear
-    self.gearWardrobeTab=self:QuietButton(gearPage,"Wardrobe",110,25,function()self:SelectGearView("wardrobe")end)
-    self.gearWardrobeTab:SetPoint("TOPRIGHT",-120,0)
-    self.gearOptionsTab=self:QuietButton(gearPage,"Options",110,25,function()self:SelectGearView("options")end)
-    self.gearOptionsTab:SetPoint("TOPRIGHT",0,0)
-    local farm=page("farm","Collection","Track your pre-raid gear.")
-    local appearance=page("appearance","A little light.","Soft edges and fluid motion, at your preferred scale.")
-    for i,tab in ipairs({{"gear","Wardrobe"},{"farm","Collection"},{"general","Reminders"},{"timers","Ability timers"},{"protection","Protection"},{"emergency","Emergency DI"},{"marking","Marking & bosses"},{"appearance","Appearance"}}) do
+    local farm=CreateFrame("Frame",nil,gearPage);farm:SetSize(440,364);farm:SetPoint("TOPLEFT",0,-22)
+    self.gearCollection=farm
+    self.gearTabs={}
+    for index,tab in ipairs({{"wardrobe","Wardrobe"},{"collection","Collection"},{"options","Gear options"}}) do
         local key=tab[1]
-        local b=self:QuietButton(panel,tab[2],150,36,function() self:SelectSettingsPage(key) end)
-        b:SetPoint("TOPLEFT",22,-116-(i-1)*39); self.settingsTabs[key]=b
+        local button=self:QuietButton(gearPage,tab[2],106,25,function() self:SelectGearView(key) end)
+        button:SetPoint("TOPRIGHT",(index-3)*114,0)
+        addSelectionMark(button)
+        self.gearTabs[key]=button
     end
-    label(panel,"PALADIN ONLY",9,.40,.45,.47):SetPoint("TOPLEFT",28,-435)
-    label(panel,"/ptk help",11,.61,.57,.46):SetPoint("TOPLEFT",28,-450)
-    local function toggle(parent,index,key,title,hint)
+    local function unitPage(key,title,description)
+        local content=page(key,title,description)
+        content:ClearAllPoints()
+        content:SetPoint("TOPLEFT",194,-155)
+        return content
+    end
+    local frames=unitPage("frames","Solo frames","Hover over a card for exact health and mana.")
+    local partyFrames=unitPage("partyFrames","Party frames","Move the linked row together or ungroup it to place cards individually.")
+    local raidFrames=unitPage("raidFrames","Raid frames","Use a solo preview to set up each layout.")
+    local frameAuras=unitPage("frameAuras","Unit frame auras","Buff rows show the shortest remaining effects first.")
+    self.unitFrameNav=CreateFrame("Frame",nil,panel)
+    self.unitFrameNav:SetSize(440,27);self.unitFrameNav:SetPoint("TOPLEFT",194,-114)
+    self.unitFrameTabs={}
+    for index,tab in ipairs(unitFramePages) do
+        local key=tab[1]
+        local button=self:QuietButton(self.unitFrameNav,tab[2],106,27,function() self:SelectSettingsPage(key) end)
+        button:SetPoint("TOPLEFT",(index-1)*111,0)
+        addSelectionMark(button)
+        self.unitFrameTabs[key]=button
+    end
+    local appearance=page("appearance","HUD appearance","Adjust scale, timeline length and motion.")
+    for i,tab in ipairs({{"appearance","Appearance"},{"frames","Unit frames"},{"general","Reminders"},{"gear","Gear"},{"timers","Ability timers"},{"protection","Protection"},{"emergency","Emergency DI"},{"marking","Marking & bosses"}}) do
+        local key=tab[1]
+        local b=self:QuietButton(panel,tab[2],150,32,function()
+            self:SelectSettingsPage(key=="frames" and (self.unitFramePage or key) or key)
+        end)
+        b.label:ClearAllPoints();b.label:SetPoint("LEFT",14,0)
+        addSelectionMark(b)
+        b:SetPoint("TOPLEFT",22,-116-(i-1)*36); self.settingsTabs[key]=b
+    end
+    label(panel,"/ptk help",11,unpack(skin.muted)):SetPoint("TOPLEFT",28,-448)
+    local function toggle(parent,index,key,title,hint,width)
         local compact=parent~=timers
-        local row=self:QuietButton(parent,"",440,compact and 34 or 44,function()
+        local height=width and 28 or parent==frames and 27 or parent==appearance and 31 or compact and 34 or 44
+        local row=self:QuietButton(parent,"",width or 440,height,function()
             if InCombatLockdown() and (key=="showDI" or key=="diAllowRaid" or key=="diHealersOnly" or key=="diPreferredOnly"
                 or (key=="enabled" and self.db.showDI)) then self:Print("Change emergency-button settings outside combat.");return end
             self.db[key]=not self.db[key]
             if key=="showDI" or key=="diAllowRaid" or key=="diHealersOnly" or key=="diPreferredOnly" or key=="enabled" then self:RefreshRescue() end
+            if key=="unitFrameArtwork" then
+                self:RefreshUnitFrameArtwork()
+            elseif parent==frames or parent==partyFrames or parent==frameAuras or parent==raidFrames or key=="enabled" then
+                self:RefreshUnitFrames()
+                self:RefreshBlizzardUnitFrames()
+                if InCombatLockdown() then self:Print("Unit frame changes apply after combat.") end
+            end
             if key=="autoMark" or key=="enabled" then self:ResetMarking() end
             if key=="smartGear" or key=="gearSetGuard" then self:ClearGearCache() end
             if key=="farmList" then self:RefreshFarmList() end
             if key=="farmList" or key=="enabled" then self:RefreshWardrobe(false) end
+            if key=="unitFramePlayerCast" or key=="castBarStyle" or key=="enabled" then self:RefreshPlayerCastBarStyle() end
             self:SyncSettings(); self:Render()
         end)
         row.settingsPage=parent
-        row:SetPoint("TOPLEFT",0,-53-(index-1)*(compact and 38 or 48)); row.label:Hide()
-        label(row,title,compact and 12 or 13):SetPoint("TOPLEFT",12,compact and -4 or -7)
-        label(row,hint,compact and 9 or 10,.49,.55,.58):SetPoint("TOPLEFT",12,compact and -20 or -25)
-        row.track=row:CreateTexture(nil,"ARTWORK"); row.track:SetTexture(media.."IconFace")
+        row:SetPoint("TOPLEFT",0,-53-(index-1)*(height+4)); row.label:Hide()
+        local titleText=label(row,title,compact and 12 or 13)
+        if hint then
+            titleText:SetPoint("TOPLEFT",12,compact and -4 or -7)
+            label(row,hint,compact and 10 or 11,unpack(skin.muted)):SetPoint("TOPLEFT",12,parent==frames and -16 or compact and -20 or -25)
+        else titleText:SetPoint("LEFT",12,0) end
+        row.track=row:CreateTexture(nil,"ARTWORK"); row.track:SetTexture(media.."SettingsSwitchTrack")
         row.track:SetSize(32,16); row.track:SetPoint("RIGHT",-13,0)
-        row.knob=row:CreateTexture(nil,"OVERLAY"); row.knob:SetTexture(media.."IconFace"); row.knob:SetSize(12,12)
+        row.knob=row:CreateTexture(nil,"OVERLAY"); row.knob:SetTexture(media.."SettingsSwitchKnob"); row.knob:SetSize(12,12)
         self.checks[key]=row
         row.option=key;self.toggleRows[#self.toggleRows+1]=row
         return row
     end
+    for row,entry in ipairs({{"unitFramePlayer","Player","Player cast bar"},
+        {"unitFrameTarget","Target","Target cast bar"},
+        {"unitFrameTargetTarget","Target of target","Target-of-target cast bar"}}) do
+        local offset=-53-(row-1)*31
+        local card=toggle(frames,row,entry[1],entry[2],nil,216)
+        local cast=toggle(frames,row,entry[1].."Cast",entry[3],nil,216)
+        card:ClearAllPoints();card:SetPoint("TOPLEFT",0,offset)
+        cast:ClearAllPoints();cast:SetPoint("TOPLEFT",224,offset)
+    end
+    toggle(frames,4,"unitFrameBoP","Blessing of Protection","Show a quick-cast button on friendly frames.")
+    toggle(frames,5,"unitFrameFreedom","Blessing of Freedom","Show a quick-cast button on friendly frames.")
+    toggle(frames,6,"unitFrameLayOnHands","Lay on Hands","Show an emergency heal button. Spends your remaining mana.")
+    local lock=toggle(frames,7,"unitFramesLocked","Lock unit frames",nil,216)
+    lock:ClearAllPoints();lock:SetPoint("TOPLEFT",0,-239)
+    local artwork=toggle(frames,7,"unitFrameArtwork","Unit frame artwork",nil,216)
+    artwork:ClearAllPoints();artwork:SetPoint("TOPLEFT",224,-239)
+    toggle(frames,8,"unitFrameManaRule","Five-second rule","Show the Spirit-regeneration countdown under your mana bar.")
+    toggle(partyFrames,1,"unitFrameParty","Party frames","Show your party members while in a party.")
+    toggle(partyFrames,2,"unitFramePartyGrouped","Group party cards","Move the four linked cards together.")
+    toggle(partyFrames,3,"unitFramePartyActions","Emergency buttons","Show learned Protection, Freedom and Lay on Hands on party cards.")
+    local function previewButton(parent,layout,width)
+        return self:QuietButton(parent,"",width,28,function()
+            self:ToggleUnitFramePreview(layout)
+        end)
+    end
+    self.soloFramePreviewButton=previewButton(frames,"solo",124)
+    self.soloFramePreviewButton:SetPoint("TOPLEFT",0,-306)
+    self.unitFramePreviewButton=previewButton(partyFrames,"party",124)
+    self.unitFramePreviewButton:SetPoint("TOPLEFT",0,-221)
+    local partyDock=self:QuietButton(partyFrames,"Dock party frames",146,28,function()
+        if InCombatLockdown() then self:Print("Dock party frames outside combat.");return end
+        self:ResetUnitFramePositions("party")
+    end)
+    partyDock:SetPoint("TOPRIGHT",0,-221)
+    self.unitFrameValueButton=self:QuietButton(frames,"",174,28,function()
+        self.db.unitFrameHealthText=valueModes[self.db.unitFrameHealthText].next
+        self:RefreshUnitFrameText()
+        self:SyncSettings()
+    end)
+    self.unitFrameValueButton:SetPoint("TOPLEFT",132,-306)
+    local dock=self:QuietButton(frames,"Dock all frames",126,28,function()
+        if InCombatLockdown() then self:Print("Dock unit frames outside combat.");return end
+        self:ResetUnitFramePositions()
+    end)
+    dock:SetPoint("TOPRIGHT",0,-306)
+    local function raidToggle(row,column,key,title)
+        local button=toggle(raidFrames,row,key,title,nil,216)
+        button:ClearAllPoints();button:SetPoint("TOPLEFT",column*224,-53-(row-1)*34)
+    end
+    raidToggle(1,0,"unitFrameRaid","Enable raid frames")
+    raidToggle(1,1,"unitFrameRaidName","Player names")
+    raidToggle(2,0,"unitFrameRaidActions","Emergency buttons")
+    local function refreshRaidSettings()
+        self:RefreshUnitFrames()
+        self:SyncSettings()
+        if InCombatLockdown() then self:Print("Raid layout changes apply after combat.") end
+    end
+    self.raidLayoutButton=self:QuietButton(raidFrames,"",252,30,function()
+        self.db.unitFrameRaidLayout=raidLayouts[self.db.unitFrameRaidLayout].next
+        refreshRaidSettings()
+    end)
+    self.raidLayoutButton:SetPoint("TOPLEFT",0,-121)
+    self.raidSortButton=self:QuietButton(raidFrames,"",180,30,function()
+        self.db.unitFrameRaidSort=self.db.unitFrameRaidSort=="role" and "roster" or "role"
+        refreshRaidSettings()
+    end)
+    self.raidSortButton:SetPoint("TOPRIGHT",0,-121)
+    self.raidPreviewButtons={}
+    self.raidScaleLabels={}
+    for index, layout in ipairs({"20","40"}) do
+        local offset=-231-(index-1)*34
+        local preview=previewButton(raidFrames,layout,144)
+        preview:SetPoint("TOPLEFT",0,offset)
+        self.raidPreviewButtons[layout]=preview
+        local reset=self:QuietButton(raidFrames,"Reset "..layout.."-player positions",141,28,function()
+            if InCombatLockdown() then self:Print("Reset raid positions outside combat.");return end
+            self:ResetUnitFramePositions(layout)
+        end)
+        reset:SetPoint("TOPRIGHT",0,offset)
+        local scaleKey="unitFrameRaidScale"..layout
+        local function changeScale(delta)
+            local percent=math.floor(self.db[scaleKey]*10+.5)+delta
+            self.db[scaleKey]=math.max(6,math.min(15,percent))/10
+            refreshRaidSettings()
+        end
+        local smaller=self:QuietButton(raidFrames,"-",30,26,function() changeScale(-1) end)
+        smaller:SetPoint("TOPLEFT",154,offset-1)
+        local readout=label(raidFrames,"",12,unpack(skin.ivory))
+        readout:SetPoint("TOP",raidFrames,"TOPLEFT",221,offset-6)
+        self.raidScaleLabels[layout]=readout
+        local larger=self:QuietButton(raidFrames,"+",30,26,function() changeScale(1) end)
+        larger:SetPoint("TOPLEFT",258,offset-1)
+    end
+    label(raidFrames,"Drag the raid header to move the grid, or drag a card on its own.",12,unpack(skin.muted)):SetPoint("TOPLEFT",0,-305)
+    self.raidValueButtons={}
+    for index,resource in ipairs({"Health","Mana"}) do
+        local key="unitFrameRaid"..resource.."Text"
+        local button=self:QuietButton(raidFrames,"",216,28,function()
+            self.db[key]=valueModes[self.db[key]].next
+            refreshRaidSettings()
+        end)
+        button:SetPoint("TOPLEFT",(index-1)*224,-156)
+        self.raidValueButtons[resource]=button
+    end
+    self.raidDebuffMode=self:QuietButton(raidFrames,"",440,28,function()
+        self.db.unitFrameRaidDebuffs=debuffModes[self.db.unitFrameRaidDebuffs][2]
+        refreshRaidSettings()
+    end)
+    self.raidDebuffMode:SetPoint("TOPLEFT",0,-191)
+    self.auraModeButtons={}
+    local function auraMode(parent,key,modes,title,x,y)
+        local button=self:QuietButton(parent,"",216,28,function()
+            self.db[key]=modes[self.db[key]][2]
+            self:RefreshUnitFrames();self:SyncSettings()
+        end)
+        button:SetPoint("TOPLEFT",x,y)
+        self.auraModeButtons[key]={button=button,modes=modes,title=title}
+    end
+    auraMode(partyFrames,"unitFramePartyBuffs",groupBuffModes,"Buffs",0,-173)
+    auraMode(raidFrames,"unitFrameRaidBuffs",groupBuffModes,"Buffs",224,-87)
+    auraMode(partyFrames,"unitFramePartyDebuffs",debuffModes,"Debuffs",224,-173)
+    for index,entry in ipairs({{"","Player"},{"Target","Target"},{"TargetTarget","Target of target"}}) do
+        local key,title=entry[1],entry[2]
+        local offset=-53-(index-1)*34
+        auraMode(frameAuras,"unitFrame"..key.."Buffs",buffModes,title.." buffs",0,offset)
+        auraMode(frameAuras,"unitFrame"..key.."Debuffs",debuffModes,title.." debuffs",224,offset)
+    end
+    local buffTimers=toggle(frameAuras,1,"unitFrameBuffTimers","Buff countdowns","Show time left on Solo and Party buffs.")
+    buffTimers:ClearAllPoints();buffTimers:SetPoint("TOPLEFT",0,-164)
+    label(frameAuras,"Buff limit per card",13):SetPoint("TOPLEFT",0,-224)
+    local function changeLimit(delta)
+        self.db.unitFrameAuraLimit=math.max(1,math.min(20,self.db.unitFrameAuraLimit+delta))
+        self:RefreshUnitFrames();self:SyncSettings()
+    end
+    local fewer=self:QuietButton(frameAuras,"-",30,28,function() changeLimit(-1) end)
+    fewer:SetPoint("TOPLEFT",148,-217)
+    self.frameAuraLimit=label(frameAuras,"",13);self.frameAuraLimit:SetPoint("TOPLEFT",193,-224)
+    local more=self:QuietButton(frameAuras,"+",30,28,function() changeLimit(1) end)
+    more:SetPoint("TOPLEFT",223,-217)
     toggle(emergency,1,"showDI","DI emergency rescue","Show the SOS button.")
     toggle(emergency,2,"diHealersOnly","Healer role only","Limit recipients to assigned healers.")
     toggle(emergency,3,"diPreferredOnly","Preferred recipient only","Use only your selected recipient, without fallbacks.")
@@ -206,42 +501,56 @@ function P:ToggleSettings()
         {"idleFade","Fade while idle","Keep the HUD quiet between pulls."},
         {"locked","Lock HUD position","Unlock to drag the HUD anchor."},
         {"metalSkin","Illuminated metal","Warm bevels, inner light and mounted Skull / X."},
-        {"stateAnimations","State transitions","One arrival sweep and a gentle expiration pulse."}}) do toggle(appearance,i,option[1],option[2],option[3]) end
-    local minus=self:QuietButton(appearance,"-",30,28,function() self:SetScale(self.db.scale-.05) end); minus:SetPoint("TOPLEFT",12,-295)
-    self.scaleLabel=label(appearance,"",12); self.scaleLabel:SetPoint("TOPLEFT",51,-303)
-    local plus=self:QuietButton(appearance,"+",30,28,function() self:SetScale(self.db.scale+.05) end); plus:SetPoint("TOPLEFT",132,-295)
+        {"stateAnimations","State transitions","One arrival sweep and a gentle expiration pulse."},
+        {"castBarStyle","Style Blizzard player cast bar","Apply the TankKit look when using the Blizzard player frame."}}) do toggle(appearance,i,option[1],option[2],option[3]) end
+    local gridSnap=toggle(appearance,1,"snapToGrid","Snap to grid",nil,130)
+    gridSnap:ClearAllPoints();gridSnap:SetPoint("TOPLEFT",142,-333)
+    local minus=self:QuietButton(appearance,"-",30,28,function() self:SetScale(self.db.scale-.05) end); minus:SetPoint("TOPLEFT",12,-299)
+    self.scaleLabel=label(appearance,"",12); self.scaleLabel:SetPoint("TOPLEFT",51,-307)
+    local plus=self:QuietButton(appearance,"+",30,28,function() self:SetScale(self.db.scale+.05) end); plus:SetPoint("TOPLEFT",132,-299)
     self.horizonButton=self:QuietButton(appearance,"",180,28,function()
         self.db.horizon=self.db.horizon==15 and 30 or (self.db.horizon==30 and 60 or 15)
         self:SyncSettings(); self:Render()
-    end); self.horizonButton:SetPoint("TOPLEFT",182,-295)
-    self.previewSceneButton=self:QuietButton(appearance,"",205,28,function()
+    end); self.horizonButton:SetPoint("TOPLEFT",182,-299)
+    self.previewSceneButton=self:QuietButton(appearance,"",158,28,function()
         if InCombatLockdown() then return end
         self.previewScene=(self.previewScene or 1)%#self.previewScenes+1
         if self.preview then self.previewStart=GetTime();self.previewSample=nil end
         self:SyncSettings();self:Render()
     end)
-    self.previewSceneButton:SetPoint("TOPLEFT",182,-333)
-    local reset=self:QuietButton(appearance,"Reset position",150,28,function() self:FinishHUDDrag(true);self.db.position=nil; self:Position() end); reset:SetPoint("TOPLEFT",12,-333)
-    local footer=panel:CreateTexture(nil,"ARTWORK"); footer:SetTexture(media.."Rail"); footer:SetSize(616,1); footer:SetPoint("BOTTOMLEFT",22,57); footer:SetVertexColor(.84,.67,.36,.22)
+    self.previewSceneButton:SetPoint("TOPLEFT",282,-333)
+    local reset=self:QuietButton(appearance,"Reset position",120,28,function() self:FinishHUDDrag(true);self.db.position=nil; self:Position() end); reset:SetPoint("TOPLEFT",12,-333)
+    local footer=panel:CreateTexture(nil,"ARTWORK")
+    footer:SetTexture(media.."AgedGoldEdge")
+    footer:SetAlpha(.66)
+    footer:SetSize(616,2);footer:SetPoint("BOTTOMLEFT",22,50)
     self.settingsFooter=footer
-    self.settingsStatus=label(panel,"",10,.55,.59,.60); self.settingsStatus:SetPoint("BOTTOMLEFT",24,22)
+    self.settingsStatus=label(panel,"",11,unpack(skin.muted)); self.settingsStatus:SetPoint("BOTTOMLEFT",24,22)
     self.previewButton=self:QuietButton(panel,"Preview HUD",126,30,function() self:TogglePreview() end); self.previewButton:SetPoint("BOTTOMRIGHT",-22,14)
     self.moveButton=self:QuietButton(panel,"Move HUD",106,30,function() self.db.locked=not self.db.locked; self:SyncSettings(); self:Render() end); self.moveButton:SetPoint("BOTTOMRIGHT",-158,14)
     panel:SetScript("OnUpdate",function(_,elapsed) self:TickSettings(elapsed) end)
     tinsert(UISpecialFrames,"PaladinTankKitSettings")
-    self.gearView="wardrobe";self:SelectSettingsPage("gear"); self:SyncSettings()
+    self.gearView="wardrobe";self:SelectSettingsPage("appearance"); self:SyncSettings()
 end
 
 function P:TickSettings(elapsed)
     if not self.settings or not self.settings:IsShown() then return end
     for _,row in ipairs(self.toggleRows or {}) do
-        if row.settingsPage:IsShown() and (row.settingsPage~=self.gearOptions or self.settingsPage=="gear") then
-        local key=row.option
-        local target=self.db[key] and 1 or 0
-        row.position=(not self.db.effects or self.db.reducedMotion) and target or ((row.position or target)+(target-(row.position or target))*(1-math.exp(-20*math.min(elapsed or .016,.1))))
-        row.track:SetVertexColor(.88,.72,.43,.12+row.position*.23)
-        row.knob:ClearAllPoints(); row.knob:SetPoint("LEFT",row.track,"LEFT",2+row.position*16,0)
-        row.knob:SetVertexColor(.48+row.position*.47,.53+row.position*.26,.56-row.position*.06)
+        if row.settingsPage:IsVisible() then
+            local target=self.db[row.option] and 1 or 0
+            local immediate=not self.db.effects or self.db.reducedMotion or not self.db.stateAnimations
+            local position=row.position or target
+            if immediate or math.abs(position-target)<.002 then position=target
+            else position=position+(target-position)*(1-math.exp(-25*math.min(elapsed or .016,.1))) end
+            if row.position~=position then
+                row.position=position
+                row.knob:SetPoint("LEFT",row.track,"LEFT",2+position*16,0)
+            end
+            if row.switchTarget~=target then
+                row.switchTarget=target
+                row.track:SetVertexColor(unpack(target==1 and settingsSkin.switchOn or settingsSkin.switchOff))
+                row.knob:SetVertexColor(unpack(target==1 and settingsSkin.knobOn or settingsSkin.knobOff))
+            end
         end
     end
 end
@@ -257,6 +566,26 @@ function P:SyncSettings()
     self.auraChoiceButton.label:SetText("Preferred: "..self:PreferredAura().name)
     self.previewSceneButton.label:SetText("Scene: "..self.previewScenes[self.previewScene or 1])
     self.previewButton.label:SetText(self.preview and "End preview" or "Preview HUD")
+    local previewLayout=self.unitFramePreview and self.unitFramePreviewLayout
+    self.soloFramePreviewButton.label:SetText(previewLayout=="solo" and "End solo preview" or "Preview solo")
+    self.unitFramePreviewButton.label:SetText(previewLayout=="party" and "End party preview" or "Preview party")
+    self.raidLayoutButton.label:SetText("Live layout: "..raidLayouts[self.db.unitFrameRaidLayout].label)
+    self.raidSortButton.label:SetText(self.db.unitFrameRaidSort=="role" and "Sort by role" or "Sort by roster")
+    for layout,button in pairs(self.raidPreviewButtons) do
+        local action=previewLayout==layout and "End " or "Preview "
+        button.label:SetText(action..layout.."-player layout")
+        self.raidScaleLabels[layout]:SetText(math.floor(self.db["unitFrameRaidScale"..layout]*100+.5).."% scale")
+    end
+    self.raidDebuffMode.label:SetText("Debuffs in cards: "..debuffModes[self.db.unitFrameRaidDebuffs][1])
+    for resource,button in pairs(self.raidValueButtons) do
+        local key="unitFrameRaid"..resource.."Text"
+        button.label:SetText(resource.." values: "..valueModes[self.db[key]].label)
+    end
+    self.unitFrameValueButton.label:SetText("Values: "..valueModes[self.db.unitFrameHealthText].label)
+    for key,choice in pairs(self.auraModeButtons) do
+        choice.button.label:SetText(choice.title..": "..choice.modes[self.db[key]][1])
+    end
+    self.frameAuraLimit:SetText(tostring(self.db.unitFrameAuraLimit))
     self.moveButton.label:SetText(self.db.locked and "Move HUD" or "Lock HUD")
     self.diPreferredButton.label:SetText("Preferred: "..(self.db.diPreferred~="" and self.db.diPreferred or "automatic"))
     local status=self:MarkingStatus()

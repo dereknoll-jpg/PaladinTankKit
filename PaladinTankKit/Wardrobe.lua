@@ -1,10 +1,11 @@
 local _,P=...
+local skin=P.skin
 local media="Interface\\AddOns\\PaladinTankKit\\Media\\"
 local slots={1,2,3,15,5,9,10,6,7,8,11,12,13,14,16,17,18}
 local names={"Head","Neck","Shoulders","Back","Chest","Wrists","Hands","Waist","Legs","Feet","Ring 1","Ring 2","Trinket 1","Trinket 2","Weapon","Shield","Libram"}
 local function label(parent,value,size,r,g,b)
     local f=parent:CreateFontString(nil,"OVERLAY");f:SetFont(STANDARD_TEXT_FONT,size or 11,"")
-    f:SetTextColor(r or .88,g or .83,b or .68);f:SetText(value);return f
+    f:SetTextColor(r or skin.ivory[1],g or skin.ivory[2],b or skin.ivory[3]);f:SetText(value);return f
 end
 
 function P:RefreshBisOwnership()
@@ -118,11 +119,10 @@ function P:CreateWardrobe()
     local window=CreateFrame("Frame","PaladinTankKitWardrobe",self.settingsPages.gear,"BackdropTemplate")
     self.wardrobeWindow=window
     window:SetSize(820,600);window:SetScale(.8);window:SetPoint("TOPLEFT",0,-60)
-    window:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
-    window:SetBackdropColor(.025,.033,.046,.99);window:SetBackdropBorderColor(.55,.43,.24,.65)
+    self:ApplyPanelSkin(window,skin.shell,skin.trim)
     local crest=window:CreateTexture(nil,"BACKGROUND");crest:SetTexture(media.."AddonIcon");crest:SetSize(285,285);crest:SetPoint("CENTER",0,-5);crest:SetAlpha(.08)
-    label(window,"THE PROTECTION WARDROBE",20,.95,.81,.50):SetPoint("TOPLEFT",24,-22)
-    label(window,"Your Paladin. Your next upgrades.",11,.58,.64,.68):SetPoint("TOPLEFT",25,-49)
+    label(window,"Protection Wardrobe",22,unpack(skin.ivory)):SetPoint("TOPLEFT",24,-22)
+    label(window,"Pre-raid sets and enchants",12,unpack(skin.muted)):SetPoint("TOPLEFT",25,-49)
     window.profile=self:QuietButton(window,"",230,26,function()
         for index,profile in ipairs(self.bisProfiles)do if profile.key==self.db.bisProfile then self.db.bisProfile=self.bisProfiles[index%#self.bisProfiles+1].key;break end end
         self:RefreshWardrobe(true);self:RefreshFarmList()
@@ -132,7 +132,7 @@ function P:CreateWardrobe()
     window.enchantsButton=self:QuietButton(window,"",150,26,function()
         window.showEnchants=not window.showEnchants;GameTooltip:Hide();self:RefreshWardrobe(false)
     end);window.enchantsButton:SetPoint("TOP",0,-76)
-    window.progress=label(window,"",10,.68,.74,.73);window.progress:SetPoint("BOTTOM",0,6)
+    window.progress=label(window,"",11,unpack(skin.muted));window.progress:SetPoint("BOTTOM",0,6)
     window.completedProfiles={}
     window.completionCrest=window:CreateTexture(nil,"ARTWORK")
     window.completionCrest:SetPoint("RIGHT",window.progress,"LEFT",-5,0)
@@ -181,9 +181,10 @@ function P:CreateWardrobe()
         row.label:ClearAllPoints();row.label:SetPoint("TOPLEFT",43,-2);row.label:SetWidth(162);row.label:SetHeight(26)
         row.label:SetFont(STANDARD_TEXT_FONT,11,"");row.label:SetWordWrap(true);row.label:SetMaxLines(2);row.label:SetJustifyH("LEFT")
         if row.label.SetJustifyV then row.label:SetJustifyV("TOP") end
-        row.source=label(row,"",9,.55,.61,.64);row.source:SetPoint("BOTTOMLEFT",43,3);row.source:SetWidth(162);row.source:SetJustifyH("LEFT");row.source:SetWordWrap(false);row.source:SetMaxLines(1)
+        row.source=label(row,"",10,unpack(skin.muted));row.source:SetPoint("BOTTOMLEFT",43,3);row.source:SetWidth(162);row.source:SetJustifyH("LEFT");row.source:SetWordWrap(false);row.source:SetMaxLines(1)
         row:SetScript("OnEnter",function(button)
             button.hovered=true
+            self:StyleQuietButton(button)
             if not self.db.effects or self.db.reducedMotion or not self.db.stateAnimations then button.glow:SetAlpha(self.db.effects and .12 or 0) end
             local entry=button.itemID and self.bisItems[button.itemID]
             GameTooltip:SetOwner(button,"ANCHOR_TOP")
@@ -207,6 +208,7 @@ function P:CreateWardrobe()
         end)
         row:SetScript("OnLeave",function(button)
             button.hovered=false
+            self:StyleQuietButton(button)
             if not self.db.effects or self.db.reducedMotion or not self.db.stateAnimations then button.glow:SetAlpha(0) end
             GameTooltip:Hide()
         end)
@@ -225,11 +227,12 @@ function P:CreateWardrobe()
         end
         local now=GetTime()
         if window.glintStarted then
-            local phase=(now-window.glintStarted)/.4
+            local phase=(now-window.glintStarted)/skin.release
             window.completionGlint:SetAlpha(phase<1 and .45*math.sin(math.pi*phase) or 0)
             if phase>=1 then window.glintStarted=nil end
         end
-        window:SetAlpha(math.min(1,.5+(now-(window.openedAt or now))*3))
+        local open=math.min(1,(now-(window.openedAt or now))/skin.arrival)
+        window:SetAlpha(.76+.24*(1-(1-open)^3))
         for _,row in ipairs(window.slots)do
             local target=row.hovered and .12 or 0
             row.wardrobeGlow=(row.wardrobeGlow or 0)+(target-(row.wardrobeGlow or 0))*(1-math.exp(-14*math.min(elapsed,.1)))
@@ -241,5 +244,5 @@ end
 function P:ToggleWardrobe()
     if not self.db.enabled or not self.db.farmList or not self:IsForeverNotesClient() then self:Print("Enable the BiS farm list to open the wardrobe.");return end
     if not self.settings then self:ToggleSettings() end
-    self.settings:Show();self:SelectSettingsPage("gear");self:SelectGearView("wardrobe")
+    self.settings:Show();self.gearView="wardrobe";self:SelectSettingsPage("gear")
 end

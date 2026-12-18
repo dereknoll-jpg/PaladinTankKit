@@ -1,0 +1,491 @@
+local _, P = ...
+local skin = P.skin
+local white = "Interface\\Buttons\\WHITE8X8"
+local media = "Interface\\AddOns\\PaladinTankKit\\Media\\"
+local neutral = {.43,.49,.59}
+local healthTrack = {0x14/255,0x13/255,0x16/255}
+-- Health fills match the approved palette. Separate class accents keep
+-- death skulls readable on black.
+local classPalette = {
+    HUNTER  ={fill={0x89/255,0xAF/255,0x61/255},accent={0xA8/255,0xCA/255,0x73/255}},
+    PALADIN ={fill={0xD6/255,0x84/255,0xA9/255},accent={0xD6/255,0x8C/255,0xA2/255}},
+    DRUID   ={fill={0xE8/255,0x78/255,0x23/255},accent={0xDD/255,0x79/255,0x00/255}},
+    WARRIOR ={fill={0xA9/255,0x81/255,0x57/255},accent={0xB9/255,0x94/255,0x5F/255}},
+    SHAMAN  ={fill={0x32/255,0x6A/255,0xC7/255},accent={0x42/255,0x69/255,0xD9/255}},
+    MAGE    ={fill={0x50/255,0xB5/255,0xD2/255},accent={0x6F/255,0xB8/255,0xE0/255}},
+    PRIEST  ={fill={0xEC/255,0xED/255,0xEA/255},accent={0xF7/255,0xEE/255,0xD8/255}},
+    WARLOCK ={fill={0x89/255,0x69/255,0xC7/255},accent={0x83/255,0x7C/255,0xCA/255}},
+    ROGUE   ={fill={0xDF/255,0xD2/255,0x53/255},accent={0xF7/255,0xEE/255,0x61/255}},
+}
+local manaBlue = {.27,.56,.91}
+local manaTrack = {.08,.16,.29}
+local manaType = 0
+local agedBorder = {.48,.32,.19}
+local raidRoleSize, deadPreviewRoleSize = 9, 11
+local roleMedia = {
+    TANK="RaidRoleTank",
+    HEALER="RaidRoleHealer",
+    DAMAGER="RaidRoleDamage",
+}
+local dispelIcons = {
+    Magic="Interface\\Icons\\Spell_Holy_DispelMagic",
+    Poison="Interface\\Icons\\Spell_Nature_NullifyPoison",
+    Disease="Interface\\Icons\\Spell_Nature_NullifyDisease",
+}
+
+local function tint(texture, color, alpha)
+    texture:SetColorTexture(color[1],color[2],color[3],alpha or 1)
+end
+
+local function label(parent, size, color)
+    local font=parent:CreateFontString(nil,"OVERLAY")
+    font:SetFont(STANDARD_TEXT_FONT,size,"OUTLINE")
+    font:SetTextColor(unpack(color))
+    font:SetWordWrap(false)
+    font:SetMaxLines(1)
+    return font
+end
+
+local function newBar(parent, color, reverse)
+    local bar=CreateFrame("StatusBar",nil,parent)
+    bar:SetStatusBarTexture(white)
+    bar:SetStatusBarColor(unpack(color))
+    bar:SetMinMaxValues(0,1)
+    bar:SetValue(0)
+    if reverse and bar.SetReverseFill then bar:SetReverseFill(true) end
+    return bar
+end
+
+local function resourceLabels(parent, bar, size)
+    local number,percent=label(parent,size,skin.ivory),label(parent,size,skin.ivory)
+    number:SetPoint("LEFT",bar,"LEFT",7,0)
+    percent:SetPoint("RIGHT",bar,"RIGHT",-7,0)
+    return number,percent
+end
+
+local function predictionBar(frame, base, reverse, spending, color)
+    local clip=CreateFrame("Frame",nil,base)
+    clip:SetAllPoints(base)
+    clip:SetClipsChildren(true)
+    local growsLeft=reverse~=spending
+    local overlay=newBar(clip,color,growsLeft)
+    overlay:SetWidth(frame.spec.width-2)
+    local side=growsLeft and "RIGHT" or "LEFT"
+    local edge=reverse and "LEFT" or "RIGHT"
+    local fill=base:GetStatusBarTexture()
+    overlay:SetPoint("TOP"..side,fill,"TOP"..edge)
+    overlay:SetPoint("BOTTOM"..side,fill,"BOTTOM"..edge)
+    overlay:Hide()
+    return overlay
+end
+
+local function positionRaidResources(frame, mode)
+    if frame.raidManaText==mode then return end
+    frame.raidManaText=mode
+    local powerTop=mode=="off" and 4 or 10
+    local nameY=powerTop+5
+    frame.raidStrip:SetPoint("TOPRIGHT",frame,"BOTTOMRIGHT",-1,powerTop+10)
+    frame.health:SetPoint("BOTTOMRIGHT",-1,powerTop+10)
+    frame.power:SetPoint("TOPRIGHT",frame,"BOTTOMRIGHT",-1,powerTop)
+    frame.nameLabel:SetPoint("LEFT",frame,"BOTTOMLEFT",29,nameY)
+    frame.nameLabel:SetPoint("RIGHT",frame,"BOTTOMRIGHT",-17,nameY)
+    frame.raidRole:SetPoint("LEFT",frame,"BOTTOMLEFT",5,nameY)
+    frame.raidLeaderLabel:SetPoint("LEFT",frame,"BOTTOMLEFT",18,nameY)
+    frame.dispel:SetPoint("RIGHT",frame,"BOTTOMRIGHT",-6,nameY)
+end
+
+local function createRaidDisplay(frame, ornament)
+    local background=ornament:CreateTexture(nil,"BACKGROUND")
+    background:SetPoint("TOPLEFT",frame,"TOPLEFT",1,-1)
+    background:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-1,1)
+    background:SetColorTexture(.015,.015,.018,1)
+    background:Hide()
+    frame.raidDeadBackground=background
+
+    local skull=ornament:CreateTexture(nil,"ARTWORK")
+    skull:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_8")
+    skull:SetSize(13,13)
+    skull:SetPoint("CENTER",frame.health,"CENTER")
+    skull:Hide()
+    frame.raidSkull=skull
+
+    local role=ornament:CreateTexture(nil,"OVERLAY",nil,2)
+    role:SetSize(raidRoleSize,raidRoleSize)
+    role:Hide()
+    frame.raidRole=role
+    frame.raidLeaderLabel=label(ornament,8,skin.brass)
+    positionRaidResources(frame,"off")
+end
+
+local function applyArtwork(frame, enabled)
+    for _,texture in ipairs(frame.artwork) do texture:SetShown(enabled) end
+    local edge=enabled and agedBorder or skin.edge
+    frame:SetBackdropBorderColor(edge[1],edge[2],edge[3],1)
+end
+
+function P:RefreshUnitFrameArtwork()
+    local enabled=self.db.unitFrameArtwork~=false
+    for _,frames in ipairs({self.unitFrames or {},self.unitFrameSamples or {},self.unitFrameRaidSamples or {}}) do
+        for _,frame in pairs(frames) do applyArtwork(frame,enabled) end
+    end
+    self:UpdateUnitFrameBridges()
+end
+
+function P:CreateUnitFrameDisplay(frame)
+    local spec=frame.spec
+    local compact=spec.unit=="targettarget" or spec.raid
+    local mirrored=not spec.party and spec.side==1
+    local powerTop=compact and 9 or 11
+    local stripTop=powerTop+(spec.raid and 9 or compact and 10 or 12)
+    local inner=mirrored and "RIGHT" or "LEFT"
+    local innerSign=mirrored and -1 or 1
+
+    frame:SetBackdrop({bgFile=white,edgeFile=white,edgeSize=1})
+    frame:SetBackdropColor(skin.panel[1],skin.panel[2],skin.panel[3],1)
+    frame.artwork={}
+
+    local strip=frame:CreateTexture(nil,"ARTWORK")
+    strip:SetPoint("BOTTOMLEFT",1,1)
+    strip:SetPoint("TOPRIGHT",frame,"BOTTOMRIGHT",-1,stripTop)
+    tint(strip,skin.raised)
+    if spec.raid then frame.raidStrip=strip end
+
+    frame.health=newBar(frame,neutral,mirrored)
+    frame.health:SetPoint("TOPLEFT",1,-1)
+    frame.health:SetPoint("BOTTOMRIGHT",-1,stripTop)
+    local emptyHealth=frame.health:CreateTexture(nil,"BACKGROUND")
+    emptyHealth:SetAllPoints()
+    tint(emptyHealth,healthTrack)
+    frame.power=newBar(frame,manaBlue,mirrored)
+    frame.power:SetPoint("BOTTOMLEFT",1,1)
+    frame.power:SetPoint("TOPRIGHT",frame,"BOTTOMRIGHT",-1,powerTop)
+    local powerTrack=frame.power:CreateTexture(nil,"BACKGROUND")
+    powerTrack:SetAllPoints()
+    tint(powerTrack,manaTrack)
+    local ornament=CreateFrame("Frame",nil,frame)
+    ornament:SetAllPoints(frame)
+    ornament:SetFrameLevel(frame.health:GetFrameLevel()+3)
+    ornament:EnableMouse(false)
+    frame.healthLabel,frame.healthPercentLabel=resourceLabels(ornament,frame.health,compact and 10 or 13)
+    if spec.raid then
+        -- Three centered debuff icons occupy 40 pixels of the 116-pixel card.
+        frame.healthLabel:SetWidth(29)
+        frame.healthLabel:SetJustifyH("LEFT")
+        frame.healthPercentLabel:SetWidth(29)
+        frame.healthPercentLabel:SetJustifyH("RIGHT")
+    end
+    frame.powerLabel,frame.powerPercentLabel=resourceLabels(ornament,frame.power,compact and 8 or 10)
+    frame.statusLabel=label(ornament,compact and 8 or 10,skin.ivory)
+    frame.statusLabel:SetPoint("CENTER",frame.health,"CENTER")
+
+    frame.nameLabel=label(ornament,compact and 8 or 10,skin.ivory)
+    local outer=mirrored and "LEFT" or "RIGHT"
+    frame.nameLabel:SetPoint(inner,frame,"BOTTOM"..inner,6*innerSign,(powerTop+stripTop)/2)
+    if not spec.raid then
+        local crest=ornament:CreateTexture(nil,"OVERLAY")
+        crest:SetTexture(media.."UnitFrameCrest")
+        local crestSize=compact and 9 or 12
+        crest:SetSize(crestSize,crestSize)
+        crest:SetPoint("CENTER",frame,"BOTTOM",0,(powerTop+stripTop)/2)
+        crest:SetAlpha(.9)
+        frame.artwork[#frame.artwork+1]=crest
+        frame.nameLabel:SetPoint(outer,crest,inner,-3*innerSign,0)
+    end
+    frame.nameLabel:SetJustifyH(inner)
+
+    frame.dispel=ornament:CreateTexture(nil,"OVERLAY",nil,2)
+    frame.dispel:SetSize(compact and 8 or 11,compact and 8 or 11)
+    frame.dispel:SetPoint(outer,frame,"BOTTOM"..outer,-7*innerSign,(powerTop+stripTop)/2)
+    frame.dispel:Hide()
+    frame.dispelEdge=ornament:CreateTexture(nil,"OVERLAY",nil,1)
+    frame.dispelEdge:SetPoint("TOP"..inner,frame,"TOP"..inner,1*innerSign,-1)
+    frame.dispelEdge:SetPoint("BOTTOM"..outer,frame,"BOTTOM"..inner,3*innerSign,4)
+    tint(frame.dispelEdge,skin.amber)
+    frame.dispelEdge:Hide()
+
+    if spec.raid then createRaidDisplay(frame,ornament) end
+
+    local rim=ornament:CreateTexture(nil,"OVERLAY",nil,1)
+    rim:SetTexture(media.."AgedGoldEdge")
+    rim:SetPoint("TOPLEFT",frame,"TOPLEFT",1,0)
+    rim:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-1,0)
+    rim:SetHeight(spec.raid and 1 or 2)
+    rim:SetAlpha(spec.raid and .67 or .92)
+    frame.artwork[#frame.artwork+1]=rim
+    if not spec.raid then
+        local lower=ornament:CreateTexture(nil,"OVERLAY",nil,1)
+        lower:SetTexture(media.."AgedGoldEdge")
+        lower:SetPoint("BOTTOMLEFT",frame,"BOTTOMLEFT",1,0)
+        lower:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-1,0)
+        lower:SetHeight(1)
+        lower:SetAlpha(.64)
+        frame.artwork[#frame.artwork+1]=lower
+    end
+
+    local cornerSize=spec.raid and 5 or compact and 8 or 10
+    for _,vertical in ipairs({"TOP","BOTTOM"}) do
+        for _,horizontal in ipairs({"LEFT","RIGHT"}) do
+            local corner=ornament:CreateTexture(nil,"OVERLAY",nil,3)
+            corner:SetTexture(media.."UnitFrameCorner")
+            corner:SetSize(cornerSize,cornerSize)
+            corner:SetPoint(vertical..horizontal,frame,vertical..horizontal)
+            local left=horizontal=="LEFT"
+            local top=vertical=="TOP"
+            corner:SetTexCoord(left and 0 or 1,left and 1 or 0,top and 0 or 1,top and 1 or 0)
+            corner:SetAlpha(spec.raid and .78 or .94)
+            frame.artwork[#frame.artwork+1]=corner
+        end
+    end
+    applyArtwork(frame,self.db.unitFrameArtwork~=false)
+end
+
+function P:CreateUnitFramePredictions(frame)
+    local spec=frame.spec
+    frame.incomingHeal=predictionBar(frame,frame.health,not spec.party and spec.side==1,false,{.40,.82,.62})
+    if spec.unit=="player" then
+        frame.pendingMana=predictionBar(frame,frame.power,false,true,{.91,.68,.37})
+    end
+end
+
+local function abbreviated(value)
+    if value>=1000000 then return string.format("%.1fM",value/1000000) end
+    if value>=10000 then return string.format("%.1fk",value/1000) end
+    return tostring(math.floor(value))
+end
+
+local function available(self, ok, value, minimum)
+    return ok and (not self:Readable(value) or (self:Number(value) and value>=minimum))
+end
+
+local function drawNumber(font, format, ...)
+    if not pcall(font.SetFormattedText,font,format,...) then font:SetText("") end
+end
+
+local function setBar(self, bar, number, percentLabel, status, interpolation, currentOK, current, maxOK, maximum, unit, isMana, mode)
+    local hasCurrent=available(self,currentOK,current,0)
+    local hasMax=available(self,maxOK,maximum,1)
+    if status or not (hasCurrent and hasMax) or not pcall(bar.SetMinMaxValues,bar,0,maximum)
+        or not pcall(bar.SetValue,bar,current,interpolation) then
+        bar:SetMinMaxValues(0,1)
+        bar:SetValue(0)
+    end
+    if status or not hasCurrent or mode=="off" then
+        number:SetText("");percentLabel:SetText("")
+    else
+        local currentReadable=self:Readable(current)
+        if mode=="percent" then number:SetText("")
+        elseif currentReadable then number:SetText(abbreviated(current))
+        else drawNumber(number,"%.0f",current) end
+        local hasPercent, percent=false,nil
+        if mode~="number" and hasMax then
+            if currentReadable and self:Readable(maximum) then
+                hasPercent,percent=true,math.min(1,current/maximum)*100
+            elseif CurveConstants and CurveConstants.ScaleTo100 then
+                local curve=CurveConstants.ScaleTo100
+                if isMana then hasPercent,percent=pcall(UnitPowerPercent,unit,manaType,false,curve)
+                else hasPercent,percent=pcall(UnitHealthPercent,unit,false,curve) end
+                hasPercent=available(self,hasPercent,percent,0)
+            end
+        end
+        if hasPercent then drawNumber(percentLabel,"%.0f%%",percent)
+        else percentLabel:SetText("") end
+    end
+    -- Keep the snapshot for display only. Native widgets accept restricted
+    -- arguments without exposing the values to Lua arithmetic or formatting.
+    if not hasCurrent then current=nil end
+    if not hasMax then maximum=nil end
+    return current,maximum,hasCurrent,hasMax
+end
+
+local function visibleClass(self, unit, isKnownPlayer)
+    local player=self:Call(UnitIsPlayer,unit)
+    if player~=true and (player==false or not isKnownPlayer) then return end
+    local ok,_,class=pcall(UnitClass,unit)
+    if ok and self:Readable(class) and type(class)=="string" then return class end
+end
+
+local function classColor(self, class, useAccent)
+    local palette=classPalette[class]
+    if palette then return unpack(useAccent and palette.accent or palette.fill) end
+    local color=class and self:Field(RAID_CLASS_COLORS,class)
+    local r,g,b=self:Field(color,"r"),self:Field(color,"g"),self:Field(color,"b")
+    if self:Number(r) and self:Number(g) and self:Number(b) then
+        local gray=.2126*r+.7152*g+.0722*b
+        local base=.14+.40*gray
+        return base+.35*r,base+.35*g,base+.35*b
+    end
+    return unpack(neutral)
+end
+
+local function paintRaidMarkers(self, frame, class, dead, reset, sample)
+    frame.raidDeadBackground:SetShown(dead)
+    frame.raidSkull:SetShown(dead)
+    if dead then
+        local r,g,b=classColor(self,class,true)
+        frame.raidSkull:SetVertexColor(r,g,b,.96)
+    end
+
+    if frame.raidRosterPainted and not reset then return end
+    frame.raidRosterPainted=true
+    local unit=frame.spec.unit
+    local role,leader,assistant
+    if sample then
+        role,leader,assistant=sample.role,sample.leader,sample.assistant
+        local size=dead and deadPreviewRoleSize or raidRoleSize
+        frame.raidRole:SetSize(size,size)
+    else
+        role=self:GetRaidUnitRole(unit)
+        leader=self:Call(UnitIsGroupLeader,unit)==true
+        assistant=self:Call(UnitIsGroupAssistant,unit)==true
+    end
+    local texture=roleMedia[role]
+    frame.raidLeaderLabel:SetText(leader and "L" or assistant and "A" or "")
+    if texture and role~=frame.raidRoleKey then
+        frame.raidRole:SetTexture(media..texture)
+    end
+    frame.raidRoleKey=texture and role or nil
+    frame.raidRole:SetShown(texture~=nil)
+end
+
+function P:ShowUnitFrameStats(frame)
+    local tip=self.unitFrameStats
+    if not tip then
+        tip=CreateFrame("Frame",nil,UIParent,"BackdropTemplate")
+        tip:SetFrameStrata("TOOLTIP")
+        tip:SetClampedToScreen(true)
+        tip:EnableMouse(false)
+        self:ApplyPanelSkin(tip,skin.shell,skin.trim)
+        tip.lines={label(tip,14,skin.brass),label(tip,12,skin.ivory),
+            label(tip,12,skin.ivory),label(tip,11,skin.amber),label(tip,11,skin.muted)}
+        self.unitFrameStats=tip
+    end
+    if tip.owner~=frame then
+        tip:ClearAllPoints();tip:SetPoint("BOTTOM",frame,"TOP",0,5)
+        tip.owner=frame
+    end
+    local function stat(font, title, current, maximum, hasCurrent, hasMax)
+        if hasCurrent and hasMax then drawNumber(font,"%s  %.0f / %.0f",title,current,maximum)
+        elseif hasMax then drawNumber(font,"%s  Max %.0f",title,maximum)
+        elseif hasCurrent then drawNumber(font,"%s  %.0f",title,current)
+        else font:SetText(title.."  Unavailable") end
+    end
+    local lines=tip.lines
+    lines[1]:SetText(frame.statsName or "Unit")
+    stat(lines[2],"Health",frame.currentHealth,frame.maximumHealth,frame.hasCurrentHealth,frame.hasMaxHealth)
+    if frame.showManaInTooltip then
+        stat(lines[3],"Mana",frame.currentMana,frame.maximumMana,frame.hasCurrentMana,frame.hasMaxMana)
+    end
+    lines[4]:SetText(frame.dispelKind and "Dispellable "..frame.dispelKind or "")
+    lines[5]:SetText(frame.isSample and "Layout preview" or "")
+    local visible={true,true,frame.showManaInTooltip,frame.dispelKind~=nil,frame.isSample}
+    local y=8
+    for index,font in ipairs(lines) do
+        font:SetShown(not not visible[index])
+        if visible[index] then
+            font:ClearAllPoints();font:SetPoint("TOPLEFT",tip,"TOPLEFT",10,-y)
+            y=y+(index==1 and 18 or 15)
+        end
+    end
+    tip:SetSize(208,y+6)
+    tip:Show()
+end
+
+function P:HideUnitFrameStats(frame)
+    local tip=self.unitFrameStats
+    if tip and tip.owner==frame then tip.owner=nil;tip:Hide() end
+end
+
+function P:UpdateUnitFrameDispel(frame, kind)
+    frame.dispelKind=kind or nil
+    frame.dispel:SetShown(not not kind)
+    frame.dispelEdge:SetShown(not not kind)
+    if kind then frame.dispel:SetTexture(dispelIcons[kind]) end
+end
+
+local function showPrediction(self, bar, amount, maximum)
+    -- Solid fills and prediction spans share native status bars. The prediction
+    -- follows the current fill edge and clips to the same meter's bounds.
+    local visible=available(self,true,amount,1) and available(self,true,maximum,1)
+        and pcall(bar.SetMinMaxValues,bar,0,maximum) and pcall(bar.SetValue,bar,amount)
+    bar:SetShown(not not visible)
+end
+
+local function castingManaCost(self)
+    local ok,name,_,_,startTime,endTime,_,_,_,id=pcall(UnitCastingInfo,"player")
+    if not ok or (self:Readable(name) and name==nil) then return end
+    local now=GetTime()
+    if self:Number(endTime) and (endTime<=now*1000 or (self:Number(startTime) and endTime<=startTime)) then return end
+    if not self:Number(id) then
+        local pending=self.pendingCast
+        if not pending or now-pending.at>10 then return end
+        if self:Number(startTime) and math.abs(pending.at-startTime/1000)>.75 then return end
+        id=pending.id
+    end
+    if self:Number(id) then return self:GetFrameSpellManaCost(id) end
+end
+
+local function updatePredictions(self, frame, status, sample)
+    local amount
+    if sample and not status then amount=math.floor(sample.healthMax*.16)
+    elseif not status then
+        local ok,predicted=pcall(UnitGetIncomingHeals,frame.spec.unit)
+        if ok then amount=predicted end
+    end
+    if frame.incomingHeal then
+        showPrediction(self,frame.incomingHeal,amount,frame.maximumHealth)
+    end
+
+    if not frame.pendingMana then return end
+    local cost,percent
+    if sample then cost=math.floor(sample.manaMax*.18)
+    elseif not status and frame.showManaInTooltip then cost,percent=castingManaCost(self) end
+    local maximum=frame.maximumMana
+    if percent then maximum=100 end
+    showPrediction(self,frame.pendingMana,cost or percent,maximum)
+end
+
+function P:PaintUnitFrameDisplay(frame, name, status, reset, sample)
+    local unit=frame.spec.unit
+    frame.statsName=type(name)=="string" and name or nil
+    frame.nameLabel:SetText(frame.statsName or (unit=="targettarget" and "Target of target" or ""))
+    local raid=frame.spec.raid~=nil
+    local healthText,powerText=self.db.unitFrameHealthText,self.db.unitFrameHealthText
+    if raid then
+        if sample then status=sample.status or (sample.dead and "Dead") or status end
+        healthText,powerText=self.db.unitFrameRaidHealthText or "off",self.db.unitFrameRaidManaText or "off"
+        positionRaidResources(frame,powerText)
+    end
+    local dead=raid and status=="Dead"
+    frame.nameLabel:SetShown(not raid or self.db.unitFrameRaidName~=false)
+    frame.statusLabel:SetText(not dead and status or "")
+    local class=sample and sample.class or visibleClass(self,unit,unit=="player" or frame.spec.party~=nil or raid)
+    frame.health:SetStatusBarColor(classColor(self,class))
+    if raid then paintRaidMarkers(self,frame,class,dead,reset,sample) end
+    local interpolation=not reset and not InCombatLockdown() and self.db.effects and self.db.stateAnimations and not self.db.reducedMotion
+        and Enum and Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.ExponentialEaseOut or 0
+
+    local healthOK,health,maximumOK,maximum,manaOK,mana,manaMaxOK,manaMax
+    local activePower
+    if sample then
+        healthOK,health,maximumOK,maximum=true,sample.health,true,sample.healthMax
+        manaOK,mana,manaMaxOK,manaMax=true,sample.mana,true,sample.manaMax
+    else
+        healthOK,health=pcall(UnitHealth,unit,false)
+        maximumOK,maximum=pcall(UnitHealthMax,unit)
+        manaOK,mana=pcall(UnitPower,unit,manaType)
+        manaMaxOK,manaMax=pcall(UnitPowerMax,unit,manaType)
+        activePower=self:Call(UnitPowerType,unit)
+    end
+    frame.currentHealth,frame.maximumHealth,frame.hasCurrentHealth,frame.hasMaxHealth=
+        setBar(self,frame.health,frame.healthLabel,frame.healthPercentLabel,status,interpolation,
+            healthOK,health,maximumOK,maximum,unit,false,healthText)
+    local hasMana=(activePower==nil or activePower==manaType) and manaMaxOK
+        and (not self:Readable(manaMax) or (self:Number(manaMax) and manaMax>0))
+    frame.power:SetShown(not not (hasMana and not dead))
+    frame.currentMana,frame.maximumMana,frame.hasCurrentMana,frame.hasMaxMana=
+        setBar(self,frame.power,frame.powerLabel,frame.powerPercentLabel,status,interpolation,
+            hasMana and manaOK,mana,hasMana and manaMaxOK,manaMax,unit,true,powerText)
+    frame.showManaInTooltip=hasMana
+    updatePredictions(self,frame,status,sample)
+    if self.unitFrameStats and self.unitFrameStats.owner==frame then self:ShowUnitFrameStats(frame) end
+end

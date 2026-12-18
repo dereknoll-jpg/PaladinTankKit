@@ -148,12 +148,14 @@ function P:RenderTankBuffAlerts(now)
         self.lastBuffAlertSound=now
         if type(PlaySound)=="function" then pcall(PlaySound,SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959,"Master") end
     end
-    local pulse=urgent and not self.db.reducedMotion and (.5+.5*math.sin(now*6)) or 1
-    self.warning:SetAlpha(urgent and (.58+.42*pulse) or 1)
-    self.warning:SetTextColor(1,urgent and .38 or .64,urgent and .12 or .40)
+    local animated=urgent and self.db.effects and self.db.stateAnimations and not self.db.reducedMotion
+    local pulse=animated and (.5+.5*math.sin(now*6)) or 1
+    self.warning:SetAlpha(urgent and (.82+.18*pulse) or 1)
+    if urgent then self.warning:SetTextColor(1,.62,.34)
+    else self.warning:SetTextColor(unpack(self.skin.amber)) end
     if self.warningUrgent~=urgent then
         self.warning:SetFont(STANDARD_TEXT_FONT,urgent and 13 or 10,"OUTLINE")
         self.warningUrgent=urgent
     end
-    self.warningGlow:SetAlpha(urgent and (.10+.16*pulse) or 0)
+    self.warningGlow:SetAlpha(urgent and self.db.effects and (.08+.09*pulse) or 0)
 end

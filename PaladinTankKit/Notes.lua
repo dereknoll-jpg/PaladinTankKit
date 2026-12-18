@@ -1,4 +1,13 @@
 local _, PTK = ...
+local skin = PTK.skin
+local bossUnits = {"target", "boss1", "boss2", "boss3", "boss4", "boss5"}
+
+local function paintNoteBody(self, body, name)
+    if self.noteBodySource==body and self.noteBodyName==name then return end
+    self.noteBodySource,self.noteBodyName=body,name
+    local text=body:gsub("^Plan:%s*",""):gsub("{skull}","Skull"):gsub("{cross}","Cross")
+    self.noteBody:SetText(name and (text.."  |  "..name) or text)
+end
 
 function PTK:CurrentBossNote()
     if not self.db.enabled or not self.db.bossNotes then return nil end
@@ -6,7 +15,7 @@ function PTK:CurrentBossNote()
     if not self:IsForeverNotesClient() then return nil end
     local instanceID, kind = self:Instance()
     if kind ~= "party" then return nil end
-    for _, unit in ipairs({"target", "boss1", "boss2", "boss3", "boss4", "boss5"}) do
+    for _, unit in ipairs(bossUnits) do
         if self:Call(UnitExists, unit) == true and self:Call(UnitIsDeadOrGhost, unit) == false then
             local _, npcID, name = self:UnitIdentity(unit)
             if not name then name=self:Call(UnitName,unit) end
@@ -63,13 +72,12 @@ function PTK:CreateNotesUI()
     card:SetSize(720, 28); card:SetPoint("TOP", self.frame, "BOTTOM", 0, -8)
     card:SetClampedToScreen(true)
     card:EnableMouse(true)
-    card:SetBackdrop({bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1})
-    card:SetBackdropColor(0.035, 0.04, 0.05, 0.97); card:SetBackdropBorderColor(0.55, 0.45, 0.26, 0.35)
+    self:ApplyPanelSkin(card,skin.shell,skin.trim)
     self.noteBody = card:CreateFontString(nil, "OVERLAY")
     self.noteBody:SetFont(STANDARD_TEXT_FONT, 11, "")
     self.noteBody:SetPoint("LEFT", 10, 0); self.noteBody:SetWidth(591)
     self.noteBody:SetJustifyH("LEFT"); self.noteBody:SetWordWrap(false); self.noteBody:SetMaxLines(1)
-    self.noteBody:SetTextColor(0.9, 0.85, 0.73)
+    self.noteBody:SetTextColor(unpack(skin.ivory))
     card:SetScript("OnEnter", function()
         local note = self:CurrentBossNote()
         if not note then return end
@@ -102,7 +110,7 @@ function PTK:RenderNotes(note,provided)
         self.notesCard:ClearAllPoints();self.notesCard:SetPoint("TOP",self.frame,"BOTTOM",0,-8)
         self.notesCard:SetAlpha(1);self.noteShareButton.label:SetText("Preview")
         self.noteShareButton.glow:SetAlpha(0)
-        if note then self.noteBody:SetText((note.note:gsub("^Plan:%s*",""):gsub("{skull}","Skull"):gsub("{cross}","Cross"))) end
+        if note then paintNoteBody(self,note.note) end
         return
     end
     if note ~= self.displayedNote then
@@ -115,10 +123,10 @@ function PTK:RenderNotes(note,provided)
     if not cue then self.dismissedCue=nil end
     local showCue=note and cue and cue.plan==note and cue.key~=self.dismissedCue
     self:AnimateNotes(note ~= nil and (self.notesOpen or showCue), GetTime())
-    self.noteShareButton.label:SetText(self.preview and "Preview" or "Share party")
-    self.noteShareButton.glow:SetAlpha(self.db.effects and note and not self.preview and .10 or 0)
+    self.noteShareButton.label:SetText("Share party")
+    self.noteShareButton.glow:SetAlpha(self.db.effects and note and .10 or 0)
     if note then
         local body=showCue and cue.text or note.note
-        self.noteBody:SetText((body:gsub("^Plan:%s*",""):gsub("{skull}", "Skull"):gsub("{cross}", "Cross")).."  |  "..note.name)
+        paintNoteBody(self,body,note.name)
     end
 end

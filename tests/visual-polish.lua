@@ -11,7 +11,7 @@ check(p.sealTile.rim.texture:find("MetalRim",1,true) and p.sealTile.inset.alpha>
 check(p.statusTiles.iron.rim.texture:find("MetalRim",1,true),"Fixed protection badges share the same material")
 check(p.markDock.alpha==1 and p.markBridge.alpha==1,"Skull and X are visually mounted to the rail")
 check(p.skull.point[4]==skullX and p.skull.point[5]==skullY and p.cross.point[4]==crossX and p.cross.point[5]==crossY,"Combat styling never moves the secure mark buttons")
-check(p.statusTiles.iron.sweep.alpha>0 and p.statusTiles.iron.scale>1,"A new protection application gets a bounded arrival sweep")
+check(p.statusTiles.iron.sweep.alpha>0 and p.statusTiles.iron.scale==1,"A new protection application gets an arrival sweep with a fixed click surface")
 for i=1,50 do render(.016)end
 check(p.statusTiles.iron.sweep.alpha==0 and p.statusTiles.iron.scale==1,"Arrival light settles instead of looping forever")
 local railText,badgeText=p.sealTile.count,p.statusTiles.iron.count

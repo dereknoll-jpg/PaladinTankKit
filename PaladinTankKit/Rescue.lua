@@ -1,4 +1,5 @@
 local _,P=...
+local skin=P.skin
 local minimum={PRIEST=10,PALADIN=12,SHAMAN=12,DRUID=12}
 local media="Interface\\AddOns\\PaladinTankKit\\Media\\"
 local dockWidth, dockHeight = 38, 28
@@ -162,7 +163,7 @@ function P:RescueStatus(now)
             end
         end
         if state.ready then
-            local remaining,start,duration=self:ReadCooldown(19752)
+            local _,start,duration=self:ReadCooldown(19752)
             if not self:Number(start) or not self:Number(duration) then state.ready=false;state.reason="Readiness unavailable"
             elseif duration>1.5 and start+duration>now then state.ready=false;state.reason="On cooldown" end
             local usable=self:Call(C_Spell and C_Spell.IsSpellUsable or IsUsableSpell,19752)
@@ -175,17 +176,36 @@ end
 
 local function rescueArt(b,bridgeWidth)
     b.dock=b:CreateTexture(nil,"BACKGROUND",nil,-3);b.dock:SetAllPoints()
-    b.dock:SetTexture(media.."IconFace");b.dock:SetVertexColor(.035,.044,.055,.95)
+    b.dock:SetTexture(media.."IconFace");b.dock:SetVertexColor(skin.shell[1],skin.shell[2],skin.shell[3],.95)
     b.bridge=b:CreateTexture(nil,"BACKGROUND",nil,-4)
-    b.bridge:SetTexture(media.."Rail");b.bridge:SetVertexColor(.84,.67,.37,.45)
+    b.bridge:SetTexture(media.."Rail");b.bridge:SetVertexColor(skin.brass[1],skin.brass[2],skin.brass[3],.42)
     b.bridge:SetPoint("RIGHT",b,"LEFT");b.bridge:SetSize(bridgeWidth,2)
     b.icon=b:CreateTexture(nil,"ARTWORK");b.icon:SetPoint("CENTER");b.icon:SetSize(24,24)
     b.icon:SetTexture(media.."RescueIcon")
     b.rim=b:CreateTexture(nil,"OVERLAY");b.rim:SetAllPoints();b.rim:SetTexture(media.."MetalRim")
     b.glow=b:CreateTexture(nil,"BACKGROUND",nil,-2);b.glow:SetPoint("CENTER");b.glow:SetSize(46,46)
-    b.glow:SetTexture(media.."Halo");b.glow:SetBlendMode("ADD");b.glow:SetVertexColor(1,.48,.18)
-    b.label=b:CreateFontString(nil,"OVERLAY");b.label:SetFont(STANDARD_TEXT_FONT,8,"OUTLINE")
+    b.glow:SetTexture(media.."Halo");b.glow:SetBlendMode("ADD");b.glow:SetVertexColor(unpack(skin.brass))
+    b.label=b:CreateFontString(nil,"OVERLAY");b.label:SetFont(STANDARD_TEXT_FONT,9,"OUTLINE")
     b.label:SetPoint("TOP",b,"BOTTOM",0,-2);b.label:SetText("DI unavailable")
+end
+
+function P:PositionRescueDock(sideDocks)
+    local button, layout = self.rescueButton, self.layout
+    if not button or InCombatLockdown() then return end
+    local railEnd = layout.start + layout.length
+    local center = sideDocks and layout.width + layout.dockOverhang - dockWidth/2 or railEnd + layout.rescueOffset
+    if button.dockCenter == center then return end
+    button.dockCenter = center
+    button:ClearAllPoints()
+    button:SetPoint("CENTER", self.frame, "TOPLEFT", center, layout.y)
+    local bridgeWidth = center - dockWidth/2 - railEnd
+    button.bridge:SetWidth(bridgeWidth)
+    if self.previewRescue then self.previewRescue.bridge:SetWidth(bridgeWidth) end
+    for _, art in ipairs({button,self.previewRescue}) do
+        art.label:ClearAllPoints()
+        if sideDocks then art.label:SetPoint("TOPRIGHT",art,"BOTTOMRIGHT",0,-3)
+        else art.label:SetPoint("TOP",art,"BOTTOM",0,-2) end
+    end
 end
 
 function P:CreateRescue()
@@ -197,7 +217,6 @@ function P:CreateRescue()
     local layout=self.layout
     local bridgeWidth=layout.rescueOffset-dockWidth/2
     b:SetSize(dockWidth,dockHeight)
-    b:SetPoint("CENTER",self.frame,"TOPLEFT",layout.start+layout.length+layout.rescueOffset,layout.y)
     b:RegisterForClicks("LeftButtonUp","RightButtonUp","MiddleButtonUp")
     b:SetAttribute("useOnKeyDown",false)
     rescueArt(b,bridgeWidth)
@@ -206,6 +225,7 @@ function P:CreateRescue()
     sample:SetSize(dockWidth,dockHeight);sample:SetPoint("CENTER",b,"CENTER")
     sample:SetFrameLevel(b:GetFrameLevel()+2);sample:EnableMouse(true)
     rescueArt(sample,bridgeWidth)
+    self:PositionRescueDock(false)
     sample:SetScript("OnEnter",function()
         local scene=self:PreviewSample()
         if not scene then return end
@@ -240,16 +260,15 @@ local function showRescueArt(self,b,state,now,preview)
     elseif b.lastReady==false then b.readySince=now end
     b.lastReady=state.ready
     local age=b.readySince and now-b.readySince
-    if age and age>=.45 then b.readySince=nil;age=nil end
+    if age and age>=skin.release then b.readySince=nil;age=nil end
     local mounted=self.db.metalSkin and 1 or 0
     b.icon:SetAlpha(state.ready and 1 or .54)
     b.dock:SetAlpha(mounted);b.bridge:SetAlpha(mounted);b.rim:SetAlpha(mounted)
-    b.rim:SetVertexColor(state.ready and 1 or .84,state.ready and .81 or .67,state.ready and .48 or .37,
-        state.ready and 1 or .7)
-    local emphasis=age and .18*math.sin(math.pi*age/.45) or 0
-    b.glow:SetAlpha(self.db.effects and state.ready and (.20+emphasis) or 0)
+    b.rim:SetVertexColor(unpack(state.ready and skin.brass or skin.trim))
+    local emphasis=age and .12*math.sin(math.pi*age/skin.release) or 0
+    b.glow:SetAlpha(self.db.effects and state.ready and (.12+emphasis) or 0)
     b.label:SetAlpha(1);b.label:SetText(state.ready and "DI ready" or "DI unavailable")
-    b.label:SetTextColor(state.ready and 1 or .76,state.ready and .81 or .73,state.ready and .48 or .66)
+    b.label:SetTextColor(unpack(state.ready and skin.brass or skin.muted))
 end
 
 function P:RenderRescue(now,scene)

@@ -172,7 +172,7 @@ B(d, "Guard Fengus", "tribute route: avoid this patrol.", {manualOrder = true})
 B(d, "Guard Slip'kik", "tribute route: trap him rather than kill him.", {manualOrder = true})
 B(d, "Captain Kromcrush", "agree on tribute or clear; watch Retaliation.", {manualOrder = true})
 B(d, "King Gordok", "Gordok first; control Cho'Rush and leave him alive.", first)
-local cho = B(d, "Cho'Rush the Observer", "control Cho'Rush; kill Gordok instead.", {neverAutoMark = true})
+B(d, "Cho'Rush the Observer", "control Cho'Rush; kill Gordok instead.", {neverAutoMark = true})
 
 d = D(329, "Stratholme", calc .. "stratholme")
 d.wings = {"Stratholme Main Gate", "Stratholme Service Gate"}

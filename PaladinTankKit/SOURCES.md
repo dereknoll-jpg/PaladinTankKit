@@ -94,7 +94,7 @@ Shield durability is checked only for the equipped offhand item (slot 17). The i
 
 ## Addon emblem in 0.4.1
 
-The original gold shield-and-hammer emblem was generated for this project on November 19, 2026. Its master and PNG exports are under `Branding` in the development project. The 400 x 400 PNG export follows CurseForge's [project logo guidance](https://support.curseforge.com/support/solutions/articles/9000199552-project-submission-guide-and-tips). The packaged 128 x 128 `Media/AddonIcon.tga` is a resized format conversion of that same artwork, selected by the TOC's IconTexture metadata. No original Blizzard spell icon was modified or included in this emblem. The generated master is retained and exports can be rebuilt with `scripts/export-branding.ps1`.
+The original gold shield-and-hammer emblem was generated for this project on November 19, 2026. Its master and PNG exports are under `Branding` in the development project. The 400 x 400 PNG export follows CurseForge's [project logo guidance](https://support.curseforge.com/support/solutions/articles/9000199552-project-submission-guide-and-tips). The packaged 256 x 256 `Media/AddonIcon.tga` is a resized format conversion of that same artwork, selected by the TOC's IconTexture metadata. No original Blizzard spell icon was modified or included in this emblem. The generated master is retained and exports can be rebuilt with `scripts/export-branding.ps1`.
 
 ## Version 1.0 behavior and validation
 

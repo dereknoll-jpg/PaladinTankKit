@@ -1,10 +1,15 @@
 local _, PTK = ...
-local gold = {0.94, 0.78, 0.47}
+local skin = PTK.skin
+local timerViews = {}
+for _,key in ipairs(PTK.timerKeys) do
+    timerViews[key]={option="track"..key:sub(1,1):upper()..key:sub(2)}
+end
+local gold = skin.brass
 
 local function text(parent, size, r, g, b)
     local label = parent:CreateFontString(nil, "OVERLAY")
     label:SetFont(STANDARD_TEXT_FONT, size, "OUTLINE")
-    label:SetTextColor(r or 0.88, g or 0.88, b or 0.87)
+    label:SetTextColor(r or skin.ivory[1], g or skin.ivory[2], b or skin.ivory[3])
     return label
 end
 
@@ -15,7 +20,7 @@ local function tooltip(frame, title, body)
         GameTooltip:SetText(type(title) == "function" and title() or title, gold[1], gold[2], gold[3])
         local detail=type(body)=="function" and body() or body
         if frame.timerOption then detail=detail.."\nMiddle-click: hide. /ptk restore: restore all." end
-        GameTooltip:AddLine(detail, 0.85, 0.85, 0.85, true)
+        GameTooltip:AddLine(detail, skin.ivory[1], skin.ivory[2], skin.ivory[3], true)
         GameTooltip:Show()
     end)
     frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -24,13 +29,14 @@ end
 local function tile(parent, texture, size)
     local frame = CreateFrame("Button", nil, parent)
     frame:SetSize(size, size)
+    frame:SetScale(1)
     frame.bg = frame:CreateTexture(nil, "BACKGROUND", nil, 0)
     frame.bg:SetAllPoints(); frame.bg:SetTexture("Interface\\AddOns\\PaladinTankKit\\Media\\IconFace")
-    frame.bg:SetVertexColor(0.025, 0.025, 0.03, 0.96)
+    frame.bg:SetVertexColor(skin.shell[1], skin.shell[2], skin.shell[3], 0.96)
     frame.icon = frame:CreateTexture(nil, "ARTWORK", nil, 0)
     frame.icon:SetPoint("TOPLEFT", 1, -1); frame.icon:SetPoint("BOTTOMRIGHT", -1, 1)
     frame.icon:SetTexture(texture); frame.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    -- Soft corners and fine numerals match the study without replacing spell art.
+    -- Match the tile profile while preserving the game's spell illustrations.
     if frame.CreateMaskTexture and frame.icon.AddMaskTexture then
         frame.iconMask = frame:CreateMaskTexture()
         frame.iconMask:SetTexture("Interface\\AddOns\\PaladinTankKit\\Media\\IconFace", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
@@ -39,7 +45,7 @@ local function tile(parent, texture, size)
     frame.count = frame:CreateFontString(nil, "OVERLAY", nil)
     frame.count:SetFont("Fonts\\ARIALN.TTF", 10, "OUTLINE")
     frame.count:SetShadowColor(0, 0, 0, 0.95); frame.count:SetShadowOffset(0, -1)
-    frame.count:SetTextColor(0.88, 0.84, 0.75)
+    frame.count:SetTextColor(unpack(skin.ivory))
     frame.count:SetPoint("TOP", frame, "BOTTOM", 0, -2)
     return frame
 end
@@ -66,19 +72,42 @@ function PTK:RestoreTimers()
     self:Print("All timers and protection reminders restored. Inactive effects remain hidden.")
 end
 
-function PTK:SaveHUDPosition()
-    if InCombatLockdown() then return false end
-    local f=self.frame
-    local ok,x,y=pcall(f.GetCenter,f)
+function PTK:LayoutFrameCenter(frame)
+    local ok,x,y=pcall(frame.GetCenter,frame)
     local parentOK,px,py=pcall(UIParent.GetCenter,UIParent)
-    local scale=self:Call(f.GetEffectiveScale,f)
+    local scale=self:Call(frame.GetEffectiveScale,frame)
     local parentScale=self:Call(UIParent.GetEffectiveScale,UIParent)
     if not ok or not parentOK or not self:Number(x) or not self:Number(y) or not self:Number(px) or not self:Number(py)
-        or not self:Number(scale) or scale<=0 or not self:Number(parentScale) or parentScale<=0 then return false end
-    -- GetCenter is in each frame's own coordinates. Save one shared space so
-    -- changing HUD scale cannot corrupt the offset restored after combat/reload.
+        or not self:Number(scale) or scale<=0 or not self:Number(parentScale) or parentScale<=0 then return end
     local ratio=scale/parentScale
-    self.db.position={x=x*ratio-px,y=y*ratio-py,space="UIParent"}
+    return x*ratio-px,y*ratio-py,ratio
+end
+
+local function snapCoordinate(value, minimum, maximum)
+    local step=8
+    local point=math.floor(math.abs(value)/step+.5)*step
+    point=value<0 and -point or point
+    if minimum and maximum then
+        local low,high=math.ceil(minimum/step)*step,math.floor(maximum/step)*step
+        if low<=high then return math.max(low,math.min(high,point)) end
+        return math.max(minimum,math.min(maximum,value))
+    end
+    return point
+end
+
+function PTK:SnapLayoutPoint(x,y,minX,maxX,minY,maxY)
+    if not self.db.snapToGrid then return x,y end
+    return snapCoordinate(x,minX,maxX),snapCoordinate(y,minY,maxY)
+end
+
+function PTK:SaveHUDPosition()
+    if InCombatLockdown() then return false end
+    local x,y=self:LayoutFrameCenter(self.frame)
+    if not x then return false end
+    if self.draggingHUD then x,y=self:SnapLayoutPoint(x,y) end
+    local origin=self.hudDragOrigin
+    if origin then self:ShiftHUDLinkedUnitPositions(x-origin.x,y-origin.y) end
+    self.db.position={x=x,y=y,space="UIParent"}
     return true
 end
 
@@ -89,6 +118,7 @@ function PTK:FinishHUDDrag(discard)
     self.frame:StopMovingOrSizing()
     local saved=not self.discardHUDDrag and self:SaveHUDPosition()
     self.draggingHUD,self.pendingDragStop,self.discardHUDDrag=nil,nil,nil
+    self.hudDragOrigin=nil
     return saved
 end
 
@@ -111,6 +141,7 @@ function PTK:Position()
         -- UIParent offsets converted back to the HUD's own anchor coordinates.
         f:SetPoint("CENTER", UIParent, "CENTER", p.x*ratio, p.y*ratio)
     else f:SetPoint("CENTER", UIParent, "CENTER", 0, -155) end
+    self:PositionUnitFrames(true)
 end
 
 function PTK:CreateUI()
@@ -122,7 +153,11 @@ function PTK:CreateUI()
     self.anchor = anchor
     anchor:SetAllPoints(); anchor:RegisterForDrag("LeftButton")
     anchor:SetScript("OnDragStart", function()
-        if not self.db.locked and not InCombatLockdown() then self.draggingHUD=true;f:StartMoving() end
+        if self.db.locked or InCombatLockdown() then return end
+        local x,y=self:LayoutFrameCenter(f)
+        self.hudDragOrigin=x and {x=x,y=y} or nil
+        self.draggingHUD=true
+        f:StartMoving()
     end)
     anchor:SetScript("OnDragStop", function()
         if self:FinishHUDDrag() then self:Position() end
@@ -133,7 +168,10 @@ function PTK:CreateUI()
     self.anchorLabel = text(anchor, 10, gold[1], gold[2], gold[3])
     self.anchorLabel:SetPoint("TOP", 0, 26); self.anchorLabel:SetText("PALADIN TANKKIT  /  DRAG TO MOVE")
     self.anchorBG = anchor:CreateTexture(nil, "BACKGROUND")
-    self.anchorBG:SetAllPoints(); self.anchorBG:SetColorTexture(0.06, 0.065, 0.075, 0.82)
+    self.anchorBG:SetAllPoints(); self.anchorBG:SetColorTexture(skin.panel[1],skin.panel[2],skin.panel[3],0.82)
+    anchor:EnableMouse(not self.db.locked)
+    self.anchorLabel:SetShown(not self.db.locked)
+    self.anchorBG:SetShown(not self.db.locked)
     -- Fixed secure actions are set once out of combat, never from advice or target events.
     local skull = CreateFrame("Button", "PaladinTankKitSkull", f, "SecureActionButtonTemplate")
     self.skull = skull
@@ -176,9 +214,10 @@ function PTK:CreateUI()
     self.markStatus:SetPoint("TOPLEFT", -1, -32)
     self:CreateMarkEffects()
     local line = f:CreateTexture(nil, "BACKGROUND")
-    line:SetPoint("TOPLEFT", self.layout.start, self.layout.y); line:SetSize(self.layout.length, 1)
+    line:SetPoint("CENTER", f, "TOPLEFT", self.layout.start+self.layout.length/2, self.layout.y)
+    line:SetSize(self.layout.length, 2)
     line:SetTexture("Interface\\AddOns\\PaladinTankKit\\Media\\Rail")
-    line:SetVertexColor(gold[1], gold[2], gold[3], 0.25)
+    line:SetVertexColor(gold[1], gold[2], gold[3], 0.42)
     for _, key in ipairs(self.timerKeys) do
         local icon = tile(f, self.spells[key].icon, 20)
         icon:SetFrameLevel(f:GetFrameLevel() + 2)
@@ -194,13 +233,13 @@ function PTK:CreateUI()
         self:AttachTimerEffects(icon)
         self:AttachTimerHiding(icon,"track"..key:sub(1,1):upper()..key:sub(2))
     end
-    self.nowLabel = text(f, 8, 0.48, 0.48, 0.48)
+    self.nowLabel = text(f, 9, unpack(skin.muted))
     -- Keep the axis labels above the icons and countdowns at both endpoints.
     self.nowLabel:SetPoint("BOTTOM", f, "TOPLEFT", self.layout.start, self.layout.y+13)
     self.nowLabel:SetText("0")
-    self.horizonLabel = text(f, 8, 0.48, 0.48, 0.48)
+    self.horizonLabel = text(f, 9, unpack(skin.muted))
     self.horizonLabel:SetPoint("BOTTOM", f, "TOPLEFT", self.layout.start+self.layout.length, self.layout.y+13)
-    self.warning = text(f, 10, 1, 0.64, 0.40)
+    self.warning = text(f, 10, unpack(skin.amber))
     self.warning:SetPoint("BOTTOM", f, "TOP", 0, 4); self.warning:SetWidth(620)
     self.warning:SetWordWrap(false); self.warning:SetMaxLines(1)
     self.warningGlow=f:CreateTexture(nil,"BACKGROUND")
@@ -259,12 +298,13 @@ function PTK:PreviewSample()
     return sample
 end
 
-function PTK:Render()
+function PTK:Render(periodic, renderAt)
     if not self.frame then return end
-    local enabled = self.isPaladin and self.db.enabled
-    if not InCombatLockdown() then self.frame:SetShown(enabled) end
-    if not enabled then self.buffAlertEpisodes=nil;return end
-    local now = GetTime()
+    local enabled = not not (self.isPaladin and self.db.enabled)
+    if not InCombatLockdown() and self.frame:IsShown()~=enabled then self.frame:SetShown(enabled) end
+    if not enabled then self.buffAlertEpisodes=nil;self.hudBossNoteAt=nil;return end
+    renderAt=renderAt or GetTime()
+    local now = renderAt
     local sample=self:PreviewSample()
     -- Real spells must never inherit fading sample tiles or their deadlines.
     self.restoringLiveHUD=self.hudWasPreview and not sample
@@ -287,7 +327,7 @@ function PTK:Render()
         warning="PREVIEW  /  "..self.previewScenes[sample.index]
     else
         if not self.lastCooldownRefresh or now-self.lastCooldownRefresh >= 0.1 then
-            self:RefreshUsedCooldowns(now); self.lastCooldownRefresh = now
+            self:RefreshUsedCooldowns(now)
         end
         seal = self.auras and self.auras.seal
         ground, fb = self.ground, self.auras and self.auras.forbearance
@@ -303,17 +343,31 @@ function PTK:Render()
     end
     local suppressed = UnitIsDeadOrGhost("player") or IsMounted()
     if suppressed and not self.preview then seal, ground, fb, warning, justice = nil, nil, nil, "", nil end
-    local bossNote=self:CurrentBossNote()
+    -- Game events and direct actions paint immediately. The animation driver
+    -- can reuse the identity lookup between the encounter's regular polls.
+    if not periodic or self.hudBossNoteScene~=sample or not self.hudBossNoteAt
+        or renderAt-self.hudBossNoteAt>=.2 then
+        self.hudBossNote=self:CurrentBossNote()
+        self.hudBossNoteAt,self.hudBossNoteScene=renderAt,sample
+    end
+    local bossNote=self.db.bossNotes and self.hudBossNote or nil
     local active = self.preview or not self.db.locked or InCombatLockdown() or bossNote
         or (seal and seal.active) or ground or justice or (holy and holy.active) or bulwark or warning ~= "" or (fb and fb.active)
-        or next(self.protection or {})~=nil or self.personalCleanse~=nil
+        or (self.protection and next(self.protection)~=nil) or self.personalCleanse~=nil
     if sample then self.frame:SetAlpha(1)
     else self:HUDOpacity(active and 1 or (self.db.idleFade and 0.25 or 1), now) end
     if self.db.locked and self:FinishHUDDrag() then self:Position() end
-    self.anchor:EnableMouse(not self.db.locked)
-    self.anchorLabel:SetShown(not self.db.locked)
-    self.anchorBG:SetShown(not self.db.locked)
-    self.horizonLabel:SetText(self.db.horizon .. "s")
+    local unlocked=not self.db.locked
+    if self.hudUnlocked~=unlocked then
+        self.hudUnlocked=unlocked
+        self.anchor:EnableMouse(unlocked)
+        self.anchorLabel:SetShown(unlocked)
+        self.anchorBG:SetShown(unlocked)
+    end
+    if self.hudHorizon~=self.db.horizon then
+        self.hudHorizon=self.db.horizon
+        self.horizonLabel:SetText(self.hudHorizon.."s")
+    end
     if suppressed and not self.preview then
         for _, key in ipairs(self.timerKeys) do self[key.."Tile"]:Hide(); self[key.."Tile"].pin:Hide() end
     else
@@ -321,26 +375,28 @@ function PTK:Render()
         local sealState = seal and seal.active and "active" or (seal and seal.uncertain and self.used.seal and "unknown" or "hidden")
         local actualGroundState = ground and (ground.cooldown and "cooldown" or "active") or groundState or "hidden"
         local holyState = holy and holy.active and "active" or (holy and holy.uncertain and self.used.holy and "unknown" or "hidden")
-        local views={seal={aura=seal,state=sealState}, ground={aura=ground,state=actualGroundState},
-            justice={aura=justice,state=justiceState or "hidden"}, holy={aura=holy,state=holyState},
-            bulwark={aura=bulwark,state=bulwarkState or "hidden"}}
+        local views=timerViews
+        views.seal.aura,views.seal.state=seal,sealState
+        views.ground.aura,views.ground.state=ground,actualGroundState
+        views.justice.aura,views.justice.state=justice,justiceState or "hidden"
+        views.holy.aura,views.holy.state=holy,holyState
+        views.bulwark.aura,views.bulwark.state=bulwark,bulwarkState or "hidden"
         for _,key in ipairs(self.timerKeys) do
-            local option="track"..key:sub(1,1):upper()..key:sub(2)
             local view=views[key]
-            if not self.db[option] or view.state=="unknown"
+            if not self.db[view.option] or view.state=="unknown"
                 or (view.state~="ready" and view.aura and (not view.aura.expires or view.aura.expires<=now)) then
-                views[key]={state="hidden"}
+                view.aura,view.state=nil,"hidden"
             end
         end
         self:BuildTimerLayout(views,now)
         for _,key in ipairs(self.timerKeys) do
             local view=views[key]
-            self:RenderLane(key,view.aura,now,view.state=="active" and nil or view.state)
+            self:RenderLane(key,view.aura,now,view.state)
         end
     end
     self.warning:SetText(warning)
     if sample then
-        self.warning:SetAlpha(1);self.warning:SetTextColor(1,.78,.45)
+        self.warning:SetAlpha(1);self.warning:SetTextColor(unpack(skin.brass))
         self.warning:SetFont(STANDARD_TEXT_FONT,10,"OUTLINE");self.warningUrgent=nil
         self.warningGlow:SetAlpha(0)
     else self:RenderTankBuffAlerts(now) end

@@ -1,4 +1,6 @@
 local _,P=...
+local skin=P.skin
+local absorbEdgeColor={.75,.94,.68}
 
 function P:CreateProtectionUI(makeTile,tooltip,makeText)
     self.statusTiles={}
@@ -15,7 +17,7 @@ function P:CreateProtectionUI(makeTile,tooltip,makeText)
         tile:ClearAllPoints();tile:SetPoint("CENTER",self.frame,"TOPLEFT",self.layout.start+20+(i-1)*52,30)
         self:AttachTimerEffects(tile)
         self:AttachTimerHiding(tile,def.option)
-        tile.caption=makeText(tile,8,.72,.72,.67)
+        tile.caption=makeText(tile,9,unpack(skin.muted))
         tile.caption:SetPoint("TOP",tile,"BOTTOM",0,-3);tile.caption:SetText(def.short)
         tile.count:ClearAllPoints();tile.count:SetPoint("BOTTOMRIGHT",tile,"TOPRIGHT",4,-3)
         tooltip(tile,def.name,function()
@@ -54,18 +56,18 @@ function P:CreateProtectionUI(makeTile,tooltip,makeText)
             tile.absorbEdge:SetSize(14,2);tile.absorbEdge:Hide()
         end
     end
-    self.bulwarkTile.lock=makeText(self.bulwarkTile,10,1,.65,.28)
+    self.bulwarkTile.lock=makeText(self.bulwarkTile,10,unpack(skin.amber))
     self.bulwarkTile.lock:SetPoint("TOPRIGHT",4,4);self.bulwarkTile.lock:SetText("!");self.bulwarkTile.lock:Hide()
 end
 
 function P:RenderProtection(now,fb,suppressed)
     local any=false
+    local sample=self:PreviewSample()
     for _,def in ipairs(self.statusSpecs) do
         local tile=self.statusTiles[def.key]
         local aura=self.protection and self.protection[def.key]
         if def.key=="forbearance" then aura=fb end
         if def.key=="cleanse" then aura=self.personalCleanse and {active=true} or nil end
-        local sample=self:PreviewSample()
         if sample then
             aura=sample.protection[def.key]
             if def.key=="forbearance" then aura=sample.fb end
@@ -83,31 +85,30 @@ function P:RenderProtection(now,fb,suppressed)
         m.expiration=visible and aura.expires or nil
         -- Disabling/hiding a feature is immediate; natural arrivals/departures ease.
         local immediate=sample or self.restoringLiveHUD or not self.db[def.option] or suppressed or not self.db.effects or self.db.reducedMotion or not self.db.stateAnimations
-        m.alpha=immediate and (visible and 1 or 0) or (m.alpha+((visible and 1 or 0)-m.alpha)*(1-math.exp(-22*dt)))
+        m.alpha=immediate and (visible and 1 or 0) or (m.alpha+((visible and 1 or 0)-m.alpha)*(1-math.exp(-(visible and 24 or 32)*dt)))
         if m.alpha<.002 then m.alpha=0 end
         tile:SetShown(visible or m.alpha>0);tile:SetAlpha(m.alpha)
         local age=now-m.entered
         local animated=not sample and self.db.effects and self.db.stateAnimations and not self.db.reducedMotion
-        local arrival=animated and visible and math.max(0,1-age/.45) or 0
+        local arrival=animated and visible and math.max(0,1-age/skin.arrival) or 0
         local glow=0
-        local r,g,b=.94,.79,.46
+        local r,g,b=unpack(skin.brass)
         if def.key=="block" then r,g,b=.61,.81,1 end
         if def.key=="absorb" then r,g,b=.74,.91,.69 end
-        if def.key=="forbearance" or def.key=="cleanse" then r,g,b=1,.67,.35 end
+        local attention=def.key=="forbearance" or def.key=="cleanse"
         tile.expiring=not not (visible and self.db.protectionExpiryCue and self.db.effects
             and (def.key=="iron" or def.key=="block") and not aura.estimated and aura.expires-now<=2)
-        if tile.expiring then r,g,b=1,.56,.16 end
+        if attention or tile.expiring then r,g,b=unpack(skin.amber) end
         if tile.expiring and not m.expiryAt then m.expiryAt=now end
-        if animated and m.expiryAt then glow=math.sin(math.min(1,(now-m.expiryAt)/.7)*math.pi)*.08 end
-        tile.halo:SetVertexColor(r,g,b);tile.halo:SetAlpha(self.db.effects and visible and (.13+glow+arrival*.12) or 0)
+        if animated and m.expiryAt then glow=math.sin(math.min(1,(now-m.expiryAt)/skin.release)*math.pi)*.07 end
+        tile.halo:SetVertexColor(r,g,b);tile.halo:SetAlpha(self.db.effects and visible and (.09+glow+arrival*.07) or 0)
         tile.rim:SetVertexColor(r,g,b);tile.rim:SetAlpha(tile.expiring and 1 or .78)
-        self:ApplyMetalSkin(tile,r,g,b,visible)
-        tile.faceLight:SetVertexColor(r,g,b);tile.faceLight:SetAlpha(self.db.effects and .13 or 0)
-        tile.shade:SetAlpha(self.db.metalSkin and .21 or .36);tile.wash:SetAlpha(0);tile.trail:SetAlpha(0);tile.pin:Hide()
+        self:ApplyMetalSkin(tile,attention or tile.expiring)
+        tile.faceLight:SetVertexColor(r,g,b);tile.faceLight:SetAlpha(self.db.effects and .10 or 0)
+        tile.shade:SetAlpha(self.db.metalSkin and .17 or .24);tile.wash:SetAlpha(0);tile.trail:SetAlpha(0);tile.pin:Hide()
         tile.sweep:ClearAllPoints();tile.sweep:SetPoint("CENTER",tile,"CENTER",tile.iconMask and (-8+(1-arrival)*16) or 0,0)
         tile.sweep:SetAlpha(arrival>0 and math.sin((1-arrival)*math.pi)*.35 or 0)
         tile.icon:SetDesaturated(false);tile.icon:SetAlpha(1)
-        tile:SetScale(1+arrival*.045)
         tile.count:SetText(visible and aura.expires and self:FormatTime(aura.expires-now,aura.estimated) or "")
         if tile.absorbFill then
             local show=visible and self.db.bulwarkFill and not aura.estimated and self:Number(aura.amount) and aura.amount>0 and self:Number(aura.capacity) and aura.capacity>=aura.amount
@@ -128,10 +129,11 @@ function P:RenderProtection(now,fb,suppressed)
                 -- The solid cap stays readable even when the true fill is under two pixels.
                 tile.absorbEdge:ClearAllPoints()
                 tile.absorbEdge:SetPoint("BOTTOMLEFT",tile,"BOTTOMLEFT",2,1+math.max(0,fillHeight-2))
-                tile.absorbEdge:SetColorTexture(low and 1 or .75,low and .79 or .94,low and .36 or .68,low and 1 or .66)
+                local edge=low and skin.amber or absorbEdgeColor
+                tile.absorbEdge:SetColorTexture(edge[1],edge[2],edge[3],low and 1 or .66)
                 tile.absorbEdge:Show()
             else tile.absorbFill:Hide();tile.absorbEdge:Hide();tile.absorbFraction=nil end
-            tile.caption:SetTextColor(low and 1 or .72,low and .81 or .72,low and .48 or .67)
+            tile.caption:SetTextColor(unpack(low and skin.amber or skin.muted))
         end
         if tile:IsShown() then any=true end
     end

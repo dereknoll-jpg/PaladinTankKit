@@ -1,43 +1,91 @@
+param([switch]$RuntimeOnly)
+
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-$brandingRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'Branding'
+$projectRoot = Split-Path -Parent $PSScriptRoot
+$brandingRoot = Join-Path $projectRoot 'Branding'
+$mediaRoot = Join-Path $projectRoot 'PaladinTankKit\Media'
+
+function Resize-Art($source, [int]$size) {
+    if ($source.Width -ne $source.Height) { throw 'Brand source must be square.' }
+    $bitmap = [Drawing.Bitmap]::new($size,$size,[Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $graphics = [Drawing.Graphics]::FromImage($bitmap)
+    $attributes = [Drawing.Imaging.ImageAttributes]::new()
+    try {
+        $graphics.CompositingMode = [Drawing.Drawing2D.CompositingMode]::SourceCopy
+        $graphics.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+        $graphics.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+        $attributes.SetWrapMode([Drawing.Drawing2D.WrapMode]::TileFlipXY)
+        $rect = [Drawing.Rectangle]::new(0,0,$size,$size)
+        $graphics.DrawImage($source,$rect,0,0,$source.Width,$source.Height,[Drawing.GraphicsUnit]::Pixel,$attributes)
+    } catch {
+        $bitmap.Dispose()
+        throw
+    } finally {
+        $attributes.Dispose()
+        $graphics.Dispose()
+    }
+    return $bitmap
+}
+
+function Write-GameTexture($bitmap, [string]$path) {
+    # Uncompressed BGRA32 with a top origin. Write both bytes of each dimension.
+    $header = [byte[]]::new(18)
+    $header[2]=2; $header[16]=32; $header[17]=0x28
+    [BitConverter]::GetBytes([uint16]$bitmap.Width).CopyTo($header,12)
+    [BitConverter]::GetBytes([uint16]$bitmap.Height).CopyTo($header,14)
+    $writer = [IO.BinaryWriter]::new([IO.File]::Create($path))
+    try {
+        $writer.Write($header)
+        for ($y=0; $y -lt $bitmap.Height; $y++) {
+            for ($x=0; $x -lt $bitmap.Width; $x++) {
+                $pixel = $bitmap.GetPixel($x,$y)
+                $writer.Write([byte]$pixel.B); $writer.Write([byte]$pixel.G)
+                $writer.Write([byte]$pixel.R); $writer.Write([byte]$pixel.A)
+            }
+        }
+    } finally { $writer.Dispose() }
+}
+
 $brandingSource = [Drawing.Image]::FromFile((Join-Path $brandingRoot 'PaladinTankKit-Master.png'))
 try {
-    if ($brandingSource.Width -ne $brandingSource.Height) { throw 'Brand source must be square.' }
-    foreach ($brandingSize in @(400,128,64,32,24)) {
-        $brandingBitmap = [Drawing.Bitmap]::new($brandingSize,$brandingSize,[Drawing.Imaging.PixelFormat]::Format32bppArgb)
-        try {
-            $brandingGraphics = [Drawing.Graphics]::FromImage($brandingBitmap)
-            $brandingAttributes = [Drawing.Imaging.ImageAttributes]::new()
-            try {
-                $brandingGraphics.CompositingMode = [Drawing.Drawing2D.CompositingMode]::SourceCopy
-                $brandingGraphics.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-                $brandingGraphics.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::HighQuality
-                $brandingAttributes.SetWrapMode([Drawing.Drawing2D.WrapMode]::TileFlipXY)
-                $brandingRectangle = [Drawing.Rectangle]::new(0,0,$brandingSize,$brandingSize)
-                $brandingGraphics.DrawImage($brandingSource,$brandingRectangle,0,0,$brandingSource.Width,$brandingSource.Height,[Drawing.GraphicsUnit]::Pixel,$brandingAttributes)
-            } finally { $brandingAttributes.Dispose(); $brandingGraphics.Dispose() }
-            $brandingFilename = if ($brandingSize -eq 400) { 'PaladinTankKit-CurseForge-400.png' } else { 'PaladinTankKit-' + $brandingSize + '.png' }
-            $brandingBitmap.Save((Join-Path $brandingRoot $brandingFilename),[Drawing.Imaging.ImageFormat]::Png)
-            if ($brandingSize -eq 128) {
-                # Uncompressed BGRA32, top origin; the game loads this via IconTexture.
-                $brandingTgaPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'PaladinTankKit\Media\AddonIcon.tga'
-                $brandingWriter = [IO.BinaryWriter]::new([IO.File]::Create($brandingTgaPath))
-                try {
-                    $brandingHeader = [byte[]]::new(18)
-                    $brandingHeader[2]=2; $brandingHeader[12]=128; $brandingHeader[14]=128
-                    $brandingHeader[16]=32; $brandingHeader[17]=0x28
-                    $brandingWriter.Write($brandingHeader)
-                    for ($brandingY=0; $brandingY -lt 128; $brandingY++) {
-                        for ($brandingX=0; $brandingX -lt 128; $brandingX++) {
-                            $brandingPixel = $brandingBitmap.GetPixel($brandingX,$brandingY)
-                            $brandingWriter.Write([byte]$brandingPixel.B); $brandingWriter.Write([byte]$brandingPixel.G)
-                            $brandingWriter.Write([byte]$brandingPixel.R); $brandingWriter.Write([byte]$brandingPixel.A)
-                        }
-                    }
-                } finally { $brandingWriter.Dispose() }
+    $addon = Resize-Art $brandingSource 256
+    try { Write-GameTexture $addon (Join-Path $mediaRoot 'AddonIcon.tga') }
+    finally { $addon.Dispose() }
+
+    # Blend the emblem into the header by fading its dark painted surround.
+    $badge = Resize-Art $brandingSource 128
+    try {
+        for ($y=0; $y -lt $badge.Height; $y++) {
+            for ($x=0; $x -lt $badge.Width; $x++) {
+                $pixel = $badge.GetPixel($x,$y)
+                $warmth = [Math]::Max($pixel.R,$pixel.G)
+                $coverage = [Math]::Max(0.0,[Math]::Min(1.0,($warmth - 26) / 116))
+                $distance = [Math]::Sqrt((($x+.5)/64-1)* ( ($x+.5)/64-1) + (($y+.5)/64-1)* (($y+.5)/64-1))
+                $fade = [Math]::Max(0.0,[Math]::Min(1.0,(1.04-$distance)/.17))
+                $alpha = [int][Math]::Round($pixel.A * [Math]::Pow($coverage,.72) * $fade)
+                $badge.SetPixel($x,$y,[Drawing.Color]::FromArgb($alpha,$pixel))
             }
-        } finally { $brandingBitmap.Dispose() }
+        }
+        Write-GameTexture $badge (Join-Path $mediaRoot 'SettingsBadge.tga')
+    } finally { $badge.Dispose() }
+
+    if (!$RuntimeOnly) {
+        foreach ($size in @(400,128,64,32,24)) {
+            $bitmap = Resize-Art $brandingSource $size
+            try {
+                $name = if ($size -eq 400) { 'PaladinTankKit-CurseForge-400.png' } else { 'PaladinTankKit-' + $size + '.png' }
+                $bitmap.Save((Join-Path $brandingRoot $name),[Drawing.Imaging.ImageFormat]::Png)
+            } finally { $bitmap.Dispose() }
+        }
     }
 } finally { $brandingSource.Dispose() }
-Write-Output 'Exported CurseForge PNG, game icon texture, and small-size previews.'
+
+$rescueSource = [Drawing.Image]::FromFile((Join-Path $brandingRoot 'RescueIcon-source.png'))
+try {
+    $rescue = Resize-Art $rescueSource 128
+    try { Write-GameTexture $rescue (Join-Path $mediaRoot 'RescueIcon.tga') }
+    finally { $rescue.Dispose() }
+} finally { $rescueSource.Dispose() }
+
+Write-Output 'Exported high-resolution AddOns and Divine Intervention textures.'

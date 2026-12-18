@@ -47,7 +47,8 @@ COOLDOWNS[1311015]={startTime=NOW,duration=120,isEnabled=true};event("SPELL_UPDA
 check(p.cooldownTimers.bulwark~=nil,"Later readable update recovers cooldown after a hidden load")
 GROUP,LEADER,COMBAT=true,true,false
 p:ToggleSettings()
-check(p.settings.width==900 and p.settingsPages.timers~=nil and p.settingsPage=="gear" and p.wardrobeWindow:IsShown(),"Opening TankKit shows the wardrobe with all settings pages available")
+check(p.settings.width==660 and p.settingsPages.timers~=nil and p.settingsPage=="appearance"
+    and p.settingsPages.appearance:IsShown(),"Opening TankKit shows Appearance with all settings pages available")
 p:SelectSettingsPage("timers")
 check(p.settingsPages.timers:IsShown() and not p.settingsPages.general:IsShown(),"Settings tabs show one page")
 p.preview=true;p.previewStart=NOW;p:Render()

@@ -8,7 +8,7 @@ for _,profile in ipairs(p.bisProfiles)do
     for _,id in ipairs(profile.ids)do check(p.bisItems[id] and p.bisItems[id][2]~="","Every profile item has a display name and source")end
 end
 event("BAG_UPDATE_DELAYED");check(reads==0,"Closed settings never scan checklist inventory")
-p:ToggleSettings();p:SelectSettingsPage("farm")
+p:ToggleSettings();p:SelectSettingsPage("gear");p:SelectGearView("collection")
 check(p.db.bisCollected[18048] and reads==16,"Opening Farm scans only its selected 16-piece setup and detects equipped gear")
 local first=p.farmRows[1];local before=reads
 first.scripts.OnClick(first)
@@ -21,7 +21,7 @@ counts[12952]=1;event("BAG_UPDATE_DELAYED")
 check(p.db.bisCollected[12952],"Bag updates discover newly owned revised pieces while the page is visible")
 p:SelectSettingsPage("general");before=reads;event("BAG_UPDATE_DELAYED")
 check(reads==before,"Other settings pages do not trigger farm scans")
-p:SelectSettingsPage("farm");p.farmProfileButton.scripts.OnClick(p.farmProfileButton)
+p:SelectSettingsPage("gear");p.farmProfileButton.scripts.OnClick(p.farmProfileButton)
 check(p.db.bisProfile=="hit" and p.farmPage==1,"Selecting the next gear plan resets pagination")
 COMBAT=true;before=reads;counts[275736]=1;event("BAG_UPDATE_DELAYED")
 check(reads==before and not p.db.bisCollected[275736] and p.farmStatus.text:find("after combat",1,true),"Combat retains the snapshot and states when it will refresh")

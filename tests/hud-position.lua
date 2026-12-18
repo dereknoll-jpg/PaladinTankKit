@@ -2,6 +2,8 @@ local p,n=TEST_NS,0
 local function check(value,message)assert(value,message);n=n+1 end
 local function near(a,b)return math.abs(a-b)<.000001 end
 local function event(name,...)p.events.scripts.OnEvent(p.events,name,...)end
+check(p.db.snapToGrid==true,"HUD and unit frame drops snap by default")
+p.db.snapToGrid=false
 local f=p.frame
 local uiScale,width,height=.8,1920,1080
 local screenX,screenY=960,540
@@ -124,4 +126,50 @@ p.db.position={x=100,y=-50,space="UIParent"};uiScale=.7;width,height=2560,1440;p
 check(near(screenX,1350) and near(screenY,685),"UIParent-relative offsets restore with a different global UI scale")
 width,height=3840,2160;p:Position()
 check(near(screenX,1990) and near(screenY,1045),"Resolution changes retain the logical offset from screen center")
+
+width,height,uiScale=1920,1080,1
+p.db.snapToGrid=true
+p.db.unitFramePlayer,p.db.unitFrameTarget,p.db.unitFrameTargetTarget=true,true,true
+p.db.position={x=-100,y=80,space="UIParent"}
+p.db.unitFramePositions={
+    player={x=-211,y=205,scale=.88},
+    target={x=132,y=56,scale=1},
+    targettarget={x=150,y=-64,scale=.9},
+    party1={x=58,y=154,scale=1},
+}
+p.db.unitFrameRaidPositions["40"].anchor={x=-300,y=250}
+p:Position()
+p:RefreshUnitFrames()
+drag(width/2-4,height/2+4)
+check(p.db.position.x==-8 and p.db.position.y==8 and near(screenX,width/2-8) and near(screenY,height/2+8),
+    "HUD snap uses an eight-unit grid with ties away from zero")
+local moved=p.db.unitFramePositions
+check(moved.player.x==-119 and moved.player.y==133 and near(moved.player.scale,.88)
+    and moved.target.x==224 and moved.target.y==-16
+    and moved.targettarget.x==242 and moved.targettarget.y==-136,
+    "Moving the HUD translates all three enabled manually placed Solo cards by the same snapped delta")
+check(moved.party1.x==58 and p.db.unitFrameRaidPositions["40"].anchor.x==-300,
+    "HUD movement leaves separate party and raid positions alone")
+p:Position()
+check(near(screenX,width/2-8) and near(screenY,height/2+8)
+    and p.db.unitFramePositions.target.x==224,"Reloading the stored centers retains their shared grid movement")
+
+p.db.unitFramePositions={}
+p.db.idleFade=true
+p.db.bossNotes=false
+p:Position()
+local player,target=p.unitFrames.player,p.unitFrames.target
+target:Show()
+check(player.docked and target.docked and player:IsShown() and target:IsShown(),
+    "The idle HUD scenario has visible, docked Player and Target frames")
+GROUP,RAID=false,false
+p.auras,p.protection={},{}
+p.ground,p.personalCleanse=nil,nil
+p.hudAlpha=1
+for _=1,90 do
+    NOW=NOW+1/60
+    p:Render()
+end
+check(f.alpha<.28 and f.alpha>=.25 and player:IsShown() and target:IsShown(),
+    "Visible Player and Target frames do not prevent the idle HUD from fading")
 print("PASS: "..n.." HUD position checks.")

@@ -113,6 +113,7 @@ end
 
 function P:RefreshUsedCooldowns(now)
     now=now or GetTime()
+    self.lastCooldownRefresh=now
     self.cooldownLengths=self.cooldownLengths or {}
     for _,key in ipairs({"ground","justice","bulwark"}) do
         local used=self.used[key]
