@@ -23,7 +23,7 @@ local blessings = {
 }
 local sideBlessings = {blessings[3], blessings[1], blessings[2]}
 local samples = {
-    player={name="Aurelia",class="PALADIN",role="TANK",health=2980,healthMax=4100,mana=1390,manaMax=2100},
+    player={name="Aurelia",class="PALADIN",role="TANK",pvp=true,health=2980,healthMax=4100,mana=1390,manaMax=2100},
     target={name="Stormcaller",class="SHAMAN",role="DAMAGER",health=2560,healthMax=3500,mana=1490,manaMax=3300},
     targettarget={name="Sentinel",class="WARRIOR",role="TANK",health=1480,healthMax=2700,mana=0,manaMax=0},
     party1={name="Wren",class="PRIEST",role="HEALER",health=2650,healthMax=3050,mana=1880,manaMax=2700},
@@ -838,6 +838,7 @@ function P:InitializeUnitFrames()
     pcall(events.RegisterEvent,events,"DISPLAY_SIZE_CHANGED")
     pcall(events.RegisterEvent,events,"UI_SCALE_CHANGED")
     pcall(events.RegisterEvent,events,"SPELL_UPDATE_COOLDOWN")
+    pcall(events.RegisterEvent,events,"PLAYER_PVP_FLAG_CHANGED")
     local nextTargetCheck,nextResourceRefresh,nextAuraTick=0,0,0
     events:SetScript("OnEvent",function(_,event,unit)
         if event=="PLAYER_REGEN_DISABLED" then
@@ -850,6 +851,7 @@ function P:InitializeUnitFrames()
         elseif not (self.unitFramesActive or self.unitFramePreview) then return
         elseif event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED" then self:PositionUnitFrames()
         elseif event=="SPELL_UPDATE_COOLDOWN" then self:UpdateUnitFrameBlessings()
+        elseif event=="PLAYER_PVP_FLAG_CHANGED" then self:UpdateUnitFrame("player",false,false)
         elseif worldEvents[event] then
             self:PositionUnitFrames(true)
             refreshAll(self,true)

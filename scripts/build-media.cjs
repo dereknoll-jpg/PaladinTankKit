@@ -157,6 +157,37 @@ texture('UnitFrameCorner', 64, 64, (x, y) => Math.max(cornerPlate(x, y), cornerR
   return mix(mix(base, ridge, cornerRidge(x, y)), brass, cornerRivet(x, y) * 0.74);
 });
 
+
+// Red sealing wax with an uneven poured edge, a raised lip, and a pressed face.
+function waxEdge(x, y) {
+  const u = x - 0.5;
+  const v = y - 0.5;
+  const angle = Math.atan2(v, u);
+  const spread = 0.445 + 0.022 * Math.sin(5 * angle + 0.5)
+    + 0.014 * Math.sin(9 * angle - 0.9) + 0.012 * Math.sin(3 * angle + 1.1);
+  return spread - Math.hypot(u, v);
+}
+
+texture('PvPWaxSeal', 128, 128, (x, y) => smooth(-0.009, 0.009, waxEdge(x, y)), (x, y) => {
+  const u = x - 0.5;
+  const v = y - 0.5;
+  const radius = Math.hypot(u, v);
+  const light = clamp(0.48 - 1.7 * v - 0.75 * u);
+  const distanceFromEdge = waxEdge(x, y);
+  const darkWax = [53, 8, 17];
+  const redWax = [177, 38, 49];
+  const waxGlint = [247, 125, 110];
+  const pressedFace = mix(darkWax, redWax, 0.48 + 0.38 * light);
+  const lip = smooth(0.295, 0.327, radius) * (1 - smooth(0.35, 0.395, radius));
+  const groove = smooth(0.264, 0.288, radius) * (1 - smooth(0.294, 0.318, radius));
+  const edgeGlint = smooth(0.009, 0.034, distanceFromEdge) * (1 - smooth(0.052, 0.108, distanceFromEdge));
+  const ripple = 0.035 * Math.sin(74 * x + 11 * Math.sin(23 * y)) * Math.sin(65 * y);
+  const molten = mix(pressedFace, redWax, clamp(smooth(0.31, 0.43, radius) * 0.45 + ripple));
+  const inset = mix(molten, darkWax, groove * 0.55);
+  const rim = mix(inset, waxGlint, lip * (0.17 + 0.49 * light));
+  return mix(rim, waxGlint, edgeGlint * (0.12 + 0.42 * light));
+});
+
 const shield = polygon([
   [0.50, 0.025], [0.74, 0.079], [0.94, 0.245], [0.87, 0.59],
   [0.73, 0.79], [0.50, 0.975], [0.27, 0.79], [0.13, 0.59],

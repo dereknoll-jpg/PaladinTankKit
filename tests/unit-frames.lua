@@ -160,6 +160,36 @@ GROUP = wasGrouped
 UnitGroupRolesAssigned = getAssignedRole
 event("GROUP_ROSTER_UPDATE")
 
+local oldPvpAPI = UnitIsPVP
+local pvpFlag
+UnitIsPVP = function(unit)
+    assert(unit=="player","PvP status is read only for the player card")
+    return pvpFlag
+end
+check(not player.pvpStamp:IsShown() and not target.pvpStamp and not party.pvpStamp,
+    "The personal PvP stamp starts hidden and does not affect other unit cards")
+pvpFlag = true
+event("PLAYER_PVP_FLAG_CHANGED",true)
+check(player.pvpStamp:IsShown() and player.pvpLabel:IsShown() and player.pvpLabel.text=="PvP",
+    "A manual PvP flag shows the stamp outside combat")
+local stampPoint, stampBar, stampAnchor, stampX = player.pvpStamp:GetPoint()
+check(stampPoint=="CENTER" and stampBar==player.health and stampAnchor=="CENTER" and stampX==0
+    and player.pvpStamp.texture:find("PvPWaxSeal",1,true) and player.statusLabel.point[4]==-38,
+    "The wax seal centers over the health bar with space for player status text")
+pvpFlag = false
+event("UNIT_FACTION","player")
+check(not player.pvpStamp:IsShown() and not player.pvpLabel:IsShown() and player.statusLabel.point[4]==0,
+    "The stamp clears and the normal status anchor returns when WoW unflags the player")
+COMBAT = true
+pvpFlag = 1
+event("UNIT_FLAGS","player")
+check(player.pvpStamp:IsShown(),"A combat PvP flag also shows the stamp")
+pvpFlag = nil
+event("PLAYER_PVP_FLAG_CHANGED",false)
+check(not player.pvpStamp:IsShown(),"The stamp clears if WoW removes the flag during combat")
+COMBAT = false
+UnitIsPVP = oldPvpAPI
+
 local function anchorOffsetY(region, name)
     for index=1,region:GetNumPoints() do
         local point, relative, relativePoint, _, y=region:GetPoint(index)

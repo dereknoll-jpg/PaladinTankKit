@@ -203,6 +203,18 @@ function P:CreateUnitFrameDisplay(frame)
     tint(frame.dispelEdge,skin.amber)
     frame.dispelEdge:Hide()
 
+    if spec.unit=="player" then
+        local stamp=ornament:CreateTexture(nil,"ARTWORK")
+        stamp:SetTexture(media.."PvPWaxSeal")
+        stamp:SetSize(30,30)
+        stamp:SetPoint("CENTER",frame.health,"CENTER",0,1)
+        stamp:Hide()
+        local caption=label(ornament,10,{1,.79,.72})
+        caption:SetPoint("CENTER",stamp,"CENTER")
+        caption:SetText("PvP")
+        caption:Hide()
+        frame.pvpStamp,frame.pvpLabel=stamp,caption
+    end
     if spec.raid then createRaidDisplay(frame,ornament) end
 
     local rim=ornament:CreateTexture(nil,"OVERLAY",nil,1)
@@ -478,6 +490,16 @@ function P:PaintUnitFrameDisplay(frame, name, status, reset, sample)
     frame.health:SetStatusBarColor(classColor(self,class))
     if raid then paintRaidMarkers(self,frame,class,dead,reset,sample)
     else paintGroupRole(self,frame,class,sample) end
+    if frame.pvpStamp then
+        local flag
+        if sample then flag=sample.pvp else flag=self:Call(UnitIsPVP,unit) end
+        local flagged=flag==true or flag==1
+        if frame.pvpStamp:IsShown()~=flagged then
+            frame.pvpStamp:SetShown(flagged)
+            frame.pvpLabel:SetShown(flagged)
+            frame.statusLabel:SetPoint("CENTER",frame.health,"CENTER",flagged and -38 or 0,0)
+        end
+    end
     local interpolation=not reset and not InCombatLockdown() and self.db.effects and self.db.stateAnimations and not self.db.reducedMotion
         and Enum and Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.ExponentialEaseOut or 0
 
