@@ -20,7 +20,10 @@ local classPalette = {
 local manaBlue = {.27,.56,.91}
 local manaTrack = {.08,.16,.29}
 local manaType = 0
+local resourceInset, levelWidth = 7, 22
 local agedBorder = {.48,.32,.19}
+local eliteBorder = {elite={.88,.64,.29},boss={.98,.48,.19}}
+local eliteText = {elite={1,.83,.53},boss={1,.66,.40}}
 local raidRoleSize, deadPreviewRoleSize = 9, 11
 local roleMedia = {
     TANK="RaidRoleTank",
@@ -58,8 +61,8 @@ end
 
 local function resourceLabels(parent, bar, size)
     local number,percent=label(parent,size,skin.ivory),label(parent,size,skin.ivory)
-    number:SetPoint("LEFT",bar,"LEFT",7,0)
-    percent:SetPoint("RIGHT",bar,"RIGHT",-7,0)
+    number:SetPoint("LEFT",bar,"LEFT",resourceInset,0)
+    percent:SetPoint("RIGHT",bar,"RIGHT",-resourceInset,0)
     return number,percent
 end
 
@@ -117,10 +120,14 @@ local function createRaidDisplay(frame, ornament)
     positionRaidResources(frame,"off")
 end
 
+local function applyBorder(frame, artwork)
+    local edge=eliteBorder[frame.eliteTier] or (artwork and agedBorder or skin.edge)
+    frame:SetBackdropBorderColor(edge[1],edge[2],edge[3],1)
+end
+
 local function applyArtwork(frame, enabled)
     for _,texture in ipairs(frame.artwork) do texture:SetShown(enabled) end
-    local edge=enabled and agedBorder or skin.edge
-    frame:SetBackdropBorderColor(edge[1],edge[2],edge[3],1)
+    applyBorder(frame,enabled)
 end
 
 function P:RefreshUnitFrameArtwork()
@@ -192,10 +199,20 @@ function P:CreateUnitFrameDisplay(frame)
         frame.nameLabel:SetPoint(outer,roleIcon,inner,-3*innerSign,0)
     end
     frame.nameLabel:SetJustifyH(inner)
+    if spec.party or spec.unit=="target" or spec.unit=="targettarget" then
+        local level=label(ornament,compact and 9 or 10,skin.ivory)
+        -- Status bars start one pixel inside the frame border.
+        level:SetPoint(outer,frame,"BOTTOM"..outer,-(resourceInset+1)*innerSign,(powerTop+stripTop)/2)
+        level:SetWidth(levelWidth)
+        level:SetJustifyH(outer)
+        level:Hide()
+        frame.levelLabel=level
+    end
 
     frame.dispel=ornament:CreateTexture(nil,"OVERLAY",nil,2)
     frame.dispel:SetSize(compact and 8 or 11,compact and 8 or 11)
-    frame.dispel:SetPoint(outer,frame,"BOTTOM"..outer,-7*innerSign,(powerTop+stripTop)/2)
+    local dispelInset=frame.levelLabel and resourceInset+1+levelWidth+3 or resourceInset
+    frame.dispel:SetPoint(outer,frame,"BOTTOM"..outer,-dispelInset*innerSign,(powerTop+stripTop)/2)
     frame.dispel:Hide()
     frame.dispelEdge=ornament:CreateTexture(nil,"OVERLAY",nil,1)
     frame.dispelEdge:SetPoint("TOP"..inner,frame,"TOP"..inner,1*innerSign,-1)
@@ -472,6 +489,38 @@ local function updatePredictions(self, frame, status, sample)
     showPrediction(self,frame.pendingMana,cost or percent,maximum)
 end
 
+local function paintLevel(self, frame, sample)
+    local unit=frame.spec.unit
+    local level,classification
+    if sample then
+        level,classification=sample.level,sample.classification
+    else
+        level=self:Call(UnitLevel,unit)
+        if not frame.spec.party then classification=self:Call(UnitClassification,unit) end
+    end
+    local elite=classification=="elite" or classification=="rareelite"
+    level=self:Number(level) and level or nil
+    local overCap=level and level>=62
+    local boss=classification=="worldboss" or (elite and overCap)
+    local tier=boss and "boss" or elite and "elite" or nil
+    local text
+    if boss and (overCap or not level or level<=0) then text="62+"
+    elseif level==-1 then text="??"
+    elseif level and level>0 then text=tostring(level) end
+
+    local label=frame.levelLabel
+    if frame.levelText~=text then
+        frame.levelText=text
+        label:SetText(text or "")
+        label:SetShown(text~=nil)
+    end
+    if frame.eliteTier~=tier then
+        frame.eliteTier=tier
+        label:SetTextColor(unpack(eliteText[tier] or skin.ivory))
+        applyBorder(frame,self.db.unitFrameArtwork~=false)
+    end
+end
+
 function P:PaintUnitFrameDisplay(frame, name, status, reset, sample)
     local unit=frame.spec.unit
     frame.statsName=type(name)=="string" and name or nil
@@ -490,6 +539,7 @@ function P:PaintUnitFrameDisplay(frame, name, status, reset, sample)
     frame.health:SetStatusBarColor(classColor(self,class))
     if raid then paintRaidMarkers(self,frame,class,dead,reset,sample)
     else paintGroupRole(self,frame,class,sample) end
+    if frame.levelLabel then paintLevel(self,frame,sample) end
     if frame.pvpStamp then
         local flag
         if sample then flag=sample.pvp else flag=self:Call(UnitIsPVP,unit) end

@@ -261,6 +261,8 @@ function P:ToggleSettings()
             if key=="showDI" or key=="diAllowRaid" or key=="diHealersOnly" or key=="diPreferredOnly" or key=="enabled" then self:RefreshRescue() end
             if key=="unitFrameArtwork" then
                 self:RefreshUnitFrameArtwork()
+            elseif key=="unitFrameSurnames" then
+                self:RefreshUnitFrameText()
             elseif parent==frames or parent==partyFrames or parent==frameAuras or parent==raidFrames or key=="enabled" then
                 self:RefreshUnitFrames()
                 self:RefreshBlizzardUnitFrames()
@@ -303,7 +305,10 @@ function P:ToggleSettings()
     lock:ClearAllPoints();lock:SetPoint("TOPLEFT",0,-239)
     local artwork=toggle(frames,7,"unitFrameArtwork","Unit frame artwork",nil,216)
     artwork:ClearAllPoints();artwork:SetPoint("TOPLEFT",224,-239)
-    toggle(frames,8,"unitFrameManaRule","Five-second rule","Show the Spirit-regeneration countdown under your mana bar.")
+    local manaRule=toggle(frames,8,"unitFrameManaRule","Five-second rule","Show the mana recovery countdown.",216)
+    manaRule:ClearAllPoints();manaRule:SetPoint("TOPLEFT",0,-270)
+    local surnames=toggle(frames,8,"unitFrameSurnames","Show last names","On all TankKit unit frames.",216)
+    surnames:ClearAllPoints();surnames:SetPoint("TOPLEFT",224,-270)
     toggle(partyFrames,1,"unitFrameParty","Party frames","Show your party members while in a party.")
     toggle(partyFrames,2,"unitFramePartyGrouped","Group party cards","Move the four linked cards together.")
     toggle(partyFrames,3,"unitFramePartyActions","Emergency buttons","Show learned Protection, Freedom and Lay on Hands on party cards.")

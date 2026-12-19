@@ -23,20 +23,20 @@ local blessings = {
 }
 local sideBlessings = {blessings[3], blessings[1], blessings[2]}
 local samples = {
-    player={name="Aurelia",class="PALADIN",role="TANK",pvp=true,health=2980,healthMax=4100,mana=1390,manaMax=2100},
-    target={name="Stormcaller",class="SHAMAN",role="DAMAGER",health=2560,healthMax=3500,mana=1490,manaMax=3300},
-    targettarget={name="Sentinel",class="WARRIOR",role="TANK",health=1480,healthMax=2700,mana=0,manaMax=0},
-    party1={name="Wren",class="PRIEST",role="HEALER",health=2650,healthMax=3050,mana=1880,manaMax=2700},
-    party2={name="Ash",class="MAGE",role="DAMAGER",health=1340,healthMax=2810,mana=1950,manaMax=2750,dispel="Magic"},
-    party3={name="Cinder",class="ROGUE",role="DAMAGER",health=1980,healthMax=3050,mana=0,manaMax=0},
-    party4={name="Briar",class="DRUID",role="HEALER",health=3390,healthMax=3760,mana=1840,manaMax=2660},
+    player={name="Aurelia",surname="Dawnward",class="PALADIN",role="TANK",pvp=true,health=2980,healthMax=4100,mana=1390,manaMax=2100},
+    target={name="Stormcaller",surname="Rainward",level=60,class="SHAMAN",role="DAMAGER",health=2560,healthMax=3500,mana=1490,manaMax=3300},
+    targettarget={name="Stone Sentinel",level=63,classification="elite",health=1480,healthMax=2700,mana=0,manaMax=0},
+    party1={name="Wren",surname="Lightwell",level=57,class="PRIEST",role="HEALER",health=2650,healthMax=3050,mana=1880,manaMax=2700},
+    party2={name="Ash",surname="Emberfall",level=59,class="MAGE",role="DAMAGER",health=1340,healthMax=2810,mana=1950,manaMax=2750,dispel="Magic"},
+    party3={name="Cinder",surname="Quickstep",level=60,class="ROGUE",role="DAMAGER",health=1980,healthMax=3050,mana=0,manaMax=0},
+    party4={name="Briar",surname="Oakheart",level=58,class="DRUID",role="HEALER",health=3390,healthMax=3760,mana=1840,manaMax=2660},
 }
 local actionEvents = {SPELLS_CHANGED=true, LEARNED_SPELL_IN_SKILL_LINE=true, PLAYER_TALENT_UPDATE=true}
 local worldEvents = {PLAYER_ENTERING_WORLD=true, GROUP_ROSTER_UPDATE=true}
 local roleEvents = {PLAYER_ROLES_ASSIGNED=true, ROLE_CHANGED_INFORM=true}
 local resourceEvents = {"UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_HEAL_PREDICTION", "UNIT_POWER_FREQUENT", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER"}
 local unitEvents = {
-    UNIT_HEALTH=true, UNIT_MAXHEALTH=true, UNIT_CONNECTION=true, UNIT_NAME_UPDATE=true,
+    UNIT_HEALTH=true, UNIT_MAXHEALTH=true, UNIT_CONNECTION=true, UNIT_NAME_UPDATE=true, UNIT_LEVEL=true,
     UNIT_AURA=true, UNIT_FLAGS=true, UNIT_FACTION=true, UNIT_TARGET=true,
     UNIT_POWER_UPDATE=true, UNIT_POWER_FREQUENT=true, UNIT_MAXPOWER=true, UNIT_DISPLAYPOWER=true,
 }
@@ -565,6 +565,17 @@ local function hasForbearance(self, unit)
     return false
 end
 
+local function displayName(self, name, surname, player)
+    if not self:Readable(name) or type(name)~="string" then return end
+    if not player or name==UNKNOWNOBJECT or name==UNKNOWN then return name end
+    if self.db.unitFrameSurnames==false then return name:match("^%S+") or name end
+    -- Forever can return the surname separately or inside the first result.
+    if self:Readable(surname) and type(surname)=="string" and surname~="" and not name:find("%s") then
+        return name.." "..surname
+    end
+    return name
+end
+
 function P:UpdateUnitFrame(unit, updateAuras, reset)
     local frame=self.unitFrames and self.unitFrames[unit]
     if not frame or not frame.enabled then return end
@@ -575,7 +586,8 @@ function P:UpdateUnitFrame(unit, updateAuras, reset)
     local offline=playerUnit and self:Call(UnitIsConnected,unit)==false
     local dead=self:Call(UnitIsDeadOrGhost,unit)==true
     local status=offline and "Offline" or dead and "Dead" or nil
-    local name=self:Call(UnitName,unit)
+    local named,name,surname=pcall(UnitName,unit)
+    if named then name=displayName(self,name,surname,playerUnit) else name=nil end
     local statusChanged=frame.auraStatus~=status
     if statusChanged then frame.auraStatus=status end
     if updateAuras or statusChanged then
@@ -596,7 +608,7 @@ local function paintSample(self,frame,data,slots)
     local spec=frame.spec
     local _,debuffs=self:UnitFrameAuraModes(spec)
     self:UpdateUnitFrameDispel(frame,(spec.unit=="player" or debuffs~="off") and not data.status and data.dispel)
-    self:PaintUnitFrameDisplay(frame,data.name,data.status,true,data)
+    self:PaintUnitFrameDisplay(frame,displayName(self,data.name,data.surname,data.surname~=nil),data.status,true,data)
     self:PrepareUnitFrameAuras(frame)
     self:UpdateUnitFrameAuras(frame,GetTime(),true,data.status)
     local slot=0

@@ -190,6 +190,64 @@ check(not player.pvpStamp:IsShown(),"The stamp clears if WoW removes the flag du
 COMBAT = false
 UnitIsPVP = oldPvpAPI
 
+local originalName,originalLevel=UnitName,UnitLevel
+local testNames={
+    player={"Derek Dawnward","Dawnward"},party1={"Protector","Shieldward"},
+    target={"Old Stone Guardian","Ignored"},targettarget={"Historian","Nightfall"},
+}
+local levels={player=60,party1=57,target=61,targettarget=49}
+UnitName=function(unit)
+    if testNames[unit] then return unpack(testNames[unit]) end
+    return originalName(unit)
+end
+UnitLevel=function(unit) return levels[unit] end
+local oldTargetKind,oldToTClass=UNITS.target.classification,UNITS.targettarget.class
+UNITS.target.classification,UNITS.targettarget.class="rareelite","MAGE"
+kit:RefreshUnitFrameText()
+check(db.unitFrameSurnames and player.nameLabel.text=="Derek Dawnward" and party.statsName=="Protector Shieldward"
+    and targettarget.nameLabel.text=="Historian Nightfall",
+    "Character surnames are on by default and support combined and separate client results")
+check(not player.levelLabel and party.levelLabel.text=="57" and target.levelLabel.text=="61"
+    and targettarget.levelLabel.text=="49" and target.eliteTier=="elite",
+    "Only party and target cards display levels, and rare elites get the gold border")
+for _,card in ipairs({party,target,targettarget}) do
+    local mirrored=card~=party
+    local edge=mirrored and "LEFT" or "RIGHT"
+    local sign=mirrored and 1 or -1
+    local resources=mirrored and card.healthLabel or card.healthPercentLabel
+    local levelEdge,_,_,levelX=card.levelLabel:GetPoint()
+    local dispelEdge,_,_,dispelX=card.dispel:GetPoint()
+    local _,_,_,resourceX=resources:GetPoint()
+    check(levelEdge==edge and levelX==resourceX+sign and dispelEdge==edge
+        and (dispelX-levelX)*sign>=card.levelLabel:GetWidth()+3,
+        card.spec.unit.." aligns its level with the outer health text and leaves room for a dispel")
+end
+COMBAT=true
+levels.party1=58
+event("UNIT_LEVEL","party1")
+check(party.levelLabel.text=="58","Party level updates during combat")
+levels.target=-1
+UNITS.target.classification="worldboss"
+event("PLAYER_TARGET_CHANGED")
+check(target.levelLabel.text=="62+" and target.eliteTier=="boss","A skull-level raid boss gets 62+ and a distinct border")
+levels.target=-1
+UNITS.target.classification="normal"
+event("PLAYER_TARGET_CHANGED")
+check(target.levelLabel.text=="??" and not target.eliteTier,"An unknown ordinary enemy is not mislabeled as a boss")
+levels.target=SECRET
+event("UNIT_LEVEL","target")
+check(not target.levelLabel:IsShown() and not target.eliteTier,"An unreadable level clears the old badge")
+clickSetting("unitFrameSurnames")
+check(not db.unitFrameSurnames and player.nameLabel.text=="Derek" and party.nameLabel.text=="Protector"
+    and targettarget.nameLabel.text=="Historian" and target.nameLabel.text=="Old Stone Guardian",
+    "The names switch hides player surnames immediately without shortening NPC names")
+clickSetting("unitFrameSurnames")
+check(db.unitFrameSurnames and party.statsName=="Protector Shieldward","Re-enabling surnames restores full names")
+COMBAT=false
+UNITS.target.classification,UNITS.targettarget.class=oldTargetKind,oldToTClass
+UnitName,UnitLevel=originalName,originalLevel
+kit:RefreshUnitFrameText()
+
 local function anchorOffsetY(region, name)
     for index=1,region:GetNumPoints() do
         local point, relative, relativePoint, _, y=region:GetPoint(index)
