@@ -13,6 +13,7 @@ end
 
 local sampleNames={"Aurelia","Wren","Ash","Cinder","Briar","Stormcaller","Sentinel","Runesmith","Tracker"}
 local sampleClasses={"PALADIN","PRIEST","MAGE","ROGUE","DRUID","SHAMAN","WARRIOR","WARLOCK","HUNTER"}
+local sampleRaces={"Human","Dwarf","Gnome","Human","Night Elf","Tauren","Orc","Undead","Night Elf"}
 local sampleRoles={"TANK","HEALER","DAMAGER","DAMAGER","HEALER","NONE","TANK","DAMAGER","DAMAGER"}
 local deadSampleRoles={[6]="TANK",[10]="HEALER",[11]="DAMAGER",[27]="DAMAGER"}
 local manaClasses={PALADIN=true,PRIEST=true,MAGE=true,DRUID=true,SHAMAN=true,WARLOCK=true,HUNTER=true}
@@ -41,7 +42,8 @@ function P:RaidFrameSample(index)
     local dead=deadSampleRoles[index]~=nil
     return {
         name=sampleNames[offset]..(index>#sampleNames and " "..(math.floor((index-1)/#sampleNames)+1) or ""),
-        class=class, role=sampleRole(index), leader=index==1, assistant=index==5 or index==17,
+        class=class, race=sampleRaces[offset], level=60,
+        role=sampleRole(index), leader=index==1, assistant=index==5 or index==17,
         status=dead and "Dead" or nil,
         healthMax=healthMax, health=dead and 0 or math.floor(healthMax*(.33+(index*19)%67/100)),
         manaMax=manaMax, mana=math.floor(manaMax*(.35+(index*11)%63/100)),

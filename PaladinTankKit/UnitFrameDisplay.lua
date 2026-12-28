@@ -138,6 +138,19 @@ function P:RefreshUnitFrameArtwork()
     self:UpdateUnitFrameBridges()
 end
 
+local function positionNameRow(frame, y)
+    if frame.nameRowY==y then return end
+    frame.nameRowY=y
+    frame.nameLabel:SetPoint("LEFT",frame,"BOTTOMLEFT",6,y)
+    if frame.groupRoleIcon then frame.groupRoleIcon:SetPoint("CENTER",frame,"BOTTOM",0,y) end
+    if frame.levelLabel then
+        -- Status bars start one pixel inside the frame border.
+        frame.levelLabel:SetPoint("RIGHT",frame,"BOTTOMRIGHT",-(resourceInset+1),y)
+    end
+    local dispelInset=frame.levelLabel and resourceInset+1+levelWidth+3 or resourceInset
+    frame.dispel:SetPoint("RIGHT",frame,"BOTTOMRIGHT",-dispelInset,y)
+end
+
 function P:CreateUnitFrameDisplay(frame)
     local spec=frame.spec
     local compact=spec.unit=="targettarget" or spec.raid
@@ -187,33 +200,33 @@ function P:CreateUnitFrameDisplay(frame)
 
     frame.nameLabel=label(ornament,compact and 8 or 10,skin.ivory)
     local outer=mirrored and "LEFT" or "RIGHT"
-    frame.nameLabel:SetPoint(inner,frame,"BOTTOM"..inner,6*innerSign,(powerTop+stripTop)/2)
     if not spec.raid then
         local roleIcon=ornament:CreateTexture(nil,"OVERLAY")
         local roleSize=compact and 9 or 12
         roleIcon:SetSize(roleSize,roleSize)
-        roleIcon:SetPoint("CENTER",frame,"BOTTOM",0,(powerTop+stripTop)/2)
         roleIcon:SetAlpha(.9)
         roleIcon:Hide()
         frame.groupRoleIcon=roleIcon
-        frame.nameLabel:SetPoint(outer,roleIcon,inner,-3*innerSign,0)
+        frame.nameLabel:SetPoint("RIGHT",roleIcon,"LEFT",-3,0)
     end
-    frame.nameLabel:SetJustifyH(inner)
+    frame.nameLabel:SetJustifyH("LEFT")
     if spec.party or spec.unit=="target" or spec.unit=="targettarget" then
         local level=label(ornament,compact and 9 or 10,skin.ivory)
-        -- Status bars start one pixel inside the frame border.
-        level:SetPoint(outer,frame,"BOTTOM"..outer,-(resourceInset+1)*innerSign,(powerTop+stripTop)/2)
         level:SetWidth(levelWidth)
-        level:SetJustifyH(outer)
+        level:SetJustifyH("RIGHT")
         level:Hide()
         frame.levelLabel=level
     end
 
     frame.dispel=ornament:CreateTexture(nil,"OVERLAY",nil,2)
     frame.dispel:SetSize(compact and 8 or 11,compact and 8 or 11)
-    local dispelInset=frame.levelLabel and resourceInset+1+levelWidth+3 or resourceInset
-    frame.dispel:SetPoint(outer,frame,"BOTTOM"..outer,-dispelInset*innerSign,(powerTop+stripTop)/2)
     frame.dispel:Hide()
+    local nameY=(powerTop+stripTop)/2
+    positionNameRow(frame,nameY)
+    if mirrored then
+        frame.nameRowWithMana=nameY
+        frame.nameRowWithoutMana=(1+stripTop)/2
+    end
     frame.dispelEdge=ornament:CreateTexture(nil,"OVERLAY",nil,1)
     frame.dispelEdge:SetPoint("TOP"..inner,frame,"TOP"..inner,1*innerSign,-1)
     frame.dispelEdge:SetPoint("BOTTOM"..outer,frame,"BOTTOM"..inner,3*innerSign,4)
@@ -392,6 +405,30 @@ local function paintRaidMarkers(self, frame, class, dead, reset, sample)
     frame.raidRole:SetShown(texture~=nil)
 end
 
+local function tooltipIdentity(self, frame)
+    local spec=frame.spec
+    local sample=frame.sampleData
+    local level,race,class
+    if sample then
+        level=sample.level
+        race=sample.race
+        class=sample.class and sample.class:sub(1,1)..sample.class:sub(2):lower()
+    else
+        if not frame.levelLabel then level=self:Call(UnitLevel,spec.unit) end
+        if spec.unit=="player" or spec.party or spec.raid or self:Call(UnitIsPlayer,spec.unit)==true then
+            race=self:Call(UnitRace,spec.unit)
+            class=self:Call(UnitClass,spec.unit)
+        end
+    end
+
+    local levelText=frame.levelText or (self:Number(level) and level>0 and tostring(level))
+    local parts={}
+    if levelText then parts[#parts+1]=(LEVEL or "Level").." "..levelText end
+    if type(race)=="string" and race~="" then parts[#parts+1]=race end
+    if type(class)=="string" and class~="" then parts[#parts+1]=class end
+    return table.concat(parts," ")
+end
+
 function P:ShowUnitFrameStats(frame)
     local tip=self.unitFrameStats
     if not tip then
@@ -400,7 +437,7 @@ function P:ShowUnitFrameStats(frame)
         tip:SetClampedToScreen(true)
         tip:EnableMouse(false)
         self:ApplyPanelSkin(tip,skin.shell,skin.trim)
-        tip.lines={label(tip,14,skin.brass),label(tip,12,skin.ivory),
+        tip.lines={label(tip,14,skin.brass),label(tip,12,skin.muted),label(tip,12,skin.ivory),
             label(tip,12,skin.ivory),label(tip,11,skin.amber),label(tip,11,skin.muted)}
         self.unitFrameStats=tip
     end
@@ -415,14 +452,16 @@ function P:ShowUnitFrameStats(frame)
         else font:SetText(title.."  Unavailable") end
     end
     local lines=tip.lines
+    local identity=tooltipIdentity(self,frame)
     lines[1]:SetText(frame.statsName or "Unit")
-    stat(lines[2],"Health",frame.currentHealth,frame.maximumHealth,frame.hasCurrentHealth,frame.hasMaxHealth)
+    lines[2]:SetText(identity)
+    stat(lines[3],"Health",frame.currentHealth,frame.maximumHealth,frame.hasCurrentHealth,frame.hasMaxHealth)
     if frame.showManaInTooltip then
-        stat(lines[3],"Mana",frame.currentMana,frame.maximumMana,frame.hasCurrentMana,frame.hasMaxMana)
+        stat(lines[4],"Mana",frame.currentMana,frame.maximumMana,frame.hasCurrentMana,frame.hasMaxMana)
     end
-    lines[4]:SetText(frame.dispelKind and "Dispellable "..frame.dispelKind or "")
-    lines[5]:SetText(frame.isSample and "Layout preview" or "")
-    local visible={true,true,frame.showManaInTooltip,frame.dispelKind~=nil,frame.isSample}
+    lines[5]:SetText(frame.dispelKind and "Dispellable "..frame.dispelKind or "")
+    lines[6]:SetText(frame.isSample and "Layout preview" or "")
+    local visible={true,identity~="",true,frame.showManaInTooltip,frame.dispelKind~=nil,frame.isSample}
     local y=8
     for index,font in ipairs(lines) do
         font:SetShown(not not visible[index])
@@ -431,7 +470,8 @@ function P:ShowUnitFrameStats(frame)
             y=y+(index==1 and 18 or 15)
         end
     end
-    tip:SetSize(208,y+6)
+    local identityWidth=self:Call(lines[2].GetStringWidth,lines[2])
+    tip:SetSize(self:Number(identityWidth) and math.max(208,identityWidth+20) or 208,y+6)
     tip:Show()
 end
 
@@ -523,6 +563,7 @@ end
 
 function P:PaintUnitFrameDisplay(frame, name, status, reset, sample)
     local unit=frame.spec.unit
+    if frame.isSample then frame.sampleData=sample end
     frame.statsName=type(name)=="string" and name or nil
     frame.nameLabel:SetText(frame.statsName or (unit=="targettarget" and "Target of target" or ""))
     local raid=frame.spec.raid~=nil
@@ -571,6 +612,9 @@ function P:PaintUnitFrameDisplay(frame, name, status, reset, sample)
     local hasMana=(activePower==nil or activePower==manaType) and manaMaxOK
         and (not self:Readable(manaMax) or (self:Number(manaMax) and manaMax>0))
     frame.power:SetShown(not not (hasMana and not dead))
+    if frame.nameRowWithoutMana then
+        positionNameRow(frame,hasMana and frame.nameRowWithMana or frame.nameRowWithoutMana)
+    end
     frame.currentMana,frame.maximumMana,frame.hasCurrentMana,frame.hasMaxMana=
         setBar(self,frame.power,frame.powerLabel,frame.powerPercentLabel,status,interpolation,
             hasMana and manaOK,mana,hasMana and manaMaxOK,manaMax,unit,true,powerText)

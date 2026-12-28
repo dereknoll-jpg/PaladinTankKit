@@ -23,13 +23,13 @@ local blessings = {
 }
 local sideBlessings = {blessings[3], blessings[1], blessings[2]}
 local samples = {
-    player={name="Aurelia",surname="Dawnward",class="PALADIN",role="TANK",pvp=true,health=2980,healthMax=4100,mana=1390,manaMax=2100},
-    target={name="Stormcaller",surname="Rainward",level=60,class="SHAMAN",role="DAMAGER",health=2560,healthMax=3500,mana=1490,manaMax=3300},
+    player={name="Aurelia",surname="Dawnward",race="Human",level=51,class="PALADIN",role="TANK",pvp=true,health=2980,healthMax=4100,mana=1390,manaMax=2100},
+    target={name="Stormcaller",surname="Rainward",race="Tauren",level=60,class="SHAMAN",role="DAMAGER",health=2560,healthMax=3500,mana=1490,manaMax=3300},
     targettarget={name="Stone Sentinel",level=63,classification="elite",health=1480,healthMax=2700,mana=0,manaMax=0},
-    party1={name="Wren",surname="Lightwell",level=57,class="PRIEST",role="HEALER",health=2650,healthMax=3050,mana=1880,manaMax=2700},
-    party2={name="Ash",surname="Emberfall",level=59,class="MAGE",role="DAMAGER",health=1340,healthMax=2810,mana=1950,manaMax=2750,dispel="Magic"},
-    party3={name="Cinder",surname="Quickstep",level=60,class="ROGUE",role="DAMAGER",health=1980,healthMax=3050,mana=0,manaMax=0},
-    party4={name="Briar",surname="Oakheart",level=58,class="DRUID",role="HEALER",health=3390,healthMax=3760,mana=1840,manaMax=2660},
+    party1={name="Wren",surname="Lightwell",race="Dwarf",level=57,class="PRIEST",role="HEALER",health=2650,healthMax=3050,mana=1880,manaMax=2700},
+    party2={name="Ash",surname="Emberfall",race="Gnome",level=59,class="MAGE",role="DAMAGER",health=1340,healthMax=2810,mana=1950,manaMax=2750,dispel="Magic"},
+    party3={name="Cinder",surname="Quickstep",race="Human",level=60,class="ROGUE",role="DAMAGER",health=1980,healthMax=3050,mana=0,manaMax=0},
+    party4={name="Briar",surname="Oakheart",race="Night Elf",level=58,class="DRUID",role="HEALER",health=3390,healthMax=3760,mana=1840,manaMax=2660},
 }
 local actionEvents = {SPELLS_CHANGED=true, LEARNED_SPELL_IN_SKILL_LINE=true, PLAYER_TALENT_UPDATE=true}
 local worldEvents = {PLAYER_ENTERING_WORLD=true, GROUP_ROSTER_UPDATE=true}

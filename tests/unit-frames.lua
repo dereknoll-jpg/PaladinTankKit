@@ -211,16 +211,35 @@ check(not player.levelLabel and party.levelLabel.text=="57" and target.levelLabe
     and targettarget.levelLabel.text=="49" and target.eliteTier=="elite",
     "Only party and target cards display levels, and rare elites get the gold border")
 for _,card in ipairs({party,target,targettarget}) do
-    local mirrored=card~=party
-    local edge=mirrored and "LEFT" or "RIGHT"
-    local sign=mirrored and 1 or -1
-    local resources=mirrored and card.healthLabel or card.healthPercentLabel
+    local nameEdge=card.nameLabel:GetPoint(2)
     local levelEdge,_,_,levelX=card.levelLabel:GetPoint()
     local dispelEdge,_,_,dispelX=card.dispel:GetPoint()
-    local _,_,_,resourceX=resources:GetPoint()
-    check(levelEdge==edge and levelX==resourceX+sign and dispelEdge==edge
-        and (dispelX-levelX)*sign>=card.levelLabel:GetWidth()+3,
-        card.spec.unit.." aligns its level with the outer health text and leaves room for a dispel")
+    local _,_,_,resourceX=card.healthPercentLabel:GetPoint()
+    check(nameEdge=="LEFT" and levelEdge=="RIGHT" and levelX==resourceX-1 and dispelEdge=="RIGHT"
+        and levelX-dispelX>=card.levelLabel:GetWidth()+3,
+        card.spec.unit.." places the name on the left and the level at the right edge beside the dispel slot")
+end
+for _,card in ipairs({target,targettarget}) do
+    local unit=card.spec.unit
+    local entry=UNITS[unit]
+    local function checkRow(height)
+        local _,_,_,_,nameY=card.nameLabel:GetPoint(2)
+        local _,_,_,_,levelY=card.levelLabel:GetPoint()
+        local _,_,_,_,roleY=card.groupRoleIcon:GetPoint()
+        local _,_,_,_,dispelY=card.dispel:GetPoint()
+        check(nameY==height and nameY==levelY and levelY==roleY and roleY==dispelY,
+            unit.." aligns name, level, role and dispel on the same row")
+    end
+    local compact=card==targettarget
+    check(not card.power:IsShown(),"The target fixture starts without a mana bar")
+    checkRow(compact and 10 or 12)
+    entry.powerType,entry.power,entry.powerMax=0,30,100
+    event("UNIT_MAXPOWER",unit)
+    check(card.power:IsShown(),"A mana bar appears for the same target")
+    checkRow(compact and 14 or 17)
+    entry.powerType,entry.power,entry.powerMax=nil,nil,nil
+    event("UNIT_MAXPOWER",unit)
+    checkRow(compact and 10 or 12)
 end
 COMBAT=true
 levels.party1=58
@@ -430,13 +449,30 @@ end
 check(db.unitFrameHealthText=="number", "The mode cycle returns to numbers")
 db.unitFrameHealthText = "both"
 kit:RefreshUnitFrames()
+local oldLevel,oldRace,oldClass=UnitLevel,UnitRace,UnitClass
+UnitLevel=function(unit) return unit=="player" and 51 or unit=="party1" and 49 or 60 end
+UnitRace=function(unit) return unit=="party1" and "Dwarf" or "Human" end
+UnitClass=function(unit) return unit=="party1" and "Warrior" or "Paladin",unit=="party1" and "WARRIOR" or "PALADIN" end
+kit:RefreshUnitFrameText()
 player.scripts.OnEnter(player)
 local tooltip = kit.unitFrameStats
-check(tooltip:IsShown() and tooltip.lines[2].text:find("900 / 1000",1,true)
-    and tooltip.lines[3].text:find("412 / 1000",1,true),
-    "Hover gives the precise readable health and mana values")
+check(tooltip:IsShown() and tooltip.lines[2].text=="Level 51 Human Paladin"
+    and tooltip.lines[3].text:find("900 / 1000",1,true) and tooltip.lines[4].text:find("412 / 1000",1,true),
+    "Hover shows identity above the precise health and mana values")
 player.scripts.OnLeave(player)
 check(not tooltip:IsShown(),"Leaving a unit card hides its resource tooltip")
+party.scripts.OnEnter(party)
+check(tooltip.lines[2].text=="Level 49 Dwarf Warrior","Each card tooltip uses its own unit's identity")
+UnitRace=function() return SECRET end
+COMBAT=true
+event("UNIT_LEVEL","party1")
+check(tooltip.lines[2].text=="Level 49 Warrior","A restricted race is omitted while the other details still show")
+COMBAT=false
+target.scripts.OnEnter(target)
+check(tooltip.lines[2].text=="Level 60","An NPC tooltip shows its level without player race or class")
+target.scripts.OnLeave(target)
+UnitLevel,UnitRace,UnitClass=oldLevel,oldRace,oldClass
+kit:RefreshUnitFrameText()
 
 local oldPartyValue = party.health.value
 UNITS.party1.health = 90
@@ -677,10 +713,10 @@ check(player.power.value ~= 412 and player.power:IsShown() and player.powerLabel
     and player.powerPercentLabel.text=="777%",
     "Restricted mana uses native fill, numbers and percentage")
 player.scripts.OnEnter(player)
-check(tooltip.lines[3].text=="Mana  777 / 777", "Hover formats restricted current and max mana natively")
+check(tooltip.lines[4].text=="Mana  777 / 777", "Hover formats restricted current and max mana natively")
 player.scripts.OnLeave(player)
 party.scripts.OnEnter(party)
-check(tooltip.lines[2].text=="Health  777 / 777", "Hover formats restricted current and max health natively")
+check(tooltip.lines[3].text=="Health  777 / 777", "Hover formats restricted current and max health natively")
 party.scripts.OnLeave(party)
 local previousDriver, previousPoint = party.stateDrivers.visibility, party.point
 clickSetting("unitFrameParty")
@@ -1069,7 +1105,7 @@ local function checkResourceHover(message)
             forecast=true
         end
     end
-    check(not forecast and lines[2].text=="Health  701 / 1000" and lines[3].text=="Mana  280 / 1000",message)
+    check(not forecast and lines[3].text=="Health  701 / 1000" and lines[4].text=="Mana  280 / 1000",message)
 end
 player.resourceEvents.scripts.OnEvent(player.resourceEvents,"UNIT_HEAL_PREDICTION",SECRET)
 check(player.incomingHeal:IsShown() and player.incomingHeal.value==180 and player.incomingHeal:GetParent().clipsChildren,

@@ -226,7 +226,7 @@ function P:ToggleSettings()
         content:SetPoint("TOPLEFT",194,-155)
         return content
     end
-    local frames=unitPage("frames","Solo frames","Hover over a card for exact health and mana.")
+    local frames=unitPage("frames","Solo frames","Hover over a card for character details, health and mana.")
     local partyFrames=unitPage("partyFrames","Party frames","Move the linked row together or ungroup it to place cards individually.")
     local raidFrames=unitPage("raidFrames","Raid frames","Use a solo preview to set up each layout.")
     local frameAuras=unitPage("frameAuras","Unit frame auras","Buff rows show the shortest remaining effects first.")
