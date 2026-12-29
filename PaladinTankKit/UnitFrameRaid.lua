@@ -43,7 +43,7 @@ function P:RaidFrameSample(index)
     return {
         name=sampleNames[offset]..(index>#sampleNames and " "..(math.floor((index-1)/#sampleNames)+1) or ""),
         class=class, race=sampleRaces[offset], level=60,
-        role=sampleRole(index), leader=index==1, assistant=index==5 or index==17,
+        role=sampleRole(index), leader=index==1, assistant=index==5 or index==17, selected=index==3,
         status=dead and "Dead" or nil,
         healthMax=healthMax, health=dead and 0 or math.floor(healthMax*(.33+(index*19)%67/100)),
         manaMax=manaMax, mana=math.floor(manaMax*(.35+(index*11)%63/100)),

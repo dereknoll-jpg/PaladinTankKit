@@ -27,6 +27,8 @@ local groupBuffModes=setmetatable({
 },{__index=buffModes})
 local debuffModes = {off={"Off","cleanse"},cleanse={"Paladin dispels","all"},all={"All debuffs","off"}}
 local unitFramePages={{"frames","Solo"},{"partyFrames","Party"},{"raidFrames","Raid"},{"frameAuras","Auras"}}
+local previewLayouts={{"solo","Solo","frames"},{"party","Party","partyFrames"},
+    {"20","Raid 20","raidFrames"},{"40","Raid 40","raidFrames"}}
 local raidLayouts = {
     auto={label="Automatic", next="20"},
     ["20"]={label="20-player profile (with overflow)", next="40"},
@@ -113,6 +115,9 @@ function P:SelectSettingsPage(key)
     local unitPage=self.unitFrameTabs[key]~=nil
     if unitPage then self.unitFramePage=key end
     self.unitFrameNav:SetShown(unitPage)
+    self.unitFramePreviewShortcut:SetShown(unitPage)
+    self.moveButton:SetShown(not unitPage)
+    self.previewButton:SetShown(not unitPage)
     for name,button in pairs(self.unitFrameTabs) do
         button.selected=name==key
         self:StyleQuietButton(button)
@@ -126,6 +131,65 @@ function P:SelectSettingsPage(key)
     if self.settingsFooter then self.settingsFooter:SetWidth(key=="gear" and 856 or 616) end
     if key=="gear" then self:SelectGearView(self.gearView or "wardrobe")
     elseif self.wardrobeWindow then self.wardrobeWindow:Hide() end
+end
+
+function P:CreateUnitFramePreviewToolbar()
+    local toolbar=CreateFrame("Frame",nil,UIParent,"BackdropTemplate")
+    self.unitFramePreviewToolbar=toolbar
+    toolbar:SetSize(534,76)
+    toolbar:SetPoint("TOP",UIParent,"TOP",0,-36)
+    toolbar:SetFrameStrata("DIALOG")
+    toolbar:SetClampedToScreen(true)
+    toolbar:EnableMouse(true)
+    self:ApplyPanelSkin(toolbar,skin.shell,settingsSkin.rim)
+    self.unitFramePreviewHint=label(toolbar,"",12,unpack(skin.ivory))
+    self.unitFramePreviewHint:SetPoint("TOPLEFT",12,-10)
+
+    self.unitFrameLayoutButtons={}
+    for index,entry in ipairs(previewLayouts) do
+        local layout=entry[1]
+        local button=self:QuietButton(toolbar,entry[2],60,26,function() self:SetUnitFramePreview(true,layout) end)
+        button:SetPoint("BOTTOMLEFT",12+(index-1)*64,9)
+        addSelectionMark(button)
+        self.unitFrameLayoutButtons[layout]=button
+    end
+    self.unitFramePreviewSnap=self:QuietButton(toolbar,"",76,26,function()
+        self.db.snapToGrid=not self.db.snapToGrid
+        self:SyncUnitFramePreviewToolbar()
+        self:SyncSettings()
+    end)
+    self.unitFramePreviewSnap:SetPoint("BOTTOMLEFT",268,9)
+    local reset=self:QuietButton(toolbar,"Reset",51,26,function()
+        if not InCombatLockdown() then self:ResetUnitFramePositions(self.unitFramePreviewLayout) end
+    end)
+    reset:SetPoint("BOTTOMLEFT",348,9)
+    self.unitFramePreviewSettings=self:QuietButton(toolbar,"",76,26,function()
+        if self.settings and self.settings:IsShown() then self.settings:Hide();return end
+        self:ToggleSettings()
+        for _,entry in ipairs(previewLayouts) do
+            if entry[1]==self.unitFramePreviewLayout then self:SelectSettingsPage(entry[3]);break end
+        end
+        self:SyncSettings()
+    end)
+    self.unitFramePreviewSettings:SetPoint("BOTTOMLEFT",403,9)
+    local exit=self:QuietButton(toolbar,"Done",43,26,function() self:SetUnitFramePreview(false) end)
+    exit:SetPoint("BOTTOMLEFT",483,9)
+    self.unitFramePreviewExit=exit
+end
+
+function P:SyncUnitFramePreviewToolbar()
+    if not self.unitFramePreviewToolbar or not self.unitFramePreview then return end
+    local layout=self.unitFramePreviewLayout
+    for key,button in pairs(self.unitFrameLayoutButtons) do
+        button.selected=key==layout
+        self:StyleQuietButton(button)
+    end
+    local hint=tonumber(layout) and "Drag the raid header to move the grid, or drag a card."
+        or layout=="party" and self.db.unitFramePartyGrouped and "Drag any party card to move the linked row."
+        or "Drag a sample card to move it."
+    self.unitFramePreviewHint:SetText(hint.." Positions save when you drop.")
+    self.unitFramePreviewSnap.label:SetText(self.db.snapToGrid and "Snap: On" or "Snap: Off")
+    self.unitFramePreviewSettings.label:SetText(self.settings and self.settings:IsShown() and "Hide settings" or "Settings")
 end
 
 function P:SelectGearView(view)
@@ -228,7 +292,7 @@ function P:ToggleSettings()
     end
     local frames=unitPage("frames","Solo frames","Hover over a card for character details, health and mana.")
     local partyFrames=unitPage("partyFrames","Party frames","Move the linked row together or ungroup it to place cards individually.")
-    local raidFrames=unitPage("raidFrames","Raid frames","Use a solo preview to set up each layout.")
+    local raidFrames=unitPage("raidFrames","Raid frames","Preview and position either raid layout while solo.")
     local frameAuras=unitPage("frameAuras","Unit frame auras","Buff rows show the shortest remaining effects first.")
     self.unitFrameNav=CreateFrame("Frame",nil,panel)
     self.unitFrameNav:SetSize(440,27);self.unitFrameNav:SetPoint("TOPLEFT",194,-114)
@@ -241,7 +305,24 @@ function P:ToggleSettings()
         self.unitFrameTabs[key]=button
     end
     local appearance=page("appearance","HUD appearance","Adjust scale, timeline length and motion.")
-    for i,tab in ipairs({{"appearance","Appearance"},{"frames","Unit frames"},{"general","Reminders"},{"gear","Gear"},{"timers","Ability timers"},{"protection","Protection"},{"emergency","Emergency DI"},{"marking","Marking & bosses"}}) do
+    local actionBars=page("actionBars","Action bars","Configure eight action bars and the paladin aura bar.")
+    local barLayout=CreateFrame("Frame",nil,actionBars)
+    local barAppearance=CreateFrame("Frame",nil,actionBars)
+    barLayout:SetAllPoints(actionBars)
+    barAppearance:SetAllPoints(actionBars)
+    self.actionBarEditorIndex=1
+    self.actionBarViews={}
+    for index,entry in ipairs({{"layout","Layout",barLayout},{"artwork","Artwork",barAppearance}}) do
+        local key=entry[1]
+        local tab=self:QuietButton(actionBars,entry[2],79,25,function()
+            self.actionBarView=key
+            self:SyncSettings()
+        end)
+        tab:SetPoint("TOPRIGHT",(index-2)*85,0)
+        addSelectionMark(tab)
+        self.actionBarViews[key]={button=tab,frame=entry[3]}
+    end
+    for i,tab in ipairs({{"appearance","Appearance"},{"frames","Unit frames"},{"actionBars","Action bars"},{"general","Reminders"},{"gear","Gear"},{"timers","Ability timers"},{"protection","Protection"},{"emergency","Emergency DI"},{"marking","Marking & bosses"}}) do
         local key=tab[1]
         local b=self:QuietButton(panel,tab[2],150,32,function()
             self:SelectSettingsPage(key=="frames" and (self.unitFramePage or key) or key)
@@ -273,6 +354,10 @@ function P:ToggleSettings()
             if key=="farmList" then self:RefreshFarmList() end
             if key=="farmList" or key=="enabled" then self:RefreshWardrobe(false) end
             if key=="unitFramePlayerCast" or key=="castBarStyle" or key=="enabled" then self:RefreshPlayerCastBarStyle() end
+            if parent==barLayout or parent==barAppearance or key=="enabled" then
+                self:RefreshActionBarArtwork()
+                if InCombatLockdown() then self:Print("Action bar artwork changes apply after combat.") end
+            end
             self:SyncSettings(); self:Render()
         end)
         row.settingsPage=parent
@@ -289,6 +374,46 @@ function P:ToggleSettings()
         row.option=key;self.toggleRows[#self.toggleRows+1]=row
         return row
     end
+    toggle(barLayout,1,"actionBarArtwork","Skin WoW action bars","Apply TankKit artwork to every bar, including the experience bar.")
+    local function barButton(text,width,x,y,onClick)
+        local button=self:QuietButton(barLayout,text,width,27,onClick)
+        button:SetPoint("TOPLEFT",x,y)
+        return button
+    end
+    local function selectBar(delta)
+        self.actionBarEditorIndex=(self.actionBarEditorIndex-1+delta)%#self.customActionBarDefinitions+1
+        self:SyncSettings()
+    end
+    barButton("<",31,0,-94,function() selectBar(-1) end)
+    barButton(">",31,186,-94,function() selectBar(1) end)
+    self.actionBarName=label(barLayout,"",14,unpack(skin.ivory))
+    self.actionBarName:SetPoint("TOP",barLayout,"TOPLEFT",108,-100)
+    self.actionBarSliders={}
+    for index,entry in ipairs({{"count","Buttons",1},{"columns","Columns",1},{"size","Button size",2},
+        {"spacing","Spacing",1},{"opacity","Opacity",10}}) do
+        local key,title,step=unpack(entry)
+        local y=-130-(index-1)*33
+        label(barLayout,title,12,unpack(skin.muted)):SetPoint("TOPLEFT",4,y-6)
+        local function adjust(delta)
+            local selection=self.actionBarEditorIndex
+            self:SetCustomActionBarValue(selection,key,self:CustomActionBarValue(selection,key)+delta*step)
+        end
+        barButton("-",29,113,y,function() adjust(-1) end)
+        local readout=label(barLayout,"",12,unpack(skin.ivory))
+        readout:SetPoint("TOP",barLayout,"TOPLEFT",164,y-7)
+        self.actionBarSliders[key]=readout
+        barButton("+",29,189,y,function() adjust(1) end)
+    end
+    self.actionBarUnlockButton=barButton("Unlock all bars",206,234,-94,function()
+        self:SetActionBarsUnlocked(not self.actionBarsUnlocked)
+    end)
+    barButton("Use WoW layout",206,234,-127,function() self:ResetCustomActionBar(self.actionBarEditorIndex) end)
+    barButton("Reset XP position",206,234,-160,function() self:ResetExperienceBarPosition() end)
+    toggle(barAppearance,1,"actionBarHotkeys","Show keybinds","Apply to all skinned bars.")
+    toggle(barAppearance,2,"actionBarMacroNames","Show macro names","Apply to all skinned bars.")
+    toggle(barAppearance,3,"actionBarEmptySlots","Show empty sockets","Apply to all skinned bars.")
+    toggle(barAppearance,4,"actionBarBackplate","Armor backplate","Join nearby action rows, the menu, and the XP track.")
+    toggle(barAppearance,5,"actionBarPageLock","Lock action pages","Hide the arrows and block manual page shortcuts.")
     for row,entry in ipairs({{"unitFramePlayer","Player","Player cast bar"},
         {"unitFrameTarget","Target","Target cast bar"},
         {"unitFrameTargetTarget","Target of target","Target-of-target cast bar"}}) do
@@ -303,7 +428,7 @@ function P:ToggleSettings()
     toggle(frames,6,"unitFrameLayOnHands","Lay on Hands","Show an emergency heal button. Spends your remaining mana.")
     local lock=toggle(frames,7,"unitFramesLocked","Lock unit frames",nil,216)
     lock:ClearAllPoints();lock:SetPoint("TOPLEFT",0,-239)
-    local artwork=toggle(frames,7,"unitFrameArtwork","Unit frame artwork",nil,216)
+    local artwork=toggle(frames,7,"unitFrameArtwork","Armor frame artwork",nil,216)
     artwork:ClearAllPoints();artwork:SetPoint("TOPLEFT",224,-239)
     local manaRule=toggle(frames,8,"unitFrameManaRule","Five-second rule","Show the mana recovery countdown.",216)
     manaRule:ClearAllPoints();manaRule:SetPoint("TOPLEFT",0,-270)
@@ -533,6 +658,15 @@ function P:ToggleSettings()
     self.settingsStatus=label(panel,"",11,unpack(skin.muted)); self.settingsStatus:SetPoint("BOTTOMLEFT",24,22)
     self.previewButton=self:QuietButton(panel,"Preview HUD",126,30,function() self:TogglePreview() end); self.previewButton:SetPoint("BOTTOMRIGHT",-22,14)
     self.moveButton=self:QuietButton(panel,"Move HUD",106,30,function() self.db.locked=not self.db.locked; self:SyncSettings(); self:Render() end); self.moveButton:SetPoint("BOTTOMRIGHT",-158,14)
+    self.unitFramePreviewShortcut=self:QuietButton(panel,"",146,30,function()
+        if self.unitFramePreview then panel:Hide();return end
+        local layout=self.settingsPage=="partyFrames" and "party"
+            or self.settingsPage=="raidFrames" and self:EffectiveRaidFrameLayout() or "solo"
+        self:ToggleUnitFramePreview(layout)
+    end)
+    self.unitFramePreviewShortcut:SetPoint("BOTTOMRIGHT",-22,14)
+    panel:SetScript("OnShow",function() self:SyncUnitFramePreviewToolbar() end)
+    panel:SetScript("OnHide",function() self:SyncUnitFramePreviewToolbar() end)
     panel:SetScript("OnUpdate",function(_,elapsed) self:TickSettings(elapsed) end)
     tinsert(UISpecialFrames,"PaladinTankKitSettings")
     self.gearView="wardrobe";self:SelectSettingsPage("appearance"); self:SyncSettings()
@@ -562,6 +696,18 @@ end
 
 function P:SyncSettings()
     if not self.settings then return end
+    self.actionBarUnlockButton.label:SetText(self.actionBarsUnlocked and "Lock action bars" or "Unlock all bars")
+    local activeBar=self.actionBarEditorIndex
+    self.actionBarName:SetText(self.customActionBarDefinitions[activeBar].title)
+    for key,view in pairs(self.actionBarViews) do
+        local selected=key==(self.actionBarView or "layout")
+        view.frame:SetShown(selected)
+        view.button.selected=selected
+        self:StyleQuietButton(view.button)
+    end
+    for key,readout in pairs(self.actionBarSliders) do
+        readout:SetText(tostring(self:CustomActionBarValue(activeBar,key))..(key=="opacity" and "%" or ""))
+    end
     self.scaleLabel:SetText(math.floor(self.db.scale*100+.5).."% scale")
     self.horizonButton.label:SetText(self.db.horizon.." second timeline")
     self.gearScoreHint:SetText((self.db.smartGear and "Percent: combined change in survival, threat and mana." or
@@ -572,6 +718,8 @@ function P:SyncSettings()
     self.previewSceneButton.label:SetText("Scene: "..self.previewScenes[self.previewScene or 1])
     self.previewButton.label:SetText(self.preview and "End preview" or "Preview HUD")
     local previewLayout=self.unitFramePreview and self.unitFramePreviewLayout
+    self.unitFramePreviewShortcut.label:SetText(previewLayout and "Hide settings to move" or "Preview and position")
+    self:SyncUnitFramePreviewToolbar()
     self.soloFramePreviewButton.label:SetText(previewLayout=="solo" and "End solo preview" or "Preview solo")
     self.unitFramePreviewButton.label:SetText(previewLayout=="party" and "End party preview" or "Preview party")
     self.raidLayoutButton.label:SetText("Live layout: "..raidLayouts[self.db.unitFrameRaidLayout].label)

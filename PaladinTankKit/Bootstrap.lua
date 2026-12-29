@@ -54,6 +54,7 @@ layoutLifecycle:SetScript("OnEvent",function(_,event)
         if PTK.db and PTK.frame then
             PTK:FinishHUDDrag()
             PTK:FinishUnitFrameDrag()
+            PTK:SetActionBarsUnlocked(false)
         end
     elseif event=="PLAYER_ENTERING_WORLD" or PTK.unitLayoutPending then
         scheduleUnitFrameRestore(PTK)
@@ -75,8 +76,10 @@ function PTK:Command(message)
         self.db.enabled = cmd == "on"; self:ResetMarking(); self:RecoverCooldowns(); self:UpdatePermissionAlert()
         self:RefreshRescue();self:RefreshUnitFrames();self:RefreshBlizzardUnitFrames()
         self:RefreshPlayerCastBarStyle()
+        self:RefreshActionBarArtwork()
         self:RefreshWardrobe(false)
     elseif cmd=="wardrobe" then self:ToggleWardrobe();return
+    elseif cmd=="bars" then self:SetActionBarsUnlocked(not self.actionBarsUnlocked);return
     elseif cmd == "auto" then self.db.autoMark = not self.db.autoMark; self:ResetMarking()
     elseif cmd == "pull" then self:SmartMarkPull(); return
     elseif cmd == "resume" then
@@ -97,7 +100,7 @@ function PTK:Command(message)
         self.db.groundDuration = seconds; self:Print("Ground-effect estimate: " .. seconds .. " seconds.")
     elseif cmd == "help" then
         self:Print("/ptk settings | on | off | auto | pull | resume | notes | share")
-        self:Print("/ptk unlock | lock | preview | restore | reset | ground 8")
+        self:Print("/ptk bars | unlock | lock | preview | restore | reset | ground 8")
         self:Print("Bind secure Skull/X under Paladin TankKit, or use WoW's native Raid Targeting bindings.")
     else self:ToggleSettings() end
     self:SyncSettings(); self:Render()
@@ -124,7 +127,7 @@ events:SetScript("OnEvent", function(_, event, ...)
         PTK:ResetMarking(); PTK:DiscoverSpells(); PTK:InstallCastObservers(); PTK:RecoverCooldowns(); PTK:RefreshAuras(); PTK:CreateUI()
         for _, name in ipairs({"PLAYER_ENTERING_WORLD", "UNIT_AURA", "UNIT_ABSORB_AMOUNT_CHANGED", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_START",
             "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN",
-            "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED",
+            "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED", "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED", "UPDATE_BINDINGS",
             "SPELLS_CHANGED", "SPELL_UPDATE_COOLDOWN", "UPDATE_SHAPESHIFT_FORM", "UPDATE_SHAPESHIFT_FORMS", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
             "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYER_MOUNT_DISPLAY_CHANGED",
             "GROUP_ROSTER_UPDATE", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "RAID_TARGET_UPDATE",
@@ -148,10 +151,21 @@ events:SetScript("OnEvent", function(_, event, ...)
         PTK:InstallGearTooltips()
         PTK:UpdatePermissionAlert(); PTK:Render()
         PTK:Print("Loaded "..PTK.version..". /ptk for settings; bind Skull in WoW's Key Bindings.")
-        if returningFromCombat then scheduleUnitFrameRestore(PTK);PTK:RefreshPlayerCastBarStyle() end
+        if returningFromCombat then
+            scheduleUnitFrameRestore(PTK);PTK:RefreshPlayerCastBarStyle();PTK:RefreshActionBarArtwork()
+        end
         return
     end
     if not PTK.isPaladin or not PTK.db then return end
+    if event=="PLAYER_ENTERING_WORLD" or event=="UPDATE_SHAPESHIFT_FORMS"
+        or event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED"
+        or (event=="PLAYER_REGEN_ENABLED" and PTK.actionBarArtworkPending) then
+        PTK:RefreshActionBarArtwork()
+    elseif event=="UPDATE_BINDINGS" then
+        PTK:RefreshActionBarPaging()
+    elseif event=="UPDATE_SHAPESHIFT_FORM" then
+        PTK:RefreshAuraBarAccent()
+    end
     if event=="PLAYER_REGEN_ENABLED" and PTK.rescueCreatePending then PTK:CreateRescue() end
     if event=="GROUP_ROSTER_UPDATE" or event=="PLAYER_ROLES_ASSIGNED" or event=="ROLE_CHANGED_INFORM" or event=="PLAYER_ENTERING_WORLD" or event=="SPELLS_CHANGED"
         or event=="PLAYER_TALENT_UPDATE" or event=="PLAYER_REGEN_ENABLED" or event=="UNIT_CONNECTION" or event=="UNIT_NAME_UPDATE" then PTK:RefreshRescue() end
@@ -205,6 +219,7 @@ events:SetScript("OnEvent", function(_, event, ...)
         PTK:DiscoverSpells()
         for _, key in ipairs({"ground", "justice", "holy", "bulwark"}) do PTK[key .. "Tile"].icon:SetTexture(PTK.spells[key].icon) end
     elseif event == "PLAYER_REGEN_DISABLED" then
+        if PTK.actionBarsUnlocked then PTK:SetActionBarsUnlocked(false) end
         if PTK.draggingHUD then PTK.pendingDragStop=true end
         PTK.preview = false; PTK:SyncSettings()
     elseif event == "PLAYER_REGEN_ENABLED" then

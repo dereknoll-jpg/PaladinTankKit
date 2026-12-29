@@ -167,6 +167,29 @@ check(twentieth.point==preRaidPoint and not nativeRaid:IsVisible(),
     "Party-to-raid conversion in combat shows TankKit without moving anchors or exposing Blizzard duplicates")
 check(first.health.value==1001 and twentieth.health.value==1020,"Raid health resolves the corresponding native token")
 check(not nativeRaid:IsVisible() and nativeRaid:IsShown(),"An active raid replacement parks the Blizzard container without changing its own state")
+local previousTarget=UNITS.target
+local function target(member)
+    UNITS.target=member
+    local events=kit.unitFrameEvents
+    events.scripts.OnEvent(events,"PLAYER_TARGET_CHANGED")
+end
+local function goldEdge(frame)
+    return frame.armorChassis[2].texture:find("UnitRaidTargetEdge$",1)~=nil
+end
+check(first.armorChassis[2].vertexColor[1]<.7 and not goldEdge(first),"Idle raid armor has subdued gold")
+target(UNITS.raid1)
+check(goldEdge(first) and not goldEdge(twentieth) and registry[first],
+    "A friendly target gains the bright edge during combat without disturbing Clique")
+target(UNITS.raid20)
+check(not goldEdge(first) and goldEdge(twentieth),"Changing targets transfers the gold edge")
+UNITS.raid1,UNITS.raid20=UNITS.raid20,UNITS.raid1
+rosterEvent()
+check(goldEdge(first) and not goldEdge(twentieth),"The highlight follows a target across roster slots in combat")
+UNITS.raid1,UNITS.raid20=UNITS.raid20,UNITS.raid1
+rosterEvent()
+target(nil)
+check(not goldEdge(first) and not goldEdge(twentieth),"Clearing the target restores subdued raid edges")
+target(previousTarget)
 COMBAT = false
 regen()
 check(kit.unitFrameRaidHandle:IsShown(),"The live raid header reconciles after the combat conversion")
@@ -526,6 +549,8 @@ local function previewCount(expected)
     check(count==expected,"Preview has "..expected.." active sample slots")
 end
 previewCount(20)
+check(goldEdge(kit.unitFrameRaidSamples.raid3) and not goldEdge(kit.unitFrameRaidSamples.raid1),
+    "Raid preview shows the selected member treatment without selecting any live frame")
 local demo=kit.unitFrameRaidSamples.raid1
 check(shownAuras(demo)>0 and demo.auraBadges[1].inline and not demo.auraBadges[1].mouse
     and demo.auraBadges[1].point[2]==demo.health,

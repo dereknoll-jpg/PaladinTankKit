@@ -25,11 +25,11 @@ function texture(name, width, height, sample, color = () => [255, 255, 255]) {
       const sampleX = (x + 0.5) / width;
       const sampleY = (y + 0.5) / height;
       const offset = 18 + (y * width + x) * 4;
-      const [red, green, blue] = color(sampleX, sampleY);
+      const [red, green, blue, alpha] = color(sampleX, sampleY);
       bytes[offset] = Math.round(blue);
       bytes[offset + 1] = Math.round(green);
       bytes[offset + 2] = Math.round(red);
-      bytes[offset + 3] = Math.round(clamp(sample(sampleX, sampleY)) * 255);
+      bytes[offset + 3] = Math.round(clamp(alpha ?? sample(sampleX, sampleY)) * 255);
     }
   }
   fs.writeFileSync(path.join(destination, name + '.tga'), bytes);
@@ -57,6 +57,267 @@ function edge(distance, inner, outer) {
 }
 
 texture('IconFace', 128, 128, face);
+// Cut metal surrounds a recessed socket. The center is completely open.
+function actionBevel(x, y, inset) {
+  const across = Math.abs(x - 0.5) * 64;
+  const down = Math.abs(y - 0.5) * 64;
+  return Math.max(across - (32 - inset), down - (32 - inset),
+    (across + down - (60 - inset * 1.4)) / Math.SQRT2);
+}
+texture('ActionButtonRim', 128, 128, (x, y) => {
+  const outer = 1 - smooth(-.35,.35,actionBevel(x,y,.3));
+  const inner = smooth(-.35,.35,actionBevel(x,y,4.9));
+  return outer * inner;
+}, (x, y) => {
+  const depth = -actionBevel(x,y,.3);
+  const brass = Math.exp(-((depth-1.48)**2)/.64);
+  const steel = Math.exp(-((depth-3.55)**2)/1.2);
+  const shoulder = Math.max(Math.exp(-((x-.075)**2+(y-.075)**2)/.006),
+    .55*Math.exp(-((x-.075)**2+(y-.925)**2)/.006));
+  const rake = .70 + .26*(1-x)*.80 + .17*(1-y);
+  const grain = .96 + .04*Math.sin((x-y)*192);
+  const gilt = (brass*rake + .23*shoulder*brass)*grain;
+  return [19+162*gilt+49*steel,23+122*gilt+52*steel,31+71*gilt+61*steel];
+});
+texture('ActionButtonSocket', 64, 64,
+  (x,y) => 1 - smooth(-.35,.35,actionBevel(x,y,.5)),
+  (x,y) => {
+    const depth = -actionBevel(x,y,.5);
+    const rim = Math.exp(-((depth-1.6)**2)/1.05);
+    const shoulder = .64+.36*(1-y);
+    const lacquer = 1-smooth(.04,.89,Math.hypot((x-.3)*.9,(y-.17)*1.3));
+    return [12+104*rim*shoulder+12*lacquer,17+75*rim*shoulder+14*lacquer,23+43*rim*shoulder+19*lacquer];
+  });
+// A narrow chamfer highlight. The protected spell picture and all text stay clear.
+texture('ActionButtonLight',128,128,(x,y) => {
+  const depth=-actionBevel(x,y,.3);
+  const edgeLight=Math.exp(-((depth-1.45)**2)/.74);
+  const directional=.15+.68*(1-smooth(.10,.95,x*.52+y*.48));
+  return edgeLight*directional;
+},()=>[255,227,162]);
+
+function xpEdge(x,y) {
+  const end=Math.max(0,16-Math.min(x,1-x)*128);
+  return 16-Math.hypot(end,(y-.5)*32);
+}
+function xpOutline(x,y) { return smooth(-.6,.6,xpEdge(x,y)); }
+function xpChannel(x,y) { return smooth(3.4,4.55,xpEdge(x,y)); }
+function xpMetal(y, top, base, bottom) {
+  return mix(mix(base,top,1-smooth(.18,.53,y)),bottom,smooth(.54,.86,y));
+}
+texture('ExperienceTrack', 128, 32, xpOutline, (x,y) => {
+  const reflection=Math.exp(-((y-.36)**2)/.034)+.11*Math.sin(y*145);
+  return [10+17*reflection,10+16*reflection,13+16*reflection];
+});
+texture('ExperienceFill',128,32,xpChannel,(x,y)=>{
+  const gold=xpMetal(y,[255,244,155],[217,179,52],[130,91,20]);
+  const glint=Math.exp(-((y-.246)**2)/.0018);
+  return mix(gold,[255,255,207],.62*glint);
+});
+texture('RestedExperienceFill',128,32,(x,y)=>.70*xpChannel(x,y),(x,y)=>
+  xpMetal(y,[179,151,92],[110,87,48],[59,43,29]));
+function xpRivet(x,y) {
+  return Math.hypot(Math.min(x,1-x)*128-8.4,(y-.5)*32);
+}
+texture('ExperienceBezel',128,32,(x,y)=>{
+  const rim=1-smooth(3.5,4.5,xpEdge(x,y));
+  const rivet=1-smooth(3.7,4.6,xpRivet(x,y));
+  return xpOutline(x,y)*Math.max(rim,rivet);
+},(x,y)=>{
+  const depth=xpEdge(x,y);
+  const lip=Math.exp(-((depth-1.28)**2)/.58)*(.81+.19*(1-y));
+  const bevel=Math.exp(-((depth-2.86)**2)/.48);
+  const metal=mix(mix([22,20,24],[103,78,53],.63*bevel),[193,157,103],.82*lip);
+  const stud=Math.hypot(Math.min(x,1-x)*128-8.1,(y-.5)*32+.7);
+  const seat=1-smooth(3.1,4.4,xpRivet(x,y));
+  const head=1-smooth(1.58,3.00,stud);
+  return mix(mix(metal,[13,11,14],seat*.88),[242,198,116],head*.95);
+});
+texture('ExperienceDivider',8,32,(x,y)=>.34*xpChannel(.5,y),
+  (x,y)=>x<.5 ? [20,16,15] : [190,151,82]);
+
+function polygonDistance(x, y, polygon) {
+  let inside = false;
+  let distance = Infinity;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const [ax, ay] = polygon[j];
+    const [bx, by] = polygon[i];
+    const dx = bx - ax, dy = by - ay;
+    const t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy));
+    distance = Math.min(distance, Math.hypot(x - ax - t * dx, y - ay - t * dy));
+    if ((ay > y) !== (by > y) && x < ax + (y - ay) * dx / dy) inside = !inside;
+  }
+  return inside ? -distance : distance;
+}
+// The straight tongue seats against the console while the outer bevel follows
+// the stepped silhouette of a forged shoulder plate.
+const endcapShape = [[.024,.40],[.13,.23],[.29,.12],[.73,.12],[.83,.20],[.99,.20],
+  [.99,.83],[.83,.83],[.72,.90],[.29,.90],[.13,.81],[.024,.63]];
+texture('ActionBarEndcap', 256, 256, (x, y) => 1 - smooth(-.008, .008, polygonDistance(x,y,endcapShape)), (x, y) => {
+  const depth = -polygonDistance(x,y,endcapShape);
+  const sweep = .57 + .43 * (1 - .45*x - .55*y);
+  const lip = Math.exp(-((depth - .015) ** 2) / .000075) * sweep;
+  const ridge = Math.exp(-((depth - .048) ** 2) / .00029);
+  const groove = Math.exp(-((depth - .087) ** 2) / .00010);
+  const shoulder = Math.exp(-((x-.21-.20*y)**2)/.0024) * (1-smooth(.64,.79,y));
+  const collar = Math.exp(-((depth-.105)**2)/.00010)*(.56-.24*y);
+  const recess = smooth(.09,.20,depth);
+  const layer = Math.exp(-((depth-.136)**2)/.000046)*(.48+.52*y);
+  const rivetCenters=[[.17,.37],[.17,.68],[.74,.27],[.74,.75]];
+  const rivetWell = Math.min(...rivetCenters.map(([cx,cy]) => Math.hypot(x-cx,y-cy)));
+  const rivetPoint = Math.min(...rivetCenters.map(([cx,cy]) => Math.hypot(x-cx+.007,y-cy+.009)));
+  const rivet = (1-smooth(.010,.023,rivetPoint))*.76 + (1-smooth(.006,.012,rivetWell))*.20;
+  const well = (1-smooth(.025,.035,rivetWell))*(1-rivet);
+  const grain = 4 * (.5 + .5 * Math.sin((x*1.2-y)*98 + Math.sin(y*76)));
+  const enamel = (1-smooth(.18,.58,Math.hypot(x-.29,y-.31)))*(1-recess);
+  return [32+173*lip+68*ridge-11*groove+104*collar+22*recess+138*rivet-17*well+37*layer+grain+32*shoulder+8*enamel,
+    24+132*lip+52*ridge-10*groove+81*collar+102*rivet-13*well+24*layer+grain+16*shoulder+6*enamel,
+    27+72*lip+30*ridge-12*groove+44*collar+52*rivet-16*well+13*layer+grain+7*shoulder+5*enamel];
+});
+// The sword shares the actual TankKit badge, including its silhouette and gold
+// reflections. Only the interior occupied by the hammer and its glow is painted.
+const badge = fs.readFileSync(path.join(destination,'SettingsBadge.tga'));
+const badgeSize = badge.readUInt16LE(12);
+function sampleBadge(x,y) {
+  const sx=Math.max(0,Math.min(badgeSize-1,x*badgeSize-.5));
+  const sy=Math.max(0,Math.min(badgeSize-1,y*badgeSize-.5));
+  const left=Math.floor(sx),top=Math.floor(sy);
+  const right=Math.min(left+1,badgeSize-1),bottom=Math.min(top+1,badgeSize-1);
+  return [2,1,0,3].map(channel=>{
+    const pixel=(col,row)=>badge[18+(row*badgeSize+col)*4+channel];
+    const upper=pixel(left,top)+(pixel(right,top)-pixel(left,top))*(sx-left);
+    const lower=pixel(left,bottom)+(pixel(right,bottom)-pixel(left,bottom))*(sx-left);
+    return upper+(lower-upper)*(sy-top);
+  });
+}
+const hammerAndGlow = [[.244,.233],[.427,.219],[.538,.219],[.586,.187],[.626,.158],
+  [.673,.178],[.702,.224],[.751,.271],[.754,.423],[.626,.451],[.563,.50],
+  [.574,.749],[.5,.808],[.427,.755],[.437,.493],[.375,.451],[.247,.432]];
+const swordBlade = [[.50,.194],[.560,.322],[.536,.565],[.464,.565],[.440,.322]];
+const swordGuard = [[.313,.516],[.415,.535],[.50,.565],[.585,.535],[.687,.516],
+  [.668,.579],[.560,.611],[.440,.611],[.332,.579]];
+const swordGrip = [[.454,.577],[.546,.577],[.532,.724],[.468,.724]];
+const swordPommel = [[.50,.691],[.556,.740],[.525,.791],[.475,.791],[.444,.740]];
+const coverage=(x,y,shape)=>1-smooth(-.004,.006,polygonDistance(x,y,shape));
+texture('ActionBarSword',256,256,null,(x,y)=>{
+  const original=sampleBadge(x,y);
+  const replace=1-smooth(-.005,.026,polygonDistance(x,y,hammerAndGlow));
+  const brush=.06*Math.sin(x*97+y*119)+.04*Math.sin(x*187-y*173);
+  const light=Math.exp(-((x-.44)**2+(y-.33)**2)/.075);
+  const enamel=mix([18,24,36],[45,55,75],clamp(.21+.65*light+brush));
+  enamel.push(255*Math.pow(clamp((enamel[0]-26)/116),.72));
+  let color=mix(original,enamel,replace);
+  const polish=(metal,area)=>{
+    color=mix(color,[...metal,255],area);
+  };
+  const bladeDepth=-polygonDistance(x,y,swordBlade);
+  const facet=smooth(.496,.503,x);
+  const cuttingEdge=Math.exp(-((bladeDepth-.006)**2)/.000041);
+  const shine=Math.exp(-((y-.32+(x-.5)*1.5)**2)/.0045);
+  const spine=Math.exp(-((x-.497)**2)/.000028);
+  const gold=mix([255,222,133],[175,104,34],.77*facet+.14*y);
+  polish(mix(gold,[255,252,213],clamp(.68*cuttingEdge+.38*shine+.53*spine)),coverage(x,y,swordBlade));
+  const guardLight=Math.exp(-((y-.544-.15*(.19-Math.abs(x-.5)))**2)/.00021);
+  const guard=mix([150,80,25],[255,240,171],clamp(.4+.60*guardLight));
+  polish(guard,coverage(x,y,swordGuard));
+  const wrap=.5+.5*Math.sin(2*Math.PI*(y*35+x*5));
+  polish(mix([101,56,25],[232,172,73],.23+.60*wrap),coverage(x,y,swordGrip));
+  const pommelLight=Math.exp(-((y-.732+(x-.5)*.32)**2)/.00025);
+  polish(mix([161,89,27],[255,234,156],.47+.51*pommelLight),coverage(x,y,swordPommel));
+  const flareX=Math.abs(x-.536),flareY=Math.abs(y-.319);
+  const glint=Math.exp(-flareX/.020-flareY/.0034)+Math.exp(-flareX/.0034-flareY/.031);
+  polish([255,246,191],clamp(glint*.58));
+  color[3]/=255;
+  return color;
+});
+
+// Shared palette for the console and the unit-frame plates.
+function armorPanel(x,y,width,height,bevel) {
+  const across=Math.min(x,1-x)*width;
+  const down=Math.min(y,1-y)*height;
+  return Math.min(across,down,(across+down-bevel)/Math.SQRT2);
+}
+function panelMetal(depth,y,red) {
+  const shine=Math.exp(-((depth-1.8)**2)/1.4)*(.75+.25*(1-y));
+  const inner=Math.exp(-((depth-5.25)**2)/1.7);
+  const shadow=Math.exp(-((depth-7.6)**2)/3.4);
+  const brushed=Math.sin(y*245)*1.35;
+  return [23+132*shine+44*inner-10*shadow+29*red+brushed,
+    23+89*shine+27*inner-9*shadow+3*red+brushed,
+    29+44*shine+13*inner-9*shadow+4*red+brushed];
+}
+function consoleMetal(depth,y) {
+  const enamel=(1-smooth(.03,.28,Math.abs(.66-y)))*smooth(8,16,depth)*.58;
+  const ledge=Math.exp(-((y-.83)**2)/.00055)*smooth(6,12,depth);
+  return panelMetal(depth,y,enamel).map((channel,index)=>channel+ledge*[39,22,9][index]);
+}
+texture('ActionConsolePlate',256,128,
+  (x,y) => .96*smooth(-.86,.86,armorPanel(x,y,256,128,19)),
+  (x,y) => consoleMetal(armorPanel(x,y,256,128,19),y));
+function shoulderDepth(x,y) {
+  const inset=.70*(1-smooth(.37,.63,y));
+  const chamfer=.16*(1-smooth(0,.075,Math.min(y,1-y)));
+  return Math.min((x-inset-chamfer)*64,Math.min(y,1-y)*128);
+}
+texture('ActionConsoleContour',64,128,
+  (x,y)=>.96*smooth(-.82,.82,shoulderDepth(x,y)),
+  (x,y)=>consoleMetal(shoulderDepth(x,y),y));
+function unitChassisDepth(x,y) { return armorPanel(x,y,256,64,13); }
+function unitChassisOpacity(x,y) {
+  const depth=unitChassisDepth(x,y);
+  const rim=1-smooth(6.1,8.25,depth);
+  // Carry the dark metal behind the inner edge of each shoulder so it
+  // overlaps the card body. The rails across the health and mana stay thin.
+  const sideBacking=1-smooth(11.5,14,Math.min(x,1-x)*256);
+  return smooth(-.72,.72,depth)*Math.max(rim,sideBacking);
+}
+texture('UnitArmorChassis',256,64,unitChassisOpacity,(x,y)=>{
+  const depth=unitChassisDepth(x,y);
+  const across=Math.min(x,1-x)*256;
+  const down=Math.min(y,1-y)*64;
+  const brightLip=Math.exp(-((depth-1.45)**2)/.66)*(.86+.14*(1-y));
+  const insetLedge=Math.exp(-((depth-5.2)**2)/1.2);
+  const seam=Math.exp(-((depth-3.25)**2)/.65);
+  const flare=Math.exp(-((across-13)**2)/85)*Math.exp(-((down-3)**2)/14);
+  const warmth=.13+.35*Math.exp(-((y-.84)**2)/.038);
+  const base=consoleMetal(depth,y);
+  const brushed=Math.sin(x*281+y*154)*1.35;
+  const plate=mix(base.map(channel=>channel+brushed-9*seam),[83,50,34],warmth*insetLedge);
+  const rim=mix(plate,[231,183,108],brightLip*.76+flare*.17);
+  const well=Math.hypot(across-15,down-4.3);
+  const stud=Math.hypot(across-14.65,down-3.85);
+  const recess=(1-smooth(1.45,2.43,well));
+  return mix(mix(rim,[19,17,21],recess*.94),[239,199,129],1-smooth(.50,1.44,stud));
+});
+texture('UnitRaidTargetEdge',256,64,unitChassisOpacity,(x,y)=>{
+  const depth=unitChassisDepth(x,y);
+  const lip=Math.exp(-((depth-1.87)**2)/2.7);
+  const ledge=Math.exp(-((depth-5.12)**2)/.88);
+  const glint=.68+.32*(1-y);
+  const base=mix([39,27,18],[154,106,38],.85*ledge);
+  return mix(base,[255,227,121],lip*glint);
+});
+texture('UnitArmorNameplate', 128, 32, () => 1, (x,y) => {
+  const upper=Math.exp(-((y-.072)**2)/.0041);
+  const lower=Math.exp(-((y-.921)**2)/.0046);
+  const groove=Math.exp(-((y-.20)**2)/.0024);
+  const enamel=Math.exp(-((y-.66)**2)/.105)*(.74+.26*Math.cos((x-.50)*Math.PI));
+  const brushed=Math.sin(y*123+x*217)*1.3;
+  return [20+78*upper+64*lower-10*groove+22*enamel+brushed,
+    20+59*upper+44*lower-9*groove+6*enamel+brushed,
+    26+38*upper+22*lower-9*groove+4*enamel+brushed];
+});
+const claspShape = [[.5,.035],[.94,.26],[.85,.69],[.5,.965],[.15,.69],[.06,.26]];
+texture('UnitArmorClasp',64,64,(x,y)=>1-smooth(-.018,.018,polygonDistance(x,y,claspShape)),(x,y)=>{
+  const depth=-polygonDistance(x,y,claspShape);
+  const lip=Math.exp(-((depth-.045)**2)/.0011);
+  const inner=Math.exp(-((depth-.115)**2)/.0010);
+  const gloss=Math.exp(-((y-.27)**2)/.020)*(.65+.35*(1-x));
+  const face=mix([23,19,26],[88,36,39],.3+.70*gloss);
+  const frame=mix(mix(face,[119,78,43],inner*.72),[244,194,112],lip*(.67+.33*gloss));
+  const center=Math.abs(x-.5)+.77*Math.abs(y-.46);
+  return mix(frame,[245,205,134],1-smooth(.084,.128,center));
+});
 texture('IconRim', 128, 128, (x, y) => {
   const keyLight = 1 - 0.18 * x - 0.34 * y;
   return edge(iconDistance(x, y), -0.97, 0) * keyLight;

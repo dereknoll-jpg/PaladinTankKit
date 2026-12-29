@@ -29,13 +29,21 @@ kit:TickSettings(.016)
 check(artwork.knob.point[4]==18,"The enabled artwork switch parks on the right under Reduced Motion")
 
 local function hasArt(card,shown)
-    local rim,corner=false,false
+    local chassis,clasp=0,false
     for _,texture in ipairs(card.artwork) do
         check(texture:IsShown()==shown,"Artwork visibility follows the preference for "..card.spec.unit)
-        rim=rim or texture.texture:find("AgedGoldEdge",1,true)
-        corner=corner or texture.texture:find("UnitFrameCorner",1,true)
+        if texture.texture:find("UnitArmorChassis",1,true) then chassis=chassis+1 end
+        clasp=clasp or texture.texture:find("UnitArmorClasp",1,true)
     end
-    check(rim and corner,"The border and corner artwork both exist for "..card.spec.unit)
+    check(chassis==3 and (not not clasp)==not card.spec.raid,
+        "The forged chassis and its appropriate clasp exist for "..card.spec.unit)
+    local left,center,right=unpack(card.armorChassis)
+    local _,leftAnchor=center:GetPoint(1)
+    local _,rightAnchor=center:GetPoint(2)
+    check(leftAnchor==left and rightAnchor==right and left:GetWidth()==right:GetWidth()
+        and not center:GetParent():IsMouseEnabled(),
+        "Fixed shoulders and stretchable rails sit on a click-through ornament for "..card.spec.unit)
+    if shown then check(card.identityStrip.texture:find("UnitArmorNameplate",1,true),"Armor identity plate is visible") end
 end
 
 local live=kit.unitFrames

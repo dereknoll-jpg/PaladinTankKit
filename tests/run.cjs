@@ -55,6 +55,9 @@ const deferred = scenario('PALADIN', false, true);
 deferred(fs.readFileSync(path.join(__dirname, 'review-events.lua'), 'utf8'), 'Combat initialization, secure controls and cast filtering');
 const unitFrames = fs.readFileSync(path.join(__dirname, 'unit-frames.lua'), 'utf8');
 scenario('PALADIN')(unitFrames, 'Unit frames with ClickCastFrames available for late Clique');
+scenario('PALADIN')(fs.readFileSync(path.join(__dirname, 'layout-controls.lua'), 'utf8'), 'Unit frame preview toolbar');
+scenario('PALADIN')(fs.readFileSync(path.join(__dirname, 'action-bar-artwork.lua'), 'utf8'), 'Native action and aura bar artwork');
+scenario('PALADIN')(fs.readFileSync(path.join(__dirname, 'custom-action-bars.lua'), 'utf8'), 'Custom action bar layouts');
 const cliqueFirst = scenario('PALADIN', false, true, `
   FIRST_CLIQUE = {}
   ClickCastFrames = setmetatable({}, {__newindex = function(_, frame, enabled)
@@ -274,6 +277,10 @@ for (const [file, w, h, transparentEdge = true] of [
   ['MetalInset', 128, 128], ['IconLight', 128, 128], ['IconShade', 128, 128],
   ['IconGlow', 128, 128], ['Rail', 512, 16],
   ['UnitFrameCorner', 64, 64], ['UnitFrameCrest', 64, 64],
+  ['UnitArmorChassis', 256, 64], ['UnitArmorClasp', 64, 64], ['UnitRaidTargetEdge', 256, 64],
+  ['ActionConsolePlate', 256, 128], ['ActionConsoleContour', 64, 128],
+  ['ActionBarEndcap', 256, 256], ['ActionBarSword', 256, 256],
+  ['ExperienceTrack', 128, 32], ['ExperienceFill', 128, 32], ['RestedExperienceFill', 128, 32], ['ExperienceBezel', 128, 32],
   ['UnitFrameRail', 256, 16], ['AgedGoldEdge', 256, 16, false],
   ['SettingsBadge', 128, 128], ['SettingsGlaze', 128, 32],
   ['SettingsSwitchTrack', 64, 32], ['SettingsSwitchKnob', 32, 32],
@@ -295,6 +302,15 @@ for (const [file, w, h, transparentEdge = true] of [
   }
   assert.ok(hasTransparent === transparentEdge && hasPartialAlpha && hasVisible,
     `${file} has its expected smooth alpha range`);
+  if (file === 'UnitArmorChassis' || file === 'UnitRaidTargetEdge') {
+    const alphaAt = (x, y) => b[21 + (y*w + x)*4];
+    // The widest cards meet each shoulder ten pixels into the atlas slice.
+    for (let y = 12; y < h - 12; y++) {
+      assert.equal(alphaAt(10, y), 255, `${file} seals the left seam`);
+      assert.equal(alphaAt(w - 11, y), 255, `${file} seals the right seam`);
+    }
+    assert.equal(alphaAt(w/2, h/2), 0, `${file} leaves the resources unobscured`);
+  }
 }
 const other = scenario('WARRIOR', false);
 for (const [file, size] of [['AddonIcon', 256], ['RescueIcon', 128]]) {

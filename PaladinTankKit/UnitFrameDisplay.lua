@@ -22,6 +22,9 @@ local manaTrack = {.08,.16,.29}
 local manaType = 0
 local resourceInset, levelWidth = 7, 22
 local agedBorder = {.48,.32,.19}
+local untinted = {1,1,1}
+local raidArmorTint = {.59,.63,.70}
+local selectedRaidEdge = {1,.81,.31}
 local eliteBorder = {elite={.88,.64,.29},boss={.98,.48,.19}}
 local eliteText = {elite={1,.83,.53},boss={1,.66,.40}}
 local raidRoleSize, deadPreviewRoleSize = 9, 11
@@ -51,7 +54,7 @@ end
 
 local function newBar(parent, color, reverse)
     local bar=CreateFrame("StatusBar",nil,parent)
-    bar:SetStatusBarTexture(white)
+    bar:SetStatusBarTexture(media.."UnitFrameFill")
     bar:SetStatusBarColor(unpack(color))
     bar:SetMinMaxValues(0,1)
     bar:SetValue(0)
@@ -121,12 +124,47 @@ local function createRaidDisplay(frame, ornament)
 end
 
 local function applyBorder(frame, artwork)
-    local edge=eliteBorder[frame.eliteTier] or (artwork and agedBorder or skin.edge)
-    frame:SetBackdropBorderColor(edge[1],edge[2],edge[3],1)
+    local selected=frame.raidSelected
+    local edge=selected and selectedRaidEdge or eliteBorder[frame.eliteTier] or (artwork and agedBorder or skin.edge)
+    frame:SetBackdropBorderColor(edge[1],edge[2],edge[3],(not artwork or frame.eliteTier) and 1 or 0)
+    local tintColor=eliteText[frame.eliteTier] or (frame.spec.raid and not selected and raidArmorTint or untinted)
+    local texture=media..(selected and "UnitRaidTargetEdge" or "UnitArmorChassis")
+    for _,piece in ipairs(frame.armorChassis) do
+        piece:SetTexture(texture)
+        piece:SetVertexColor(unpack(tintColor))
+    end
+end
+
+local function setRaidTarget(frame, selected, artwork)
+    if frame and (frame.raidSelected==true)~=selected then
+        frame.raidSelected=selected
+        applyBorder(frame,artwork)
+    end
+end
+
+function P:RefreshRaidFrameTarget()
+    local selected
+    if self.db.enabled and self.db.unitFrameRaid and self:Call(UnitExists,"target")==true then
+        for _,spec in ipairs(self.raidFrameSpecs) do
+            local frame=self.unitFrames[spec.unit]
+            if frame and frame.enabled and self:Call(UnitIsUnit,spec.unit,"target")==true then
+                selected=frame
+                break
+            end
+        end
+    end
+    if self.raidTargetFrame==selected then return end
+    local artwork=self.db.unitFrameArtwork~=false
+    setRaidTarget(self.raidTargetFrame,false,artwork)
+    setRaidTarget(selected,true,artwork)
+    self.raidTargetFrame=selected
 end
 
 local function applyArtwork(frame, enabled)
     for _,texture in ipairs(frame.artwork) do texture:SetShown(enabled) end
+    if enabled then frame.identityStrip:SetTexture(media.."UnitArmorNameplate")
+    else tint(frame.identityStrip,skin.raised) end
+    frame.identityStrip:SetVertexColor(unpack(enabled and frame.spec.raid and raidArmorTint or untinted))
     applyBorder(frame,enabled)
 end
 
@@ -151,6 +189,29 @@ local function positionNameRow(frame, y)
     frame.dispel:SetPoint("RIGHT",frame,"BOTTOMRIGHT",-dispelInset,y)
 end
 
+local function createArmorChassis(frame,ornament,outset,shoulderWidth)
+    local left=ornament:CreateTexture(nil,"ARTWORK",nil,1)
+    local center=ornament:CreateTexture(nil,"ARTWORK",nil,1)
+    local right=ornament:CreateTexture(nil,"ARTWORK",nil,1)
+    frame.armorChassis={left,center,right}
+    for _,piece in ipairs(frame.armorChassis) do
+        frame.artwork[#frame.artwork+1]=piece
+    end
+
+    -- Stretch the rails between the shoulders so the bevels and studs keep their shape.
+    left:SetTexCoord(0,.125,0,1)
+    center:SetTexCoord(.125,.875,0,1)
+    right:SetTexCoord(.875,1,0,1)
+    left:SetPoint("TOPLEFT",frame,"TOPLEFT",-outset,outset)
+    left:SetPoint("BOTTOMLEFT",frame,"BOTTOMLEFT",-outset,-outset)
+    right:SetPoint("TOPRIGHT",frame,"TOPRIGHT",outset,outset)
+    right:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",outset,-outset)
+    left:SetWidth(shoulderWidth)
+    right:SetWidth(shoulderWidth)
+    center:SetPoint("TOPLEFT",left,"TOPRIGHT")
+    center:SetPoint("BOTTOMRIGHT",right,"BOTTOMLEFT")
+end
+
 function P:CreateUnitFrameDisplay(frame)
     local spec=frame.spec
     local compact=spec.unit=="targettarget" or spec.raid
@@ -168,6 +229,7 @@ function P:CreateUnitFrameDisplay(frame)
     strip:SetPoint("BOTTOMLEFT",1,1)
     strip:SetPoint("TOPRIGHT",frame,"BOTTOMRIGHT",-1,stripTop)
     tint(strip,skin.raised)
+    frame.identityStrip=strip
     if spec.raid then frame.raidStrip=strip end
 
     frame.health=newBar(frame,neutral,mirrored)
@@ -247,36 +309,17 @@ function P:CreateUnitFrameDisplay(frame)
     end
     if spec.raid then createRaidDisplay(frame,ornament) end
 
-    local rim=ornament:CreateTexture(nil,"OVERLAY",nil,1)
-    rim:SetTexture(media.."AgedGoldEdge")
-    rim:SetPoint("TOPLEFT",frame,"TOPLEFT",1,0)
-    rim:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-1,0)
-    rim:SetHeight(spec.raid and 1 or 2)
-    rim:SetAlpha(spec.raid and .67 or .92)
-    frame.artwork[#frame.artwork+1]=rim
+    local outset=spec.raid and 2 or compact and 3 or spec.party and 4 or 5
+    local shoulderWidth=spec.raid and 9 or compact and 11 or spec.party and 13 or 16
+    createArmorChassis(frame,ornament,outset,shoulderWidth)
     if not spec.raid then
-        local lower=ornament:CreateTexture(nil,"OVERLAY",nil,1)
-        lower:SetTexture(media.."AgedGoldEdge")
-        lower:SetPoint("BOTTOMLEFT",frame,"BOTTOMLEFT",1,0)
-        lower:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-1,0)
-        lower:SetHeight(1)
-        lower:SetAlpha(.64)
-        frame.artwork[#frame.artwork+1]=lower
-    end
-
-    local cornerSize=spec.raid and 5 or compact and 8 or 10
-    for _,vertical in ipairs({"TOP","BOTTOM"}) do
-        for _,horizontal in ipairs({"LEFT","RIGHT"}) do
-            local corner=ornament:CreateTexture(nil,"OVERLAY",nil,3)
-            corner:SetTexture(media.."UnitFrameCorner")
-            corner:SetSize(cornerSize,cornerSize)
-            corner:SetPoint(vertical..horizontal,frame,vertical..horizontal)
-            local left=horizontal=="LEFT"
-            local top=vertical=="TOP"
-            corner:SetTexCoord(left and 0 or 1,left and 1 or 0,top and 0 or 1,top and 1 or 0)
-            corner:SetAlpha(spec.raid and .78 or .94)
-            frame.artwork[#frame.artwork+1]=corner
-        end
+        local clasp=ornament:CreateTexture(nil,"ARTWORK",nil,2)
+        clasp:SetTexture(media.."UnitArmorClasp")
+        local claspSize=compact and 10 or spec.party and 11 or 14
+        clasp:SetSize(claspSize,claspSize)
+        clasp:SetPoint("TOP"..inner,frame,"TOP"..inner,-innerSign,outset+2)
+        clasp:SetAlpha(.92)
+        frame.artwork[#frame.artwork+1]=clasp
     end
     applyArtwork(frame,self.db.unitFrameArtwork~=false)
 end
@@ -569,7 +612,10 @@ function P:PaintUnitFrameDisplay(frame, name, status, reset, sample)
     local raid=frame.spec.raid~=nil
     local healthText,powerText=self.db.unitFrameHealthText,self.db.unitFrameHealthText
     if raid then
-        if sample then status=sample.status or (sample.dead and "Dead") or status end
+        if sample then
+            status=sample.status or (sample.dead and "Dead") or status
+            setRaidTarget(frame,sample.selected==true,self.db.unitFrameArtwork~=false)
+        end
         healthText,powerText=self.db.unitFrameRaidHealthText or "off",self.db.unitFrameRaidManaText or "off"
         positionRaidResources(frame,powerText)
     end

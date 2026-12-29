@@ -4,6 +4,11 @@
 
 A clean tanking companion for **Protection Paladins in WoW Forever**. Get useful gear advice, readable timers and essential tank tools without filling your screen.
 
+## Arrange your frames and bars
+
+- **Unit frames.** Preview and position Solo, linked Party, and 20- and 40-player Raid layouts from **/ptk → Unit frames**. The frames work with Clique. The raid member you're targeting gets a bright gold edge.
+- **Action bars.** Turn on **Skin WoW action bars** under **/ptk → Action bars** for the optional forged artwork. Use **Unlock all bars** or `/ptk bars` to move the bars and XP track. Snap to the grid, to nearby bar edges, or use both.
+
 ## Know which gear to keep
 
 Compare loot with what you wear: **Yes or No**, with an estimated percentage for upgrades. Advice considers your stats, talents, threat, survival and supported built-in effects and set bonuses. Applied enchants and shield spikes stay out of the item comparison.

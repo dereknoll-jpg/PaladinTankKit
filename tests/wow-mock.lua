@@ -107,10 +107,19 @@ function methods:Hide() self.shown = false end
 function methods:IsShown() return self.shown end
 function methods:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
 function methods:SetAlpha(value) self.alpha = value end
+function methods:GetAlpha() return self.alpha or 1 end
 function methods:SetDesaturated(value) self.desaturated = value end
 function methods:SetChecked(value) self.checked = value end
 function methods:GetChecked() return self.checked end
 function methods:EnableMouse(value) self.mouse = value end
+function methods:IsMouseEnabled() return not not self.mouse end
+function methods:HookScript(name,hook)
+    local script=self.scripts[name]
+    self.scripts[name]=function(...)
+        if script then script(...) end
+        hook(...)
+    end
+end
 function methods:SetPoint(...)
     protectedMutation(self)
     local point = {...}
@@ -176,7 +185,11 @@ local function make(name)
     if name then _G[name] = f end
     return f
 end
-function methods:CreateTexture() return make() end
+function methods:CreateTexture()
+    local texture=make()
+    texture.parent=self
+    return texture
+end
 function methods:CreateMaskTexture() return make() end
 function methods:CreateFontString() return make() end
 function CreateFrame(_, name,parent,template)

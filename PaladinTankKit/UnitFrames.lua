@@ -446,10 +446,11 @@ function P:ResetUnitFramePositions(layout)
     if layout=="20" or layout=="40" then
         local positions=self:RaidFramePositions(layout,true)
         for key in pairs(positions) do positions[key]=nil end
-    elseif layout=="party" then
-        self.db.unitFramePartyPosition=nil
+    elseif layout=="party" or layout=="solo" then
+        local resetParty=layout=="party"
+        if resetParty then self.db.unitFramePartyPosition=nil end
         for _,spec in ipairs(specs) do
-            if spec.party then self.db.unitFramePositions[spec.unit]=nil end
+            if resetParty==(spec.party~=nil) then self.db.unitFramePositions[spec.unit]=nil end
         end
     else
         self.db.unitFramePositions={}
@@ -673,10 +674,7 @@ function P:SetUnitFramePreview(enabled, layout)
             self.unitFrameSamples[spec.unit]=frame
             addFrameDisplays(self,frame)
         end
-        local exit=self:QuietButton(UIParent,"Sample frames · End preview",188,26,function() self:SetUnitFramePreview(false) end)
-        exit:SetFrameStrata("DIALOG")
-        exit:SetPoint("BOTTOM",self.frame,"TOP",0,52)
-        self.unitFramePreviewExit=exit
+        self:CreateUnitFramePreviewToolbar()
     end
     if enabled and tonumber(layout) and not self.unitFrameRaidSamples then
         self.unitFrameRaidSamples={}
@@ -690,7 +688,10 @@ function P:SetUnitFramePreview(enabled, layout)
     self.unitFramePreview=enabled
     self.unitFramePreviewLayout=enabled and layout or nil
     if not enabled then
-        if self.unitFramePreviewExit then self.unitFramePreviewExit:Hide() end
+        if self.unitFramePreviewToolbar then
+            self.unitFramePreviewExit:Hide()
+            self.unitFramePreviewToolbar:Hide()
+        end
         if self.unitFrameRaidSampleHandle then self.unitFrameRaidSampleHandle:Hide() end
         for _,frame in pairs(self.unitFrameSamples or {}) do frame:Hide() end
         for _,frame in pairs(self.unitFrameRaidSamples or {}) do frame:Hide() end
@@ -698,7 +699,9 @@ function P:SetUnitFramePreview(enabled, layout)
     if not InCombatLockdown() then self:RefreshUnitFrames() end
     if not enabled then self:RefreshPlayerCastBarPreview() end
     if enabled then
+        self.unitFramePreviewToolbar:Show()
         self.unitFramePreviewExit:Show()
+        self:SyncUnitFramePreviewToolbar()
         for _,frame in pairs(self.unitFrameSamples) do frame:SetShown(layout=="party" or not frame.spec.party) end
         local raidCount=tonumber(layout) or 0
         for _,frame in pairs(self.unitFrameRaidSamples or {}) do frame:SetShown(frame.spec.raid<=raidCount) end
@@ -815,6 +818,7 @@ function P:RefreshUnitFrames()
         self.unitFrameRaidHandle=self:CreateRaidFrameHandle(false)
     end
     if self.unitFrameRaidHandle then configureSet(self.raidFrameSpecs,raidActions) end
+    self:RefreshRaidFrameTarget()
     self.unitFramesActive=anyEnabled
     self:PositionUnitFrames()
     self:UpdateUnitFrameBlessings()
@@ -830,6 +834,7 @@ local function refreshAll(self, updateAuras)
     for unit,frame in pairs(self.unitFrames) do
         if not frame.spec.raid or frame:IsVisible() then self:UpdateUnitFrame(unit,updateAuras,true) end
     end
+    self:RefreshRaidFrameTarget()
     self:UpdateUnitFrameBridges()
     self:UpdateUnitFrameBlessings()
 end
@@ -877,6 +882,7 @@ function P:InitializeUnitFrames()
                 if not frame.spec.raid or frame:IsVisible() then self:UpdateUnitFrame(token,false,true) end
             end
         elseif event=="PLAYER_TARGET_CHANGED" then
+            self:RefreshRaidFrameTarget()
             self:UpdateUnitFrame("target",true,true)
             self:UpdateUnitFrame("targettarget",true,true)
             self:RetargetUnitFrameCastBar(self.unitFrames.target)

@@ -1,4 +1,4 @@
-Paladin TankKit 2.0.2 - WoW Forever 1.60.1 (Interface 16001)
+Paladin TankKit 3.0.0 - WoW Forever 1.60.1 (Interface 16001)
 Mark. Track. Protect.
 
 /ptk opens Settings. /ptk version prints the installed version.
@@ -8,6 +8,14 @@ replacements and set up the layouts in solo preview. The frames support Clique.
 Raid profiles save their positions and scales separately for 20 and 40 players.
 Use the Solo, Party, Raid and Auras tabs to configure cast bars, buff filters,
 debuff icons and emergency buttons. Toggle Unit frame artwork on the Solo tab.
+Use Preview and position to switch layouts, move cards, enable grid snapping, or
+reset the active layout. The targeted raid member has a brighter gold edge.
+
+Turn on Skin WoW action bars under /ptk > Action bars. TankKit starts from your
+WoW bar layout. Unlock all bars or use /ptk bars to move bars and the XP track
+together, using grid or bar-edge snapping. Use the Layout tab for individual
+bar sizing and placement. The Artwork tab controls keybind labels, macro names,
+empty sockets, the backplate, and manual action-page locking across the setup.
 
 The Gear section contains Wardrobe, Collection and Gear options. /ptk wardrobe
 opens the wardrobe directly.
