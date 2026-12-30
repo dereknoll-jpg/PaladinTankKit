@@ -84,6 +84,8 @@ function methods:RegisterEvent(name) self.events[name] = true end
 function methods:RegisterUnitEvent(name, ...) self.events[name] = {...} end
 function methods:UnregisterEvent(name) self.events[name] = nil end
 function methods:GetName() return self.name end
+function methods:IsObjectType(kind) return self.objectType==kind end
+function methods:GetFrameStrata() return self.strata or "MEDIUM" end
 function methods:SetFont(family,size,flags) self.fontFamily=family;self.fontSize=size;self.fontFlags=flags end
 function methods:SetText(value) assert(not issecretvalue(value)); self.text = value end
 function methods:SetFormattedText(format, ...)
@@ -108,6 +110,7 @@ function methods:IsShown() return self.shown end
 function methods:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
 function methods:SetAlpha(value) self.alpha = value end
 function methods:GetAlpha() return self.alpha or 1 end
+function methods:GetEffectiveAlpha() return self:GetAlpha()*(self.parent and self.parent:GetEffectiveAlpha() or 1) end
 function methods:SetDesaturated(value) self.desaturated = value end
 function methods:SetChecked(value) self.checked = value end
 function methods:GetChecked() return self.checked end
@@ -188,12 +191,17 @@ end
 function methods:CreateTexture()
     local texture=make()
     texture.parent=self
+    texture.objectType="Texture"
     return texture
 end
 function methods:CreateMaskTexture() return make() end
-function methods:CreateFontString() return make() end
-function CreateFrame(_, name,parent,template)
-    local f=make(name);f.parent=parent;f.template=template
+function methods:CreateFontString()
+    local font=make()
+    font.objectType="FontString"
+    return font
+end
+function CreateFrame(kind, name,parent,template)
+    local f=make(name);f.parent=parent;f.template=template;f.objectType=kind
     if template and (template:find("SecureActionButtonTemplate",1,true) or template:find("SecureUnitButtonTemplate",1,true)) then
         -- The template installs its protected dispatcher before addon code runs.
         f.templateOnClick=function(self)self.templateClicks=(self.templateClicks or 0)+1 end

@@ -10,14 +10,16 @@ local native={PROXY_SHOW_ACTIONBAR_2=false}
 Settings={GetValue=function(key) return native[key] end,SetValue=function(key,value) native[key]=value end}
 assert(p.db.starterNativeBars and not p:ApplyStarterBarVisibility() and not native.PROXY_SHOW_ACTIONBAR_2)
 for index=3,8 do native["PROXY_SHOW_ACTIONBAR_"..index]=false end
+native.PROXY_SHOW_ACTIONBAR_8=true
 COMBAT=true
 assert(not p:ApplyStarterBarVisibility() and not native.PROXY_SHOW_ACTIONBAR_2)
 COMBAT=false
 p.events.scripts.OnEvent(p.events,"PLAYER_REGEN_ENABLED")
-assert(not p.db.starterNativeBars and native.PROXY_SHOW_ACTIONBAR_2 and native.PROXY_SHOW_ACTIONBAR_8)
-assert(p:CustomActionBarValue(8,"shown")==false,"TankKit's hidden Bar 8 overrides the matching WoW toggle")
+assert(not p.db.starterNativeBars and native.PROXY_SHOW_ACTIONBAR_2 and not native.PROXY_SHOW_ACTIONBAR_8)
+assert(p:CustomActionBarValue(8,"shown")==false,"The starter preset keeps Bar 8 hidden through WoW's toggle")
 local starterFields={}
 for key,value in p.starterSettingsString:gmatch("([%w_.]+)=([^;]*)") do starterFields[key]=value end
+starterFields["nativeBars.PROXY_SHOW_ACTIONBAR_8"]="0"
 for key,value in p:ExportSettingsString():gmatch("([%w_.]+)=([^;]*)") do
     local expected=starterFields[key]
     -- The mock and WoW can format the same floating-point coordinate with different final digits.

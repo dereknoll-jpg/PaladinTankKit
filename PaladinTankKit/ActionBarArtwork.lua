@@ -7,11 +7,18 @@ local microButtons = {"CharacterMicroButton","ProfessionMicroButton","SpellbookM
 local bagButtons = {"KeyRingButton","MainMenuBarBackpackButton","CharacterBag0Slot","CharacterBag1Slot",
     "CharacterBag2Slot","CharacterBag3Slot","CharacterReagentBag0Slot","BagBarExpandToggle"}
 local hiddenArt = {}
+local place
 
 local function suppress(self,region)
     if not region or type(region.SetAlpha)~="function" then return end
-    if hiddenArt[region]==nil then hiddenArt[region]=self:Call(region.GetAlpha,region) end
-    if hiddenArt[region]~=nil then region:SetAlpha(0) end
+    -- A bar's named fields may resolve to frames on some clients. Never
+    -- hide a frame here, since it could own native action buttons.
+    if self:Call(region.IsObjectType,region,"Texture")~=true
+        and self:Call(region.IsObjectType,region,"FontString")~=true then return end
+    local alpha=self:Call(region.GetAlpha,region)
+    if not self:Number(alpha) then return end
+    if hiddenArt[region]==nil then hiddenArt[region]=alpha end
+    if alpha~=0 then region:SetAlpha(0) end
 end
 
 local function fadeButton(self,rim)
@@ -29,54 +36,48 @@ local function paintButton(self,button,utility)
     local rims=self.actionBarRims
     local rim=rims[button]
     if not rim then
-        rim=button:CreateTexture(nil,"ARTWORK",nil,5)
-        rim:SetAllPoints(button)
-        rim:SetTexture(media.."ActionButtonRim")
-        rim:SetVertexColor(1,1,1,1)
-        rim.backing=button:CreateTexture(nil,"BACKGROUND",nil,-7)
-        rim.backing:SetAllPoints(button)
+        rim=CreateFrame("Frame",nil,UIParent)
+        rim:EnableMouse(false)
+        rim:SetFrameStrata(button:GetFrameStrata())
+        rim:SetFrameLevel(button:GetFrameLevel()+1)
+        rim.border=rim:CreateTexture(nil,"ARTWORK")
+        rim.border:SetAllPoints()
+        rim.border:SetTexture(media.."ActionButtonRim")
+        rim.border:SetVertexColor(1,1,1,1)
+        rim.backing=rim:CreateTexture(nil,"BACKGROUND")
+        rim.backing:SetAllPoints()
         rim.backing:SetTexture(media.."ActionButtonSocket")
-        rim.light=button:CreateTexture(nil,"ARTWORK",nil,6)
-        rim.light:SetAllPoints(button)
+        rim.light=rim:CreateTexture(nil,"ARTWORK",nil,1)
+        rim.light:SetAllPoints()
         rim.light:SetTexture(media.."ActionButtonLight")
         rim.light:SetAlpha(0)
         rims[button]=rim
-        if button.HookScript then
-            button:HookScript("OnEnter",function()
-                if not rim.enabled then return end
-                rim.hover=true;fadeButton(self,rim)
-            end)
-            button:HookScript("OnLeave",function()
-                if not rim.enabled then return end
-                rim.hover=false;fadeButton(self,rim)
-            end)
-        end
     end
     rim.enabled,rim.utility=true,utility
     return rim
 end
 
-local function updateSlot(self,button,rim,adjustNative)
+local function updateSlot(self,button,rim,adjustNative,uiScale)
     local icon=button.icon or button.Icon
-    local occupied=rim.utility or self:Call(button.HasAction,button)
-    if occupied==nil then
-        occupied=not icon or self:Call(icon.IsShown,icon)~=false and self:Call(icon.GetTexture,icon)~=nil
+    local occupied=rim.utility or not icon
+        or (self:Call(icon.IsShown,icon)~=false and self:Call(icon.GetTexture,icon)~=nil)
+    local reserved=not rim.utility and self.db.actionBarEmptySlots and button.container
+        and button:GetParent()==button.container and not button:IsShown()
+    local anchor=reserved and button.container or button
+    local shown=anchor:IsVisible() and (occupied or self.db.actionBarEmptySlots)
+    local alpha=shown and self:Call(anchor.GetEffectiveAlpha,anchor)
+    local scale=shown and self:Call(anchor.GetEffectiveScale,anchor)
+    if shown and self:Number(alpha) and alpha>0 and self:Number(scale) and self:Number(uiScale) and uiScale>0 then
+        local ok,x,y,w,h=pcall(anchor.GetRect,anchor)
+        if ok and self:Number(x) and self:Number(y) and self:Number(w) and self:Number(h) and w>0 and h>0 then
+            local ratio=scale/uiScale
+            place(rim,x*ratio,y*ratio,w*ratio,h*ratio,alpha)
+        else rim:Hide() end
+    else
+        rim:Hide()
     end
-    local hasSocket=not occupied and self.db.actionBarEmptySlots
-    rim:SetShown(not not occupied)
-    rim.backing:SetShown(not not hasSocket)
-    rim.light:SetShown(not not (occupied or hasSocket))
-    -- WoW can hide its empty button and still reserve its native container
-    -- in the layout. Paint only the reserved slot, without showing the button.
-    local parent=button.container
-    local reserved=not rim.utility and self.db.actionBarEmptySlots and parent
-        and button:GetParent()==parent and not button:IsShown()
-    if reserved and not rim.nativeSocket and adjustNative then
-        rim.nativeSocket=parent:CreateTexture(nil,"BACKGROUND")
-        rim.nativeSocket:SetAllPoints(parent)
-        rim.nativeSocket:SetTexture(media.."ActionButtonSocket")
-    end
-    if rim.nativeSocket then rim.nativeSocket:SetShown(not not reserved) end
+    rim.border:SetShown(not not occupied and not reserved)
+    rim.backing:SetShown(not not (reserved or not occupied))
     if adjustNative and not rim.utility then
         local normal=self:Call(button.GetNormalTexture,button)
         if normal~=icon then suppress(self,normal) end
@@ -157,7 +158,7 @@ local function hideEndcap(cap,keepNative)
     cap:Hide()
 end
 
-local function place(frame,x,y,width,height,alpha)
+place=function(frame,x,y,width,height,alpha)
     if frame.x~=x or frame.y~=y or frame.width~=width or frame.height~=height then
         frame:ClearAllPoints()
         frame:SetPoint("BOTTOMLEFT",UIParent,"BOTTOMLEFT",x,y)
@@ -213,11 +214,17 @@ local function positionConsole(self,uiScale,left,bottom,right,top,alpha,screenWi
     end
     -- Only rows adjoining the dock join the plate. Independently moved side
     -- bars keep their own footprint and never stretch the console across HUD space.
+    local adjoining={}
+    for _,row in ipairs(self.actionBarConsoleRows) do
+        local rowLeft,rowBottom,rowRight,rowTop=getBounds(self,row,uiScale)
+        if rowLeft and rowLeft<right and rowRight>left and rowBottom>=bottom and rowTop<=top+134 then
+            adjoining[#adjoining+1]={rowLeft,rowBottom,rowRight,rowTop}
+        end
+    end
     for _=1,2 do
-        for _,row in ipairs(self.actionBarConsoleRows) do
-            local rowLeft,rowBottom,rowRight,rowTop=getBounds(self,row,uiScale)
-            if rowLeft and rowLeft<right and rowRight>left and rowBottom>=bottom
-                and rowBottom<=deckTop+14 and rowTop<=top+134 then
+        for _,bounds in ipairs(adjoining) do
+            local rowLeft,rowBottom,rowRight,rowTop=unpack(bounds)
+            if rowBottom<=deckTop+14 then
                 deckTop=math.max(deckTop,rowTop)
                 if rowTop>top+12 then
                     upperLeft=math.min(upperLeft or rowLeft,rowLeft)
@@ -301,7 +308,9 @@ function P:PositionActionBarArtwork()
                 local original=self:Call(art.GetAlpha,art)
                 if self:Number(original) then cap.nativeArt,cap.nativeAlpha=art,original end
             end
-            if not inCombat and cap.nativeArt then cap.nativeArt:SetAlpha(0) end
+            if not inCombat and cap.nativeArt and self:Call(cap.nativeArt.GetAlpha,cap.nativeArt)~=0 then
+                cap.nativeArt:SetAlpha(0)
+            end
             place(cap,math.max(2,math.min(screenWidth-width-2,x)),math.max(0,math.min(screenHeight-capHeight,y)),
                 width,capHeight,alpha or 1)
         end
@@ -327,8 +336,7 @@ function P:RefreshActionBarArtwork()
     self.actionBarFades={}
     for _,rim in pairs(self.actionBarRims) do
         rim.enabled,rim.hover,rim.selected=false,false,false
-        rim:Hide();rim.backing:Hide();rim.light:Hide();rim.light:SetAlpha(0)
-        if rim.nativeSocket then rim.nativeSocket:Hide() end
+        rim:Hide();rim.light:SetAlpha(0)
     end
     for region,alpha in pairs(hiddenArt) do region:SetAlpha(alpha);hiddenArt[region]=nil end
     self.auraBarRimsByIndex=nil
@@ -339,20 +347,19 @@ function P:RefreshActionBarArtwork()
 
     local enabled=self.db.enabled and self.db.actionBarArtwork
     if enabled then
+        local uiScale=self:Call(UIParent.GetEffectiveScale,UIParent)
         self.actionBarMainButtons={}
-        self.actionBarStockRows={}
         self.actionBarConsoleRows={}
         self.auraBarRimsByIndex={}
         local function row(bar,prefix,count,aura,collect)
             if bar then
-                self.actionBarStockRows[#self.actionBarStockRows+1]=bar
                 hideRow(self,bar)
             end
             for index=1,count do
                 local button=(bar and bar.actionButtons and bar.actionButtons[index]) or _G[prefix..index]
                 if button then
                     local rim=paintButton(self,button,false)
-                    updateSlot(self,button,rim,true)
+                    updateSlot(self,button,rim,true,uiScale)
                     if collect then collect[#collect+1]=button end
                     if aura then self.auraBarRimsByIndex[index]=rim end
                 end
@@ -370,7 +377,6 @@ function P:RefreshActionBarArtwork()
         row(PossessActionBar,"PossessButton",2)
         local function utility(bar,names)
             if bar then
-                self.actionBarStockRows[#self.actionBarStockRows+1]=bar
                 hideRow(self,bar)
             end
             local buttons={}
@@ -378,14 +384,13 @@ function P:RefreshActionBarArtwork()
                 local button=_G[name]
                 if button then
                     buttons[#buttons+1]=button
-                    updateSlot(self,button,paintButton(self,button,true),true)
+                    updateSlot(self,button,paintButton(self,button,true),true,uiScale)
                 end
             end
             return buttons
         end
         self.actionBarUtilityButtons={utility(MicroMenu,microButtons),utility(BagsBar,bagButtons)}
         if MainMenuBarArtFrame then
-            self.actionBarStockRows[#self.actionBarStockRows+1]=MainMenuBarArtFrame
             hideRow(self,MainMenuBarArtFrame)
         end
         if not self.actionBarEndcapFrames then self.actionBarEndcapFrames={newEndcap(false),newEndcap(true)} end
@@ -395,9 +400,17 @@ function P:RefreshActionBarArtwork()
     if not enabled and self.actionBarConsole then self.actionBarConsole:Hide() end
     if enabled and not self.actionBarLayoutDriver then
         local driver=CreateFrame("Frame",nil,UIParent)
-        local elapsed=0
+        local elapsed,hoverElapsed=0,0
         driver:SetScript("OnUpdate",function(_,dt)
             local animated=self.db.effects and self.db.stateAnimations and not self.db.reducedMotion
+            hoverElapsed=hoverElapsed+dt
+            if hoverElapsed>=.05 then
+                hoverElapsed=0
+                for button,rim in pairs(self.actionBarRims) do
+                    local hover=rim.enabled and rim:IsShown() and self:Call(button.IsMouseOver,button)==true
+                    if hover~=rim.hover then rim.hover=hover;fadeButton(self,rim) end
+                end
+            end
             for rim,fade in pairs(self.actionBarFades) do
                 fade.elapsed=fade.elapsed+dt
                 local amount=animated and math.min(1,fade.elapsed/fade.duration) or 1
@@ -407,12 +420,9 @@ function P:RefreshActionBarArtwork()
             elapsed=elapsed+dt
             if elapsed>=.2 then
                 elapsed=0
-                local adjustNative=not InCombatLockdown()
+                local uiScale=self:Call(UIParent.GetEffectiveScale,UIParent)
                 for button,rim in pairs(self.actionBarRims) do
-                    if rim.enabled then updateSlot(self,button,rim,adjustNative) end
-                end
-                if adjustNative then
-                    for _,bar in ipairs(self.actionBarStockRows) do hideRow(self,bar) end
+                    if rim.enabled then updateSlot(self,button,rim,false,uiScale) end
                 end
                 self:PositionActionBarArtwork()
                 self:UpdateExperienceBarArt()

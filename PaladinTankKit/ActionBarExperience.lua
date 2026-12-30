@@ -123,16 +123,21 @@ end
 
 local function hideNative(self,style)
     local xp,container=style.xp,style.container
-    if style.nativeAlpha==nil then style.nativeAlpha=self:Call(xp.GetAlpha,xp) end
-    if style.nativeAlpha~=nil then xp:SetAlpha(0) end
+    local alpha=self:Call(xp.GetAlpha,xp)
+    if self:Number(alpha) then
+        if style.nativeAlpha==nil then style.nativeAlpha=alpha end
+        if alpha~=0 then xp:SetAlpha(0) end
+    end
     if style.nativeMouse==nil and type(xp.IsMouseEnabled)=="function" then
         style.nativeMouse=xp:IsMouseEnabled()
         xp:EnableMouse(false)
     end
     local function trim(region)
         if not region then return end
-        if style.trim[region]==nil then style.trim[region]=region:GetAlpha() end
-        region:SetAlpha(0)
+        local current=self:Call(region.GetAlpha,region)
+        if not self:Number(current) then return end
+        if style.trim[region]==nil then style.trim[region]=current end
+        if current~=0 then region:SetAlpha(0) end
     end
     trim(container.BarFrameTexture)
     if container.HorizontalDividersPool then
@@ -143,16 +148,17 @@ end
 local function updateSelected(self,style)
     local xp,container=style.xp,style.container
     local selected=self.db.enabled and self.db.actionBarArtwork and container:GetShownBar()==xp and xp:IsVisible()
+    local inCombat=InCombatLockdown()
     if selected then
         local x,y=style.dragX,style.dragY
-        if position(self,style,x,y) then
-            hideNative(self,style)
+        if (not inCombat or style.nativeAlpha~=nil) and position(self,style,x,y) then
+            if not inCombat then hideNative(self,style) end
             updateXPProgress(self,style)
             style.view:Show()
             return
         end
     end
-    releaseNative(style)
+    if not inCombat then releaseNative(style) end
     hideTooltip(style)
     style.view:Hide()
 end
@@ -238,7 +244,9 @@ local function createSkin(self,container,xp)
             hooksecurefunc(container,method,function()
                 -- Its divider pool may have reused a hidden divider for a
                 -- track other than XP before this callback runs.
-                for region,alpha in pairs(style.trim) do region:SetAlpha(alpha);style.trim[region]=nil end
+                if not InCombatLockdown() then
+                    for region,alpha in pairs(style.trim) do region:SetAlpha(alpha);style.trim[region]=nil end
+                end
                 self:UpdateExperienceBarArt()
             end)
         end

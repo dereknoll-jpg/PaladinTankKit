@@ -1,4 +1,6 @@
 local _, P = ...
+local helpfulTimers={"seal","holy","fury","ground"}
+local harmfulTimers={"forbearance"}
 
 -- One refresh can serve the timer, Devotion, protection and cleanse readers.
 -- Cache only within that refresh; events must never inherit an old snapshot.
@@ -35,7 +37,7 @@ end
 -- after all observations, so an old buff encountered first cannot undo a new cast.
 function P:ReadAuras(filter)
     local found, candidates, status = {}, {}, {}
-    local keys = filter=="HARMFUL" and {"forbearance"} or {"seal","holy","fury","ground"}
+    local keys = filter=="HARMFUL" and harmfulTimers or helpfulTimers
     local api, now = C_UnitAuras or {}, GetTime()
     local function accept(aura,hint,idHint,nameHint)
         if not self:Readable(aura) or type(aura)~="table" then return end
@@ -53,12 +55,12 @@ function P:ReadAuras(filter)
         elseif not found[key] or (entry.expires and entry.expires>now and found[key].uncertain) then found[key]=entry end
     end
     for _,key in ipairs(keys) do
-        local absent, failed = false,false
+        local absent = false
         local function query(fn,id,name,...)
             if type(fn)~="function" then return end
             local aura,ok=self:Call(fn,...)
-            if not ok or (aura~=nil and type(aura)~="table") then failed=true
-            elseif aura then accept(aura,key,id,name)
+            if not ok or (aura~=nil and type(aura)~="table") then return end
+            if aura then accept(aura,key,id,name)
             elseif not self:AurasRestricted(id) then absent=true end
         end
         local names={}

@@ -38,13 +38,13 @@ Enable the features you want. Adjust position, scale, glow and animation, or cho
 
 **Type `/ptk` to get started.** Paladin-only. Built for WoW Forever 1.60.1.
 
-## Current release
+## Latest build
 
-**2.0.2** adds a PvP wax seal, unit levels, optional last names, and richer unit-frame tooltips. **2.0.0** introduced opt-in, Clique-compatible Player, Target, Target of Target, Party, and 20- and 40-player Raid frames. Open **/ptk → Unit frames** to enable or preview layouts, configure auras and emergency buttons, and adjust positions or scale. [Release notes](release/RELEASE_NOTES.md). [Gear plan details](PaladinTankKit/WARDROBE_PLAN.md).
+**3.0.2** fixes disappearing action bars in combat and keeps removable debuff icons visible on the player frame in Cleanse mode. Use **/ptk → Unit frames** to preview and position the Clique-compatible solo, party, and raid layouts. [Release notes](release/RELEASE_NOTES.md). [Gear plan details](PaladinTankKit/WARDROBE_PLAN.md).
 
 ## Installation
 
-Extract `PaladinTankKit-2.0.2.zip` into `World of Warcraft/_forever_/Interface/AddOns/`. The addon file should be at `AddOns/PaladinTankKit/PaladinTankKit.toc`. Restart the game after a first installation or use `/reload` after an update. Settings are saved per character.
+Extract the Paladin TankKit ZIP into `World of Warcraft/_forever_/Interface/AddOns/`. The addon file should be at `AddOns/PaladinTankKit/PaladinTankKit.toc`. Restart the game after a first installation or use `/reload` after an update. Settings are saved per character.
 
 ## Development
 

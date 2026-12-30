@@ -28,9 +28,12 @@ for index=1,6 do
     stance.GetRect=function() return 80+x,36,28,28 end
 end
 local hidden=makeBar("MultiBar7","MultiBar7Button")
-hidden:Hide()
+local nativeBars={PROXY_SHOW_ACTIONBAR_2=extra,PROXY_SHOW_ACTIONBAR_8=hidden}
 Settings={GetValue=function(setting)
-    if setting=="PROXY_SHOW_ACTIONBAR_8" then return false end
+    if nativeBars[setting] then return nativeBars[setting]:IsShown() end
+end,SetValue=function(setting,value)
+    assert(not InCombatLockdown(),"Native visibility must be set outside combat")
+    nativeBars[setting]:SetShown(value)
 end}
 function GetNumShapeshiftForms() return 6 end
 UIParent:SetSize(1400,800)
@@ -51,9 +54,9 @@ local bar=p.customActionBars[1]
 local other=p.customActionBars[2]
 local auras=p.customActionBars[9]
 assert(bar.available and other.available and auras.available and not bar.active and not other.active and not auras.active)
-assert(aura.actionButtons[1]:GetParent()==auraParent and not auras.host
+assert(aura.actionButtons[1]:GetParent()==auraParent and not auras.host and hidden:IsShown()
     and hidden.actionButtons[1]:GetParent()==hiddenParent and not p.customActionBars[8].host,
-    "Saved visibility that matches WoW never adopts protected action or aura buttons into a custom container")
+    "Loading the skin leaves WoW visibility alone when an existing profile disagrees")
 assert(button.HotKey:GetAlpha()==1 and button.Name:GetAlpha()==1 and not p.db.actionBarEmptySlots,
     "Old per-bar display flags do not move a bar or override the global toggles")
 assert(button:GetParent()==parent and button:GetScale()==1 and button.point[4]==point[4],
@@ -85,8 +88,7 @@ assert(bar.buttons[1].socket:IsShown() and not bar.buttons[9].cell:IsShown())
 button:Show()
 assert(bar.host.stateDrivers.visibility=="[petbattle] hide; [combat] show; hide")
 p:SetCustomActionBarValue(2,"shown",false)
-assert(other.host.stateDrivers.visibility=="hide")
-extra:Hide()
+assert(not other.host and not extra:IsShown())
 p:Command("bars")
 local editor=p.actionBarUnlock
 assert(editor:IsShown() and not p.settings:IsShown() and editor.grid:IsShown())
@@ -94,7 +96,7 @@ local one,two,auraMover=editor.movers[1],editor.movers[2],editor.movers[9]
 assert(one:IsVisible() and two:IsVisible() and auraMover:IsVisible())
 assert(two.grip.label.text=="Bar 2 (hidden)" and two.preview[1]:IsShown(),
     "Hidden bars can be arranged with visible slot previews")
-assert(other.host.stateDrivers.visibility=="hide", "Unlocking never shows the protected hidden bar")
+assert(not other.host and not extra:IsShown(), "Unlocking never shows or adopts the protected hidden bar")
 assert(one.grip.point[5]~=two.grip.point[5], "Coincident bars get separate grips")
 local neighbors={[1]={bounds={100,0,132,64}},[2]={bounds={107,74,100,64}}}
 local ex,ey=p:ActionBarEdgeSnap(2,86,74,100,64,neighbors)

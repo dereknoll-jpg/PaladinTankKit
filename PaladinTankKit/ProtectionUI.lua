@@ -28,8 +28,9 @@ function P:CreateProtectionUI(makeTile,tooltip,makeText)
             end
             if def.key=="cleanse" then
                 local effect=self.personalCleanse
-                return effect and (effect.kind..": "..effect.name.."\nUse Cleanse or Purify.")
-                    or "Reminds you to cleanse yourself."
+                if not effect then return "Reminds you to cleanse yourself." end
+                local label=effect.name and (effect.kind..": "..effect.name) or "Removable debuff"
+                return label.."\nUse Cleanse or Purify."
             end
             local sample=self:PreviewSample()
             local effects=sample and sample.protection or self.protection

@@ -1,4 +1,4 @@
-Paladin TankKit 3.0.1 - WoW Forever 1.60.1 (Interface 16001)
+Paladin TankKit 3.0.2 - WoW Forever 1.60.1 (Interface 16001)
 Mark. Track. Protect.
 
 /ptk opens Settings. /ptk version prints the installed version.
@@ -12,6 +12,7 @@ replacements and set up the layouts in solo preview. The frames support Clique.
 Raid profiles save their positions and scales separately for 20 and 40 players.
 Use the Solo, Party, Raid and Auras tabs to configure cast bars, buff filters,
 debuff icons and emergency buttons. Toggle Unit frame artwork on the Solo tab.
+Set player debuffs to Cleanse to show removable effects on the frame in combat.
 Use Preview and position to switch layouts, move cards, enable grid snapping, or
 reset the active layout. The targeted raid member has a brighter gold edge.
 

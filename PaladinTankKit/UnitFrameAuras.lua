@@ -1,6 +1,7 @@
 local _, P = ...
 local skin = P.skin
-local buffColumns, debuffLimit = 5, 3
+local buffColumns, debuffLimit, debuffSize = 5, 3, 15
+local cleanseGroup = "PaladinTankKitCleanse"
 local noAuras = {}
 
 -- Visible world buffs and flask effects on Forever. Keep item IDs and crafting
@@ -73,15 +74,35 @@ function P:UnitFrameAuraClearance(spec)
     return size+3+(math.ceil(self.db.unitFrameAuraLimit/buffColumns)-1)*pitch
 end
 
-function P:CanDispelFrameAura(aura)
+function P:CanDispelFrameAura(aura, nativeFiltered)
     local kind=self:Field(aura,"dispelName")
     if not self.cleanseSpell then return end
+    local canDispel=self:Field(aura,"canActivePlayerDispel")
+    if nativeFiltered and canDispel==false then return end
     if kind=="Poison" or kind=="Disease" or (kind=="Magic" and self.cleanseSpell==4987) then
         return kind
     end
     -- The native HARMFUL|RAID filter already checks the player's dispel spell.
     -- An explicit positive from the client can confirm an otherwise hidden type.
-    if kind==nil and self:Field(aura,"canActivePlayerDispel")==true then return "Debuff" end
+    if kind==nil then
+        if canDispel==true or (nativeFiltered and canDispel~=false and not self:Readable(aura.dispelName)) then
+            return "Debuff"
+        end
+    end
+end
+
+-- Call only for rows returned by the native HARMFUL|RAID filter.
+function P:FilteredDispelCue(aura, now, inCombat)
+    if not self:Readable(aura) or type(aura)~="table" then return end
+    local id=self:Field(aura,"spellId")
+    local expiration=self:Field(aura,"expirationTime")
+    if id==25771 or (self:Number(expiration) and expiration~=0 and expiration<=now) then return end
+    local kind=self:CanDispelFrameAura(aura,true)
+    if not kind then return end
+    if kind~="Debuff" and self:Number(id) and not self:AurasRestricted(id) then
+        return kind,self:Field(aura,"name"),id
+    end
+    if inCombat then return "Debuff" end
 end
 
 local function includeBuff(self, aura, mode)
@@ -93,17 +114,21 @@ local function includeBuff(self, aura, mode)
         or ((mode=="flask" or mode=="consumables") and flasks[id])
 end
 
-local function readAuras(self, unit, filter)
+function P:ReadUnitFrameAuras(unit, filter)
     local api=C_UnitAuras
-    if not api then return {} end
+    if not api then return noAuras end
     local sort=Enum and Enum.UnitAuraSortRule and Enum.UnitAuraSortRule.Expiration
     local list=self:Call(api.GetUnitAuras,unit,filter,nil,sort)
     if type(list)=="table" then return list end
+    if type(api.GetAuraDataByIndex)~="function" then return noAuras end
     list={}
     for index=1,255 do
-        local aura=self:Call(api.GetAuraDataByIndex,unit,index,filter)
-        if type(aura)~="table" then break end
-        list[#list+1]=aura
+        local ok,aura=pcall(api.GetAuraDataByIndex,unit,index,filter)
+        if not ok then break end
+        if self:Readable(aura) then
+            if type(aura)~="table" then break end
+            list[#list+1]=aura
+        end
     end
     return list
 end
@@ -112,7 +137,7 @@ local function eligible(self, frame, source, harmful, cleanseOnly, now, buffMode
     local list, hasRestrictedTime={},false
     for index,aura in ipairs(source) do
         if self:Readable(aura) and type(aura)=="table"
-            and ((harmful and (not cleanseOnly or self:CanDispelFrameAura(aura)))
+            and ((harmful and (not cleanseOnly or self:CanDispelFrameAura(aura,not frame.isSample)))
                 or (not harmful and includeBuff(self,aura,buffMode))) then
             local expiration=self:Field(aura,"expirationTime")
             local instance=self:Field(aura,"auraInstanceID")
@@ -169,9 +194,65 @@ local function makeBadge(self, frame)
     return badge
 end
 
+local function initializeCleanseIcon(button)
+    button:EnableMouse(false)
+    button:SetSize(debuffSize,debuffSize)
+    local icon=button:CreateTexture(nil,"ARTWORK")
+    icon:SetAllPoints(button)
+    icon:SetTexCoord(.08,.92,.08,.92)
+    button:SetIcon(icon)
+end
+
+local function configureNativeCleanse(self,frame,mode)
+    if frame.isSample or frame.spec.unit~="player" then return end
+    local spell=mode=="cleanse" and self.cleanseSpell or nil
+    local container=frame.nativeCleanse
+    if container==false or spell==frame.nativeCleanseSpell then return end
+    if not container then
+        self:Call(C_AddOns and C_AddOns.LoadAddOn,"Blizzard_AuraContainer")
+        local ok,native=pcall(CreateFrame,"AuraContainer",nil,frame,"CustomAuraContainerTemplate")
+        if not ok or not native or not native.AddAuraGroup or not native.SetAuraGroupCandidateFilters then
+            frame.nativeCleanse=false
+            return
+        end
+        container=native
+        container:SetEnabled(false)
+        container:EnableMouse(false)
+        container:SetFrameLevel(frame.health:GetFrameLevel()+4)
+        container:SetPoint("TOP",frame.health,"CENTER",0,debuffSize/2)
+        self:Call(container.SetEditModePreviewEnabled,container,false)
+        self:Call(container.SetFlowLayoutAnchorPoint or container.SetAuraLayoutAnchorPoint,container,"TOPLEFT")
+        self:Call(container.SetFlowLayoutMaximumLineSize or container.SetAuraLayoutRowWidth,container,
+            debuffLimit*(debuffSize+2))
+        local added=pcall(container.AddAuraGroup,container,cleanseGroup,"HARMFUL",{
+            maxFrameCount=debuffLimit,
+            layout={elementSpacing=2},
+            initializeFrame=initializeCleanseIcon,
+        })
+        if not added then
+            container:Hide()
+            frame.nativeCleanse=false
+            return
+        end
+        container:SetUnit("player")
+        frame.nativeCleanse=container
+    end
+    if spell then
+        local accepted=pcall(container.SetAuraGroupCandidateFilters,container,cleanseGroup,{
+            includeDispelTypes={Poison=true,Disease=true,Magic=spell==4987 or nil},
+            excludeSpellIDs={[25771]=true},
+        })
+        if not accepted then spell=nil end
+    end
+    frame.nativeCleanseSpell=spell
+    container:SetEnabled(spell~=nil)
+    container:SetShown(spell~=nil)
+end
+
 function P:PrepareUnitFrameAuras(frame)
     if InCombatLockdown() then return end
     local buffs,debuffs=self:UnitFrameAuraModes(frame.spec)
+    configureNativeCleanse(self,frame,debuffs)
     if buffs=="off" and debuffs=="off" then return end
     frame.auraBadges=frame.auraBadges or {}
     local limit=(buffs~="off" and self.db.unitFrameAuraLimit or 0)+(debuffs~="off" and debuffLimit or 0)
@@ -227,7 +308,7 @@ local function placeBadge(badge,frame,index,harmfulCount)
     local size,pitch=buffGeometry(frame.spec)
     local x,y
     if inline then
-        size=frame.spec.raid and 12 or 15
+        size=frame.spec.raid and 12 or debuffSize
         x=(index-(harmfulCount+1)/2)*(size+2)
         y=0
     else
@@ -253,7 +334,7 @@ local function placeBadge(badge,frame,index,harmfulCount)
     end
 end
 
-function P:UpdateUnitFrameAuras(frame, now, friendly, status)
+function P:UpdateUnitFrameAuras(frame, now, friendly, status, dispellable)
     for id,untilTime in pairs(frame.removedAuras or {}) do
         if untilTime<=now then frame.removedAuras[id]=nil end
     end
@@ -262,16 +343,17 @@ function P:UpdateUnitFrameAuras(frame, now, friendly, status)
     if status then buffMode,debuffMode="off","off" end
     local cleanseOnly=debuffMode=="cleanse"
     local harmful,helpful=noAuras,noAuras
-    if debuffMode=="all" or (cleanseOnly and friendly and self.cleanseSpell) then
+    if debuffMode=="all" or (cleanseOnly and friendly and self.cleanseSpell and not frame.nativeCleanseSpell) then
         local effects
         if frame.isSample then
             effects=sampleDebuffs
             if frame.spec.raid then effects=frame.spec.raid%4==1 and raidSampleDebuffs or noAuras end
-        else effects=readAuras(self,unit,cleanseOnly and "HARMFUL|RAID" or "HARMFUL") end
+        elseif cleanseOnly then effects=dispellable or self:ReadUnitFrameAuras(unit,"HARMFUL|RAID")
+        else effects=self:ReadUnitFrameAuras(unit,"HARMFUL") end
         harmful=eligible(self,frame,effects,true,cleanseOnly,now)
     end
     if buffMode~="off" then
-        helpful=eligible(self,frame,frame.isSample and examples or readAuras(self,unit,"HELPFUL"),false,false,now,buffMode)
+        helpful=eligible(self,frame,frame.isSample and examples or self:ReadUnitFrameAuras(unit,"HELPFUL"),false,false,now,buffMode)
     end
     frame.auraBadges=frame.auraBadges or {}
     local harmfulCount=math.min(#harmful,debuffLimit)

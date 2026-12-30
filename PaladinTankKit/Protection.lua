@@ -199,20 +199,14 @@ function P:RefreshPersonalCleanse()
     self.personalCleanse=nil
     if not self.db.warnings or not self.db.warnCleanse or not self.cleanseSpell
         or UnitIsDeadOrGhost("player") or IsMounted() then return end
-    local api=C_UnitAuras or {}
-    if type(api.GetAuraDataByIndex)~="function" then return end
-    -- RAID asks the client for removable debuffs. Never infer dispellability from
-    -- a Magic/Poison/Disease label on an unfiltered or secret aura.
-    for i=1,255 do
-        local aura,ok=self:AuraAt(i,"HARMFUL|RAID")
-        if not ok or aura==nil or type(aura)~="table" then return end
-        local id=self:Field(aura,"spellId")
-        local kind=self:Field(aura,"dispelName")
-        local name=self:Field(aura,"name")
-        local can=kind=="Poison" or kind=="Disease" or (kind=="Magic" and self.cleanseSpell==4987)
-        if can and self:Number(id) and id~=25771 and type(name)=="string" and not self:AurasRestricted(id) then
-            self.personalCleanse={name=name,kind=kind,id=id,spell=self.cleanseSpell}
-            return
+    local now,inCombat=GetTime(),InCombatLockdown()
+    for _,aura in ipairs(self:ReadUnitFrameAuras("player","HARMFUL|RAID")) do
+        local kind,name,id=self:FilteredDispelCue(aura,now,inCombat)
+        if kind then
+            if type(name)=="string" or not self.personalCleanse then
+                self.personalCleanse={name=name,kind=kind,id=id,spell=self.cleanseSpell}
+            end
+            if type(name)=="string" then return end
         end
     end
 end

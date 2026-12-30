@@ -983,18 +983,39 @@ end
 for _,inCombat in ipairs({false,true}) do
     COMBAT = inCombat
     partyPoison.expirationTime = inCombat and SECRET or NOW+12
+    partyPoison.dispelName = inCombat and SECRET or "Poison"
     partyHarmful[1] = partyPoison
     event("UNIT_AURA","party1")
     local shown = visibleAuras(party,true)
     check(#shown==1 and shown[1].auraName=="Dungeon poison",
-        "Party dispels appear when helpful auras or debuff timing are restricted: combat="..tostring(inCombat))
+        "The client's cleanse filter preserves a debuff even when its type and timing are restricted")
     if inCombat then
         check(#visibleAuras(party,false)==0,"Restricted combat buffs do not prevent a readable party debuff")
+        check(party.dispelKind=="Debuff" and party.dispel:IsShown(),
+            "The unit-frame Cleanse marker displays a generic icon while the dispel type is secret")
     end
     partyHarmful[1] = nil
     event("UNIT_AURA","party1")
     check(#visibleAuras(party,true)==0,"Party dispels clear on removal: combat="..tostring(inCombat))
+    check(not party.dispel:IsShown(),"The unit-frame Cleanse marker clears when the removable debuff leaves")
 end
+COMBAT=true
+local originalByIndex=C_UnitAuras.GetAuraDataByIndex
+C_UnitAuras.GetUnitAuras=function(unit,filter,...)
+    if unit=="party1" and filter=="HARMFUL|RAID" then return SECRET end
+    return readPartyAuras(unit,filter,...)
+end
+C_UnitAuras.GetAuraDataByIndex=function(unit,index,filter)
+    if unit=="party1" and filter=="HARMFUL|RAID" then
+        if index==1 then return SECRET end
+        if index==2 then return partyPoison end
+        return nil
+    end
+    return originalByIndex(unit,index,filter)
+end
+party.resourceEvents.scripts.OnEvent(party.resourceEvents,"UNIT_AURA",SECRET,SECRET)
+check(#visibleAuras(party,true)==1,"An opaque indexed aura does not hide a later readable combat debuff")
+C_UnitAuras.GetAuraDataByIndex=originalByIndex
 COMBAT = false
 C_UnitAuras.GetUnitAuras = readPartyAuras
 event("UNIT_AURA","party1")
@@ -1138,4 +1159,50 @@ check(not player.pendingMana:IsShown(),"Interrupting the cast clears the mana fo
 casting=21084
 player.resourceEvents.scripts.OnEvent(player.resourceEvents,"UNIT_SPELLCAST_START",SECRET)
 check(not player.pendingMana:IsShown(),"A zero-cost cast does not draw a mana forecast")
+
+local create=CreateFrame
+local nativeCalls=0
+function CreateFrame(kind,name,parent,template)
+    if kind~="AuraContainer" then return create(kind,name,parent,template) end
+    assert(not COMBAT and parent==player and template=="CustomAuraContainerTemplate")
+    nativeCalls=nativeCalls+1
+    local container=create("Frame",name,parent)
+    function container:SetEnabled(value) assert(not COMBAT); self.active=value end
+    function container:SetUnit(unit) assert(not COMBAT); self.unit=unit end
+    function container:AddAuraGroup(key,filter,options)
+        assert(not COMBAT and key=="PaladinTankKitCleanse" and filter=="HARMFUL")
+        self.options=options
+    end
+    function container:SetAuraGroupCandidateFilters(key,filters)
+        assert(not COMBAT and key=="PaladinTankKitCleanse")
+        self.filters=filters
+    end
+    return container
+end
+player.nativeCleanse=nil
+db.unitFrameDebuffs="cleanse"
+kit.cleanseSpell=4987
+kit:PrepareUnitFrameAuras(player)
+local native=player.nativeCleanse
+check(nativeCalls==1 and native.active and native.unit=="player" and native.options.maxFrameCount==3
+    and native.filters.includeDispelTypes.Disease and native.filters.includeDispelTypes.Poison
+    and native.filters.includeDispelTypes.Magic and not native.filters.includeDispelTypes.Curse
+    and native.filters.excludeSpellIDs[25771],"The client draws up to three Paladin-removable harmful auras on the player")
+COMBAT=true
+local rendered=create("Button",nil,native)
+function rendered:SetIcon(icon) self.icon=icon end
+native.options.initializeFrame(rendered)
+check(rendered.icon and not rendered:IsMouseEnabled(),"The client can allocate new aura icons during combat without intercepting Clique")
+event("UNIT_AURA","player")
+check(native.active and native:IsShown() and #visibleAuras(player,true)==0,
+    "The native display stays active through combat without drawing a duplicate Lua icon")
+COMBAT=false
+kit.cleanseSpell=1152
+kit:PrepareUnitFrameAuras(player)
+check(nativeCalls==1 and native.filters.includeDispelTypes.Disease and not native.filters.includeDispelTypes.Magic,
+    "Purify reuses the native display and removes Magic eligibility")
+db.unitFrameDebuffs="off"
+kit:PrepareUnitFrameAuras(player)
+check(not native.active and not native:IsShown(),"Debuffs Off disables the native player icons")
+CreateFrame=create
 print("PASS: " .. total .. " unit-frame identity, health, spell, dispel and combat checks.")

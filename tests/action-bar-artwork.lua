@@ -40,12 +40,14 @@ function ClearOverrideBindings(owner)
     assert(not InCombatLockdown() and owner:GetName()=="PaladinTankKitPageLock")
     overrides={}
 end
-MainActionBar.BorderArt=CreateFrame("Frame",nil,UIParent)
+MainActionBar.BorderArt=MainActionBar:CreateTexture()
 MainActionBar.BorderArt:SetAlpha(.85)
+MainActionBar.Background=CreateFrame("Frame",nil,MainActionBar)
+MainActionBar.Background.SetAlpha=function() error("The skin cannot fade a native frame") end
 MultiBar7=CreateFrame("Frame","MultiBar7",UIParent)
-MultiBar7.BackgroundArt=CreateFrame("Frame",nil,UIParent)
+MultiBar7.BackgroundArt=MultiBar7:CreateTexture()
 MultiBar7.BackgroundArt:SetAlpha(.6)
-local divider=CreateFrame("Frame",nil,UIParent)
+local divider=MultiBar7:CreateTexture()
 MultiBar7.HorizontalDividersPool={EnumerateActive=function() return next,{[divider]=true} end}
 local stockCaps=CreateFrame("Frame",nil,UIParent)
 local leftCap=CreateFrame("Frame",nil,stockCaps)
@@ -67,6 +69,10 @@ endButton:SetSize(36,36)
 extra:SetSize(36,36)
 main.GetRect=function() return 80,25,36,36 end
 endButton.GetRect=function() return 490,25,36,36 end
+extra.GetRect=function() return 600,100,36,36 end
+aura.GetRect=function() return 80,70,30,30 end
+nextAura.GetRect=function() return 112,70,30,30 end
+pet.GetRect=function() return 80,112,30,30 end
 local normal=main:CreateTexture()
 normal:SetAlpha(.8)
 main.GetNormalTexture=function() return normal end
@@ -133,7 +139,9 @@ local extraRim=p.actionBarRims[extra]
 local auraRim=p.actionBarRims[aura]
 local otherRim=p.actionBarRims[nextAura]
 assert(mainRim:IsShown() and extraRim:IsShown() and auraRim:IsShown() and p.actionBarRims[pet]:IsShown())
-assert(mainRim.vertexColor[1]==1 and mainRim.vertexColor[4]==1 and extraRim.vertexColor[4]==1)
+assert(mainRim.border.vertexColor[1]==1 and mainRim.border.vertexColor[4]==1 and extraRim.border.vertexColor[4]==1)
+assert(mainRim:GetParent()==UIParent and mainRim:GetParent()~=main and not mainRim:IsMouseEnabled()
+    and not main.scripts.OnEnter, "The skin has its own frames and leaves the native hover script alone")
 assert(MainActionBar.BorderArt:GetAlpha()==0 and MultiBar7.BackgroundArt:GetAlpha()==0
     and normal:GetAlpha()==0 and divider:GetAlpha()==0, "The single switch removes stock row art on all bars")
 assert(p.actionBarConsole:IsShown() and p.actionBarConsole:GetWidth()>560,
@@ -200,12 +208,15 @@ click(p.checks.actionBarHotkeys)
 click(p.checks.actionBarMacroNames)
 assert(main.HotKey:GetAlpha()==0 and extra.HotKey:GetAlpha()==0 and main.Name:GetAlpha()==0 and extra.Name:GetAlpha()==0)
 assert(auraRim.light:GetAlpha()==.31 and otherRim.light:GetAlpha()==0)
-main.scripts.OnEnter(main)
+local hover=true
+function main:IsMouseOver() return hover end
+p.actionBarLayoutDriver.scripts.OnUpdate(p.actionBarLayoutDriver,.06)
 assert(mainRim.light:GetAlpha()==.65, "Reduced Motion keeps a static hover cue")
-main.scripts.OnLeave(main)
+hover=false
+p.actionBarLayoutDriver.scripts.OnUpdate(p.actionBarLayoutDriver,.06)
 assert(mainRim.light:GetAlpha()==0)
 p.db.reducedMotion=false
-main.scripts.OnEnter(main)
+hover=true
 p.actionBarLayoutDriver.scripts.OnUpdate(p.actionBarLayoutDriver,.06)
 assert(mainRim.light:GetAlpha()>0 and mainRim.light:GetAlpha()<.65)
 p.actionBarLayoutDriver.scripts.OnUpdate(p.actionBarLayoutDriver,.07)
@@ -213,12 +224,20 @@ assert(mainRim.light:GetAlpha()==.65)
 p.db.reducedMotion=true
 
 COMBAT=true
+hover=false
+xp.SetAlpha=function() error("XP must not edit native alpha in combat") end
+xp.EnableMouse=function() error("XP must not edit the native mouse target in combat") end
+container:ApplyPendingBarToShow()
+p.actionBarLayoutDriver.scripts.OnUpdate(p.actionBarLayoutDriver,.25)
+assert(main:IsVisible() and extra:IsVisible() and aura:IsVisible(), "Native bar buttons remain visible in combat")
 active=2
 p.events.scripts.OnEvent(p.events,"UPDATE_SHAPESHIFT_FORM")
 assert(otherRim.light:GetAlpha()==.31 and auraRim.light:GetAlpha()==0)
 click(p.checks.actionBarArtwork)
 assert(p.actionBarArtworkPending and mainRim:IsShown(), "Artwork changes defer during combat")
 COMBAT=false
+xp.SetAlpha=nil
+xp.EnableMouse=nil
 p.events.scripts.OnEvent(p.events,"PLAYER_REGEN_ENABLED")
 assert(not p.actionBarArtworkPending and not mainRim:IsShown() and not auraRim:IsShown())
 assert(MainActionBar.BorderArt:GetAlpha()==.85 and MultiBar7.BackgroundArt:GetAlpha()==.6

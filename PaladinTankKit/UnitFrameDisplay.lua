@@ -34,6 +34,7 @@ local roleMedia = {
     DAMAGER="RaidRoleDamage",
 }
 local dispelIcons = {
+    Debuff="Interface\\Icons\\Spell_Holy_Purify",
     Magic="Interface\\Icons\\Spell_Holy_DispelMagic",
     Poison="Interface\\Icons\\Spell_Nature_NullifyPoison",
     Disease="Interface\\Icons\\Spell_Nature_NullifyDisease",

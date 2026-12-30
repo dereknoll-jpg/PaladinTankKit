@@ -123,7 +123,7 @@ function P:UpdateEncounterCue()
         cue("cast:"..cast,plan.casts[cast:lower()]);return
     end
     local cleanse=self.personalCleanse
-    if cleanse and plan.cleanseDebuff and cleanse.name:lower()==plan.cleanseDebuff then
+    if cleanse and cleanse.name and plan.cleanseDebuff and cleanse.name:lower()==plan.cleanseDebuff then
         cue("cleanse:"..plan.cleanseDebuff,plan.cleanseCue);return
     end
     if plan.adds then

@@ -539,21 +539,19 @@ local function registerClique(frame)
     end
 end
 
-local function identifyDispel(self, unit)
-    local cleanse=self.cleanseSpell
-    if not cleanse then return end
-    local api=C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
-    -- HARMFUL|RAID is the client filter for debuffs the player can dispel.
-    for index=1,255 do
-        local aura=self:Call(api,unit,index,"HARMFUL|RAID")
-        if type(aura)~="table" then return end
-        local id=self:Field(aura,"spellId")
-        local kind=self:Field(aura,"dispelName")
-        if (kind=="Poison" or kind=="Disease" or (kind=="Magic" and cleanse==4987))
-            and self:Number(id) and id~=25771 and not self:AurasRestricted(id) then
-            return kind
+local function identifyDispel(self, frame, effects, now)
+    local inCombat=InCombatLockdown()
+    local generic
+    for _,aura in ipairs(effects) do
+        local instance=self:Field(aura,"auraInstanceID")
+        local removed=frame.removedAuras and self:Number(instance) and frame.removedAuras[instance]
+        if not removed or removed<=now then
+            local kind=self:FilteredDispelCue(aura,now,inCombat)
+            if kind and kind~="Debuff" then return kind end
+            generic=kind or generic
         end
     end
+    return generic
 end
 
 local function hasForbearance(self, unit)
@@ -564,6 +562,20 @@ local function hasForbearance(self, unit)
         if self:Field(aura,"spellId")==25771 and not self:AurasRestricted(25771) then return true end
     end
     return false
+end
+
+local function refreshFrameAuras(self,frame,now)
+    local unit,friendly,status=frame.spec.unit,frame.auraFriendly,frame.auraStatus
+    local bop=frame.blessings.bop
+    bop.blocked=not not (bop.spellID and friendly and not status and hasForbearance(self,unit))
+    local buffs,debuffs=self:UnitFrameAuraModes(frame.spec)
+    local effects=(debuffs~="off" or unit=="player") and friendly and not status and self.cleanseSpell
+        and self:ReadUnitFrameAuras(unit,"HARMFUL|RAID")
+    self:UpdateUnitFrameDispel(frame,effects and identifyDispel(self,frame,effects,now))
+    if buffs~="off" or debuffs~="off" or frame.auraBadges then
+        self:UpdateUnitFrameAuras(frame,now,friendly,status,effects)
+    end
+    frame.lastAuraScan=now
 end
 
 local function displayName(self, name, surname, player)
@@ -589,19 +601,9 @@ function P:UpdateUnitFrame(unit, updateAuras, reset)
     local status=offline and "Offline" or dead and "Dead" or nil
     local named,name,surname=pcall(UnitName,unit)
     if named then name=displayName(self,name,surname,playerUnit) else name=nil end
-    local statusChanged=frame.auraStatus~=status
-    if statusChanged then frame.auraStatus=status end
-    if updateAuras or statusChanged then
-        local bop=frame.blessings.bop
-        bop.blocked=not not (bop.spellID and friendly and not status and hasForbearance(self,unit))
-        local buffs,debuffs=self:UnitFrameAuraModes(frame.spec)
-        local guideOnly=not (frame.spec.raid or frame.spec.party or unit=="target" or unit=="targettarget")
-        local kind=(debuffs~="off" or guideOnly) and friendly and not status and identifyDispel(self,unit)
-        self:UpdateUnitFrameDispel(frame,kind)
-        if buffs~="off" or debuffs~="off" or frame.auraBadges then
-            self:UpdateUnitFrameAuras(frame,GetTime(),friendly and not status,status)
-        end
-    end
+    local auraChanged=frame.auraStatus~=status or frame.auraFriendly~=friendly
+    frame.auraStatus,frame.auraFriendly=status,friendly
+    if updateAuras or auraChanged then refreshFrameAuras(self,frame,GetTime()) end
     self:PaintUnitFrameDisplay(frame,name,status,reset)
 end
 
@@ -856,7 +858,8 @@ function P:InitializeUnitFrames()
     pcall(events.RegisterEvent,events,"UI_SCALE_CHANGED")
     pcall(events.RegisterEvent,events,"SPELL_UPDATE_COOLDOWN")
     pcall(events.RegisterEvent,events,"PLAYER_PVP_FLAG_CHANGED")
-    local nextTargetCheck,nextResourceRefresh,nextAuraTick=0,0,0
+    local nextTargetCheck,nextResourceRefresh,nextAuraTick,nextAuraWork=0,0,0,0
+    local raidAuraBucket=0
     events:SetScript("OnEvent",function(_,event,unit)
         if event=="PLAYER_REGEN_DISABLED" then
             nextResourceRefresh=0
@@ -941,20 +944,23 @@ function P:InitializeUnitFrames()
                 end
             end
         end
-        local pollAuras=now>=nextAuraTick
-        if pollAuras then nextAuraTick=now+.25 end
-        for token,frame in pairs(self.unitFrames) do
-            local queued=frame.nextAuraScan and now>=frame.nextAuraScan
-            local auraTick=false
-            if pollAuras and frame.enabled then
-                local buffs,debuffs=self:UnitFrameAuraModes(frame.spec)
-                auraTick=buffs~="off" or debuffs~="off"
-            end
-            if (queued or auraTick) and frame.enabled and (token=="player" or frame:IsVisible()) then
-                local scan=queued or not frame.spec.raid or not self:UpdateUnitAuraTimes(frame,now)
-                if scan then
-                    frame.nextAuraScan=nil
-                    self:UpdateUnitFrame(token,true,false)
+        if now>=nextAuraWork then
+            nextAuraWork=now+.05
+            local pollAuras=now>=nextAuraTick
+            if pollAuras then nextAuraTick=now+.25;raidAuraBucket=(raidAuraBucket+1)%5 end
+            for token,frame in pairs(self.unitFrames) do
+                local queued=frame.nextAuraScan and now>=frame.nextAuraScan
+                if (queued or pollAuras) and frame.enabled and (token=="player" or frame:IsVisible()) then
+                    local buffs,debuffs=self:UnitFrameAuraModes(frame.spec)
+                    local hasAuras=buffs~="off" or debuffs~="off"
+                    local raid=frame.spec.raid
+                    -- Spread missed-event checks across ticks. A scoped aura
+                    -- event still updates its own card immediately.
+                    local reconcile=raid and raid%5==raidAuraBucket and now-(frame.lastAuraScan or 0)>=1
+                    if queued or (hasAuras and (not raid or reconcile or not self:UpdateUnitAuraTimes(frame,now))) then
+                        frame.nextAuraScan=nil
+                        refreshFrameAuras(self,frame,now)
+                    end
                 end
             end
         end

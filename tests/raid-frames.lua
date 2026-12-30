@@ -463,6 +463,32 @@ for _=1,8 do
 end
 check(healthReads==0 and auraReads==0,
     "Idle full raid frames avoid per-card resource and aura polling when aura rows are off")
+local missedAura
+kit.db.unitFrameRaidDebuffs="cleanse"
+kit:RefreshUnitFrames()
+healthReads=0
+C_UnitAuras.GetAuraDataByIndex=function(unit,index,filter)
+    if unit=="raid1" and filter=="HARMFUL|RAID" then return index==1 and missedAura or nil end
+    return readAura(unit,index,filter)
+end
+COMBAT=true
+missedAura={name="Missed combat poison",spellId=324,dispelName=SECRET,icon=18,expirationTime=SECRET}
+for _=1,7 do
+    NOW=NOW+.3
+    kit.unitFrameEvents.scripts.OnUpdate(kit.unitFrameEvents,.3)
+end
+check(first.auraBadges[1]:IsShown() and first.auraBadges[1].auraName=="Missed combat poison" and healthReads==0,
+    "Raid aura reconciliation finds a missed combat event without rereading every card's health")
+missedAura=nil
+for _=1,7 do
+    NOW=NOW+.3
+    kit.unitFrameEvents.scripts.OnUpdate(kit.unitFrameEvents,.3)
+end
+check(shownAuras(first)==0,"A missed removal also clears from the raid card in combat")
+COMBAT=false
+kit.db.unitFrameRaidDebuffs="off"
+kit:RefreshUnitFrames()
+healthReads=0
 local mid = frames.raid11
 UNITS.raid11.health=841
 local roleReads=0

@@ -155,9 +155,19 @@ local function copyProfile(self,profile)
     for _,key in ipairs(layouts) do self.db[key]=profile[key] end
 end
 
+local function resolveProfileVisibility(self,profile)
+    local bars,custom=profile.nativeBars,profile.customActionBarLayouts
+    if not (bars and custom) then return end
+    for index,spec in ipairs(self.customActionBarDefinitions) do
+        local setting,layout=self:ActionBarVisibilitySetting(index),custom[spec.name]
+        if setting and layout and layout.shown==false and bars[setting]~=nil then bars[setting]=false end
+    end
+end
+
 function P:InitializeStarterProfile()
     local profile=readProfile(self,self.starterSettingsString)
     if not profile then return end
+    resolveProfileVisibility(self,profile)
     copyProfile(self,profile)
     self.db.starterNativeBars=profile.nativeBars
 end
@@ -173,6 +183,7 @@ function P:ImportSettingsString(input)
     if InCombatLockdown() then return false,"Import settings outside combat." end
     local profile=readProfile(self,input)
     if not profile then return false,"This settings string is incomplete, invalid, or from another version." end
+    resolveProfileVisibility(self,profile)
     if not applyNativeBars(self,profile.nativeBars) then return false,"WoW could not apply the action bar visibility settings." end
 
     self:FinishHUDDrag(true)

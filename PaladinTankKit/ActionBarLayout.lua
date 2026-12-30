@@ -50,7 +50,6 @@ function P:CustomActionBarValue(index,key)
     local cfg=self:CustomActionBarOptions(index)
     local spec=bars[index]
     if key=="shown" then
-        if cfg.shown==false then return false end
         local setting=self:ActionBarVisibilitySetting(index)
         if setting then
             local visible=self:Call(Settings and Settings.GetValue,setting)
@@ -58,7 +57,7 @@ function P:CustomActionBarValue(index,key)
             local stock=nativeBar(index)
             if cfg.shown==nil and stock then return stock:IsShown() end
         end
-        return true
+        return cfg.shown~=false
     end
     if key=="visibility" then return visibilityRules[cfg.visibility] and cfg.visibility or "always" end
     local range=limits[key]
@@ -246,11 +245,9 @@ local function hasLayoutOverrides(self,index,cfg)
     if cfg.x~=nil or cfg.y~=nil or cfg.count~=nil or cfg.columns~=nil or cfg.size~=nil or cfg.spacing~=nil
         or (visibilityRules[cfg.visibility] and cfg.visibility~="always")
         or (self:Number(cfg.opacity) and cfg.opacity~=100) then return true end
-    -- Older settings saved explicit "shown" values for otherwise unchanged bars.
-    -- Leave those buttons in Blizzard's containers, including the protected Aura Bar.
-    if cfg.shown~=false then return false end
-    local setting=self:ActionBarVisibilitySetting(index)
-    return not setting or self:Call(Settings and Settings.GetValue,setting)~=false
+    -- Blizzard owns visibility for its optional action bars. Only the main
+    -- and aura bars need a custom container for an explicit hide.
+    return cfg.shown==false and not self:ActionBarVisibilitySetting(index)
 end
 
 function P:RefreshCustomActionBars()
@@ -270,7 +267,8 @@ function P:RefreshCustomActionBars()
             self.customActionBars[index]=record
         end
         if record then record.available=not not available end
-        if not available or not hasLayoutOverrides(self,index,self:CustomActionBarOptions(index)) then
+        local cfg=available and self:CustomActionBarOptions(index)
+        if not available or not hasLayoutOverrides(self,index,cfg) then
             if record then release(record) end
         else
             if not record.host then
@@ -293,7 +291,6 @@ function P:RefreshCustomActionBars()
             local pitch=size+spacing
             local width=columns*pitch-spacing
             local height=math.max(1,math.ceil(count/columns))*pitch-spacing
-            local cfg=self:CustomActionBarOptions(index)
             local keepGrid=not (cfg.count or cfg.columns or cfg.size or cfg.spacing)
             if keepGrid then width,height=stockWidth,stockHeight end
             host:SetSize(width,height)
@@ -334,9 +331,10 @@ function P:SetCustomActionBarValue(index,key,value)
     local range=limits[key]
     if range then value=math.max(range[1],math.min(range[2],value)) end
     cfg[key]=value
-    local setting=key=="shown" and value and self:ActionBarVisibilitySetting(index)
-    if setting and self:Call(Settings and Settings.GetValue,setting)==false then
-        if type(Settings.SetValue)=="function" then Settings.SetValue(setting,true) end
+    local setting=key=="shown" and self:ActionBarVisibilitySetting(index)
+    if setting and Settings and type(Settings.SetValue)=="function"
+        and self:Call(Settings.GetValue,setting)~=value then
+        Settings.SetValue(setting,value)
     end
     self:RefreshActionBarArtwork()
     self:SyncSettings()
