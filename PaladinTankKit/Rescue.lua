@@ -97,7 +97,13 @@ function P:RefreshRescue()
     end
     self.rescueButton:SetAttribute("type1",macro and "macro" or nil)
     self.rescueButton:SetAttribute("macrotext1",macro)
-    self.rescueButton:SetShown(self.db.showDI and self.db.enabled)
+    local showInGroup=self.db.showDI and self.db.enabled
+    if showInGroup~=self.rescueGroupVisibility then
+        if showInGroup then RegisterStateDriver(self.rescueButton,"visibility","[group] show; hide")
+        elseif self.rescueGroupVisibility then UnregisterStateDriver(self.rescueButton,"visibility") end
+        self.rescueGroupVisibility=showInGroup
+    end
+    self.rescueButton:SetShown(showInGroup and self:Call(IsInGroup)==true)
     self.rescueMacro=macro
     self.rescueStateAt=nil
 end

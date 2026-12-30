@@ -1,8 +1,8 @@
-# Paladin TankKit 3.0.2
+# Paladin TankKit 3.0.3
 
-- **Action bars in combat.** Fixed an issue that could make skinned action bars disappear or stop updating when a fight started. The skin uses separate overlays and leaves Blizzard's button visibility alone during normal reloads.
-- **Player-frame dispels in combat.** Cleanse mode uses Blizzard's aura display so removable debuffs such as Faerie Fire can appear while fighting. The inline icons leave the player frame available for Clique.
-- **Aura and XP updates.** Improved party and raid debuff refreshes and kept the XP skin from editing Blizzard's XP frame during combat.
-- **Settings transfer.** Kept the optional action-bar visibility settings consistent when importing or applying the starter layout.
+- **Player defensive button.** The opt-in button starts with Divine Protection and switches to the highest trained Divine Shield rank as soon as you learn it. Left-click casts the displayed spell. Right-click cancels that spell's buff.
+- **Purify / Cleanse button.** The opt-in button upgrades to Cleanse when trained. It supports friendly unit frames, including party and raid cards when group emergency buttons are enabled.
+- **Cleaner raid and solo layouts.** The 20- and 40-player raid movement headers are hidden while locked or in combat. Divine Intervention appears on the HUD when grouped.
+- **Settings transfer.** Both new buttons are off by default. Older settings strings still import.
 
 Built for WoW Forever 1.60.1.

@@ -118,8 +118,8 @@ for (const reload of [false, true]) {
     assert(not PlayerFrame:IsVisible() and not TargetFrame:IsVisible() and not PartyFrame:IsVisible(),
       'Blizzard frames are suppressed after the replacements are configured')
     local raid=p.unitFrameRaidHandle
-    assert(p.unitFrames.raid40.liveConfigured and p.liveRaidLayout=='40' and raid:IsShown()
-      and not CompactRaidFrameContainer:IsVisible(), 'Saved raid replacement and layout restore on world entry')
+    assert(p.unitFrames.raid40.liveConfigured and p.liveRaidLayout=='40' and not raid:IsShown()
+      and not CompactRaidFrameContainer:IsVisible(), 'Saved raid layout restores without the locked movement handle')
     local function near(a,b) return math.abs(a-b)<.001 end
     local card=p.unitFrames.raid1
     assert(near(raid.point[4]*raid:GetScale(),165) and near(raid.point[5]*raid:GetScale(),205)

@@ -29,6 +29,12 @@ UNITS={player=member("Tank","PALADIN"),target=member("Enemy","WARRIOR"),party1=m
 check(p.db.showDI and not p.db.diAllowRaid and not p.db.diHealersOnly and not p.db.diPreferredOnly and not p.rescueButton:GetAttribute("type1"),"New defaults enable DI, leave restrictions/raids off and do not arm an unknown spell")
 p.db.showDI=true;p:RefreshRescue()
 check(p.rescueButton:GetAttribute("type1")=="macro" and #p.rescueCandidates==4,"Only a known spell and eligible precombat party arm the button")
+check(p.rescueButton:IsShown() and p.rescueButton.stateDrivers.visibility=="[group] show; hide",
+    "Divine Intervention is visible in a group through a secure visibility rule")
+GROUP=false;p:RefreshRescue()
+check(not p.rescueButton:IsShown() and not p.rescueButton:GetAttribute("type1"),
+    "Divine Intervention is hidden and unarmed when solo")
+GROUP=true;p:RefreshRescue()
 check(p.rescueCandidates[1].name=="Priest","Healer role is preferred without excluding resurrection-class damage specs")
 check(p.rescueMacro:find("@Priest%-HomeRealm,party,help,nodead") and not p.rescueMacro:find("@party1",1,true),"Actions use qualified names with live membership and life conditions")
 check(not p.rescueMacro:find("[]",1,true) and not p.rescueMacro:find("/target",1,true) and not p.rescueMacro:find("/run",1,true),"No unconditional cast, target change or insecure script exists")

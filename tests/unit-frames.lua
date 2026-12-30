@@ -649,6 +649,57 @@ check(not layOnHands:GetAttribute("*spell-ptkBlessing") and not party.blessings.
     "Party can disable all of its emergency buttons without changing Solo")
 clickSetting("unitFramePartyActions")
 
+do
+    local protection=player.blessings.divineProtection
+    local cleanse=player.blessings.cleanse
+    check(not db.unitFrameDivineProtection and not db.unitFrameCleanse
+        and not protection:IsShown() and not cleanse:IsShown(),
+        "The new emergency buttons are opt-in")
+    check(not target.blessings.divineProtection and not party.blessings.divineProtection,
+        "Divine Protection is only created for the player")
+    clickSetting("unitFrameDivineProtection")
+    clickSetting("unitFrameCleanse")
+    KNOWN[498],KNOWN[1152],KNOWN[4987]=true,true,false
+    KNOWN[642],KNOWN[1020]=false,false
+    event("LEARNED_SPELL_IN_SKILL_LINE")
+    assertBlessing(protection,"Divine Protection",498,"player")
+    check(protection:GetAttribute("type2")=="cancelaura" and protection:GetAttribute("spell2")=="Divine Protection"
+        and protection.clicks[2]=="RightButtonUp",
+        "Divine Protection right-click cancels Divine Protection")
+    assertBlessing(cleanse,"Purify",1152,"player")
+    assertBlessing(party.blessings.cleanse,"Purify",1152)
+    KNOWN[5573],KNOWN[4987]=true,true
+    COMBAT=true
+    event("LEARNED_SPELL_IN_SKILL_LINE")
+    check(cleanse.spellID==1152 and protection.spellID==498,
+        "Spell training never reconfigures emergency buttons during combat")
+    COMBAT=false
+    event("PLAYER_REGEN_ENABLED")
+    assertBlessing(protection,"Divine Protection",5573,"player")
+    check(protection:GetAttribute("spell2")=="Divine Protection","Higher ranks still cancel Divine Protection")
+    assertBlessing(cleanse,"Cleanse",4987,"player")
+    KNOWN[642]=true
+    event("LEARNED_SPELL_IN_SKILL_LINE")
+    check(protection:GetAttribute("*spell-ptkBlessing")==642 and protection.clicks[2]=="RightButtonUp",
+        "Divine Shield replaces the highest trained rank of Divine Protection in the same button")
+    check(protection:GetAttribute("type2")=="cancelaura" and protection:GetAttribute("spell2")=="Divine Shield",
+        "Divine Shield's right click securely cancels Divine Shield")
+    KNOWN[1020]=true
+    event("SPELLS_CHANGED")
+    check(protection:GetAttribute("*spell-ptkBlessing")==1020 and protection:GetAttribute("spell2")=="Divine Shield",
+        "The highest trained Divine Shield rank keeps right-click cancellation")
+    check(party.blessings.cleanse.spellID==4987,"Group cards upgrade to Cleanse as well")
+    clickSetting("unitFramePartyActions")
+    check(not party.blessings.cleanse.spellID and cleanse.spellID==4987,
+        "Disabling party actions leaves the player's Cleanse button active")
+    clickSetting("unitFramePartyActions")
+    clickSetting("unitFrameCleanse")
+    clickSetting("unitFrameDivineProtection")
+    check(not protection:GetAttribute("type2") and not protection:GetAttribute("spell2"),
+        "Disabling the button clears its cancellation action")
+    KNOWN[498],KNOWN[5573],KNOWN[1152],KNOWN[642],KNOWN[1020]=nil,nil,nil,nil,nil
+end
+
 db.unitFramePartyDebuffs="cleanse"
 kit:RefreshUnitFrames()
 UNITS.party1.removable = {{name = "Poison", dispelName = "Poison", icon = 1122, spellId = 1234,

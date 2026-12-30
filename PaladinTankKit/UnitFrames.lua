@@ -20,8 +20,26 @@ local blessings = {
         icon="Interface\\Icons\\Spell_Holy_SealOfValor"},
     {key="loh", option="unitFrameLayOnHands", ids={10310,2800,633}, label="Lay on Hands",
         icon="Interface\\Icons\\Spell_Holy_LayOnHands", tip="Spends your remaining mana."},
+    {key="cleanse", option="unitFrameCleanse", ids={4987,1152}, label="Purify / Cleanse",
+        icon="Interface\\Icons\\Spell_Holy_Purify", optIn=true},
 }
-local sideBlessings = {blessings[3], blessings[1], blessings[2]}
+local divineProtection = {key="divineProtection", option="unitFrameDivineProtection", ids={1020,642,5573,498},
+    label="Divine Protection", icon="Interface\\Icons\\Spell_Holy_Restoration", playerOnly=true}
+local sideBlessings = {blessings[3], blessings[1], blessings[2], blessings[4]}
+local playerBlessings = {blessings[3], blessings[1], blessings[2], divineProtection, blessings[4]}
+
+local function frameBlessings(spec)
+    if spec.unit=="player" then return playerBlessings end
+    if spec.party or spec.raid then return blessings end
+    return sideBlessings
+end
+
+local function sampleBlessingEnabled(self,spec,blessing)
+    if blessing.optIn and not self.db[blessing.option] then return false end
+    if spec.party then return self.db.unitFramePartyActions end
+    if spec.raid then return self.db.unitFrameRaidActions end
+    return self.db[blessing.option]
+end
 local samples = {
     player={name="Aurelia",surname="Dawnward",race="Human",level=51,class="PALADIN",role="TANK",pvp=true,health=2980,healthMax=4100,mana=1390,manaMax=2100},
     target={name="Stormcaller",surname="Rainward",race="Tauren",level=60,class="SHAMAN",role="DAMAGER",health=2560,healthMax=3500,mana=1490,manaMax=3300},
@@ -87,6 +105,9 @@ local function createBlessing(frame, spec, blessing)
         GameTooltip:SetText(button.spellName or blessing.label,unpack(skin.brass))
         if button.blocked then GameTooltip:AddLine("Forbearance is active on this unit.",1,.76,.43,true) end
         if blessing.tip then GameTooltip:AddLine(blessing.tip,unpack(skin.muted)) end
+        if button.cancelImmunity then
+            GameTooltip:AddLine("Left-click to cast. Right-click to cancel the buff.",.8,.8,.8,true)
+        end
         if not secure then GameTooltip:AddLine("Sample only",unpack(skin.muted)) end
         GameTooltip:Show()
     end)
@@ -130,7 +151,7 @@ local function createFrame(self, spec, sample)
         frame.bridge:Hide()
     end
     frame.blessings={}
-    for _,blessing in ipairs(blessings) do
+    for _,blessing in ipairs(frameBlessings(spec)) do
         frame.blessings[blessing.key]=createBlessing(frame,spec,blessing)
     end
     frame:SetScript("OnDragStart",function() self:StartUnitFrameDrag(frame) end)
@@ -230,10 +251,11 @@ local function positionRaidSets(self,dockedOnly)
     self.liveRaidLayout=layout
     self:LayoutRaidFrames(self.unitFrames,layout,self.unitFrameRaidHandle,position,dockedOnly and not layoutChanged)
     if self.unitFrameRaidHandle then
-        local visible=self:Call(IsInRaid)==true and self:HasRaidFrameReplacement() and not self.unitFramePreview
+        local visible=not self.db.unitFramesLocked and not self.unitFramePreview
+            and self:Call(IsInRaid)==true and self:HasRaidFrameReplacement()
         self.unitFrameRaidHandle:SetShown(visible)
-        self.unitFrameRaidHandle:EnableMouse(not self.db.unitFramesLocked)
-        self.unitFrameRaidHandle.label:SetText(self.db.unitFramesLocked and "Raid frames" or "Raid frames · Drag to move")
+        self.unitFrameRaidHandle:EnableMouse(visible)
+        if visible then self.unitFrameRaidHandle.label:SetText("Raid "..layout.." layout · Drag to move") end
     end
     local preview=self.unitFramePreview and self.unitFramePreviewLayout
     local showing=preview=="20" or preview=="40"
@@ -269,7 +291,7 @@ function P:PositionUnitFrames(dockedOnly)
     local targetCastClearance=self:UnitFrameCastClearance(specs[2])
     local totCastClearance=self:UnitFrameCastClearance(specs[3])
     local sideSlots=0
-    for _, blessing in ipairs(blessings) do
+    for _, blessing in ipairs(playerBlessings) do
         if self.db[blessing.option] then sideSlots=sideSlots+1 end
     end
     local stackRadius=sideSlots>0 and (sideActionSize+(sideSlots-1)*sideActionPitch)/2 or 0
@@ -489,6 +511,22 @@ local function createBlessingCooldown(button)
     button.cooldown=cooldown
 end
 
+local function configureImmunityCancel(self,button,spellID)
+    local baseID
+    if spellID==642 or spellID==1020 then
+        baseID=642
+    elseif spellID then
+        baseID=498
+    end
+    local name=baseID and self:Field(self:SpellInfo(baseID),"name")
+    local canCancel=type(name)=="string" and name~=""
+    button:SetAttribute("type2",canCancel and "cancelaura" or nil)
+    button:SetAttribute("spell2",canCancel and name or nil)
+    if canCancel then button:RegisterForClicks("LeftButtonUp","RightButtonUp")
+    else button:RegisterForClicks("LeftButtonUp") end
+    button.cancelImmunity=canCancel
+end
+
 local function configureFrame(self, frame, enabled, actions)
     local spec=frame.spec
     local unit=spec.unit
@@ -498,8 +536,10 @@ local function configureFrame(self, frame, enabled, actions)
     frame.enabled=enabled
     local slot=0
     local slots=0
-    for _ in pairs(actions) do slots=slots+1 end
-    local ordered=not (spec.party or spec.raid) and sideBlessings or blessings
+    local ordered=frameBlessings(spec)
+    for _,blessing in ipairs(ordered) do
+        if actions[blessing.key] then slots=slots+1 end
+    end
     for _,blessing in ipairs(ordered) do
         local button=frame.blessings[blessing.key]
         local spellID=enabled and actions[blessing.key] or nil
@@ -508,6 +548,7 @@ local function configureFrame(self, frame, enabled, actions)
             -- changes before its visibility rule settles, the raw click does nothing.
             button:SetAttribute("*type-ptkBlessing",spellID and "spell" or nil)
             button:SetAttribute("*spell-ptkBlessing",spellID)
+            if blessing==divineProtection then configureImmunityCancel(self,button,spellID) end
             button.spellID=spellID
         end
         local info=spellID and self:SpellInfo(spellID)
@@ -518,8 +559,8 @@ local function configureFrame(self, frame, enabled, actions)
             slot=slot+1
             placeBlessing(button,frame,slot,slots)
         end
-        -- The native driver reacts to target changes during combat. The only
-        -- action is the helpbutton remap, so a hostile unit cannot dispatch it.
+        -- The native driver reacts to target changes during combat. Only the
+        -- helpbutton remap casts, so a hostile unit cannot dispatch a spell.
         setVisibility(button,spellID and ("[@"..unit..",harm] hide; [@"..unit..",help,nodead] show; hide") or nil)
     end
     setVisibility(frame,enabled and rule or nil)
@@ -566,8 +607,13 @@ end
 
 local function refreshFrameAuras(self,frame,now)
     local unit,friendly,status=frame.spec.unit,frame.auraFriendly,frame.auraStatus
-    local bop=frame.blessings.bop
-    bop.blocked=not not (bop.spellID and friendly and not status and hasForbearance(self,unit))
+    local bop,protection=frame.blessings.bop,frame.blessings.divineProtection
+    local locked=(bop.spellID or (protection and protection.spellID)) and friendly and not status
+        and hasForbearance(self,unit)
+    bop.blocked=not not (bop.spellID and locked)
+    if protection then
+        protection.blocked=not not (protection.spellID and (locked or self:ForbearanceActive(now)))
+    end
     local buffs,debuffs=self:UnitFrameAuraModes(frame.spec)
     local effects=(debuffs~="off" or unit=="player") and friendly and not status and self.cleanseSpell
         and self:ReadUnitFrameAuras(unit,"HARMFUL|RAID")
@@ -607,23 +653,27 @@ function P:UpdateUnitFrame(unit, updateAuras, reset)
     self:PaintUnitFrameDisplay(frame,name,status,reset)
 end
 
-local function paintSample(self,frame,data,slots)
+local function paintSample(self,frame,data)
     local spec=frame.spec
     local _,debuffs=self:UnitFrameAuraModes(spec)
     self:UpdateUnitFrameDispel(frame,(spec.unit=="player" or debuffs~="off") and not data.status and data.dispel)
     self:PaintUnitFrameDisplay(frame,displayName(self,data.name,data.surname,data.surname~=nil),data.status,true,data)
     self:PrepareUnitFrameAuras(frame)
     self:UpdateUnitFrameAuras(frame,GetTime(),true,data.status)
-    local slot=0
-    local friendly=not data.status
-    local ordered=not (spec.party or spec.raid) and sideBlessings or blessings
+    local slot,slots=0,0
+    local ordered=frameBlessings(spec)
+    for _,blessing in ipairs(ordered) do
+        if sampleBlessingEnabled(self,spec,blessing) then slots=slots+1 end
+    end
     for _,blessing in ipairs(ordered) do
         local button=frame.blessings[blessing.key]
-        local enabled=spec.raid and self.db.unitFrameRaidActions
-            or spec.party and self.db.unitFramePartyActions
-            or not (spec.party or spec.raid) and self.db[blessing.option]
-        local show=friendly and enabled
+        local show=not data.status and sampleBlessingEnabled(self,spec,blessing)
         if show then
+            if blessing.optIn or blessing==divineProtection then
+                local info=self:SpellInfo(spellAction(self,blessing) or blessing.ids[#blessing.ids])
+                button.spellName=info and info.name
+                button.icon:SetTexture(info and info.iconID or blessing.icon)
+            end
             slot=slot+1
             placeBlessing(button,frame,slot,slots)
         end
@@ -633,24 +683,19 @@ end
 
 local function updateSamples(self)
     if not self.unitFramePreview then return end
-    local slots=0
-    for _,blessing in ipairs(blessings) do
-        if self.db[blessing.option] then slots=slots+1 end
-    end
     local raidCount=tonumber(self.unitFramePreviewLayout)
     local showParty=self.unitFramePreviewLayout=="party"
     for _,spec in ipairs(specs) do
         local frame=self.unitFrameSamples[spec.unit]
         if showParty or not spec.party then
-            paintSample(self,frame,samples[spec.unit],spec.party and (self.db.unitFramePartyActions and #blessings or 0) or slots)
+            paintSample(self,frame,samples[spec.unit])
             if spec.unit=="target" or spec.unit=="targettarget" then self:ConfigureUnitFrameCastBar(frame) end
         end
     end
     if raidCount then
-        local raidSlots=self.db.unitFrameRaidActions and #blessings or 0
         for index=1,raidCount do
             local spec=self.raidFrameSpecs[index]
-            paintSample(self,self.unitFrameRaidSamples[spec.unit],self:RaidFrameSample(index),raidSlots)
+            paintSample(self,self.unitFrameRaidSamples[spec.unit],self:RaidFrameSample(index))
         end
     end
 end
@@ -753,7 +798,7 @@ function P:UpdateUnitFrameBlessings(onlyFrame)
     local cooldowns=self.unitFrameBlessingCooldowns
     local function style(frame)
         if frame.enabled then
-            for _,blessing in ipairs(blessings) do
+            for _,blessing in ipairs(frameBlessings(frame.spec)) do
                 local button=frame.blessings[blessing.key]
                 local id=button.spellID
                 if id and not cooldowns[id] then
@@ -785,10 +830,11 @@ function P:RefreshUnitFrames()
         self:FinishUnitFrameDrag(true)
     end
     local actions,partyActions,raidActions={},{},{}
-    for _,blessing in ipairs(blessings) do
+    for _,blessing in ipairs(playerBlessings) do
         local solo=self.db[blessing.option]
-        local party=self.db.unitFrameParty and self.db.unitFramePartyActions
-        local raid=self.db.unitFrameRaid and self.db.unitFrameRaidActions
+        local group=not blessing.playerOnly and (not blessing.optIn or solo)
+        local party=group and self.db.unitFrameParty and self.db.unitFramePartyActions
+        local raid=group and self.db.unitFrameRaid and self.db.unitFrameRaidActions
         if solo or party or raid then
             local id=spellAction(self,blessing)
             if solo then actions[blessing.key]=id end
@@ -863,6 +909,7 @@ function P:InitializeUnitFrames()
     events:SetScript("OnEvent",function(_,event,unit)
         if event=="PLAYER_REGEN_DISABLED" then
             nextResourceRefresh=0
+            if self.unitFrameRaidHandle then self.unitFrameRaidHandle:Hide() end
             if self.unitFramePreview then self:SetUnitFramePreview(false)
             else self:FinishUnitFrameDrag(true) end
         elseif event=="PLAYER_REGEN_ENABLED" or actionEvents[event] then

@@ -443,9 +443,17 @@ function P:ToggleSettings()
         card:ClearAllPoints();card:SetPoint("TOPLEFT",0,offset)
         cast:ClearAllPoints();cast:SetPoint("TOPLEFT",224,offset)
     end
-    toggle(frames,4,"unitFrameBoP","Blessing of Protection","Show a quick-cast button on friendly frames.")
-    toggle(frames,5,"unitFrameFreedom","Blessing of Freedom","Show a quick-cast button on friendly frames.")
-    toggle(frames,6,"unitFrameLayOnHands","Lay on Hands","Show an emergency heal button. Spends your remaining mana.")
+    for index,entry in ipairs({
+        {"unitFrameBoP","Blessing of Protection"},
+        {"unitFrameFreedom","Blessing of Freedom"},
+        {"unitFrameLayOnHands","Lay on Hands"},
+        {"unitFrameDivineProtection","Divine Protection / Shield","Player frame only"},
+        {"unitFrameCleanse","Purify / Cleanse","Uses your trained spell"},
+    }) do
+        local row=toggle(frames,4,entry[1],entry[2],entry[3],216)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT",index<=3 and 0 or 224,-146-((index-1)%3)*31)
+    end
     local lock=toggle(frames,7,"unitFramesLocked","Lock unit frames",nil,216)
     lock:ClearAllPoints();lock:SetPoint("TOPLEFT",0,-239)
     local artwork=toggle(frames,7,"unitFrameArtwork","Armor frame artwork",nil,216)
@@ -456,7 +464,7 @@ function P:ToggleSettings()
     surnames:ClearAllPoints();surnames:SetPoint("TOPLEFT",224,-270)
     toggle(partyFrames,1,"unitFrameParty","Party frames","Show your party members while in a party.")
     toggle(partyFrames,2,"unitFramePartyGrouped","Group party cards","Move the four linked cards together.")
-    toggle(partyFrames,3,"unitFramePartyActions","Emergency buttons","Show learned Protection, Freedom and Lay on Hands on party cards.")
+    toggle(partyFrames,3,"unitFramePartyActions","Emergency buttons","Show group actions, including Purify / Cleanse when enabled.")
     local function previewButton(parent,layout,width)
         return self:QuietButton(parent,"",width,28,function()
             self:ToggleUnitFramePreview(layout)

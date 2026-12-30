@@ -192,7 +192,18 @@ check(not goldEdge(first) and not goldEdge(twentieth),"Clearing the target resto
 target(previousTarget)
 COMBAT = false
 regen()
-check(kit.unitFrameRaidHandle:IsShown(),"The live raid header reconciles after the combat conversion")
+check(not kit.unitFrameRaidHandle:IsShown() and first:IsShown(),"Locked raid cards show without the layout handle")
+click("unitFramesLocked")
+check(kit.unitFrameRaidHandle:IsShown() and kit.unitFrameRaidHandle:IsMouseEnabled()
+    and kit.unitFrameRaidHandle.label.text:find("Raid 20",1,true),"Unlocking shows the live raid layout handle")
+COMBAT=true
+kit.unitFrameEvents.scripts.OnEvent(kit.unitFrameEvents,"PLAYER_REGEN_DISABLED")
+check(not kit.unitFrameRaidHandle:IsShown() and first:IsShown(),"Combat hides the movement handle, preserving raid cards")
+COMBAT=false
+regen()
+check(kit.unitFrameRaidHandle:IsShown(),"An unlocked layout restores its handle after combat")
+click("unitFramesLocked")
+check(not kit.unitFrameRaidHandle:IsShown() and first:IsShown(),"Locking hides only the movement handle")
 
 local twentiethPoint, lastPoint = twentieth.point, last.point
 COMBAT = true

@@ -4,6 +4,7 @@ for _,key in ipairs({"actionBarArtwork","unitFrameArtwork","unitFramePlayer","un
     assert(p.db[key]==true,key.." is on for fresh profiles")
 end
 assert(not p.db.unitFrameBoP and not p.db.unitFrameFreedom and not p.db.unitFrameLayOnHands and not p.db.unitFrameRaidActions)
+assert(p.db.unitFrameDivineProtection==false and p.db.unitFrameCleanse==false)
 assert(p.db.unitFrameRaidSort=="role" and p.db.unitFrameAuraLimit==8 and p.db.unitFramePartyPosition.y==-360)
 assert(p.db.unitFrameRaidPositions["20"].anchor.x<-1185 and p.db.customActionBarLayouts.MultiBar7.shown==false)
 local native={PROXY_SHOW_ACTIONBAR_2=false}
@@ -20,6 +21,7 @@ assert(p:CustomActionBarValue(8,"shown")==false,"The starter preset keeps Bar 8 
 local starterFields={}
 for key,value in p.starterSettingsString:gmatch("([%w_.]+)=([^;]*)") do starterFields[key]=value end
 starterFields["nativeBars.PROXY_SHOW_ACTIONBAR_8"]="0"
+starterFields.unitFrameDivineProtection,starterFields.unitFrameCleanse="0","0"
 for key,value in p:ExportSettingsString():gmatch("([%w_.]+)=([^;]*)") do
     local expected=starterFields[key]
     -- The mock and WoW can format the same floating-point coordinate with different final digits.
@@ -42,6 +44,7 @@ assert(not p:ApplyStarterBarVisibility() and not native.PROXY_SHOW_ACTIONBAR_2,"
 
 p.db.actionBarArtwork=false
 p.db.unitFrameParty=false
+p.db.unitFrameDivineProtection,p.db.unitFrameCleanse=true,true
 p.db.diPreferred="Test Player;= ©"
 p.db.position=nil
 p.db.customActionBarLayouts={MainActionBar={x=72.25,y=-93,count=8,shown=false}}
@@ -74,4 +77,8 @@ assert(p.db.experienceBarPosition.y==-220 and p.db.unitFrameRaidPositions["40"].
 assert(not native.PROXY_SHOW_ACTIONBAR_2 and native.PROXY_SHOW_ACTIONBAR_3)
 assert(p.db.position==nil and p.db.bisCollected[1234])
 assert(p:ExportSettingsString()==exported)
+assert(p.db.unitFrameDivineProtection and p.db.unitFrameCleanse)
+local oldExport=exported:gsub(";unitFrameDivineProtection=1",""):gsub(";unitFrameCleanse=1","")
+assert(p:ImportSettingsString(oldExport) and p.db.unitFrameDivineProtection==false and p.db.unitFrameCleanse==false,
+    "Older settings strings keep both newer emergency actions off")
 print("PASS: fresh settings, transfer round trip, native visibility, malformed input and combat safeguards.")

@@ -21,7 +21,10 @@ local function schema(self)
         if extra then add(path.."."..extra,extra=="scale" and "number" or "string",
             extra=="scale" and {.60,1.50} or nil) end
     end
-    for key,value in pairs(self.defaults) do add(key,type(value),nil,true) end
+    for key,value in pairs(self.defaults) do
+        local required=key~="unitFrameDivineProtection" and key~="unitFrameCleanse"
+        add(key,type(value),nil,required)
+    end
     position("position","space")
     position("unitFramePartyPosition","space")
     position("experienceBarPosition")
@@ -151,7 +154,11 @@ local function applyNativeBars(self,bars)
 end
 
 local function copyProfile(self,profile)
-    for key in pairs(self.defaults) do self.db[key]=profile[key] end
+    for key,default in pairs(self.defaults) do
+        local value=profile[key]
+        if value==nil then value=default end
+        self.db[key]=value
+    end
     for _,key in ipairs(layouts) do self.db[key]=profile[key] end
 end
 

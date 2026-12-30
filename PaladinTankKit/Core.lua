@@ -1,6 +1,6 @@
 local _, PTK = ...
 
-PTK.version = "3.0.2"
+PTK.version = "3.0.3"
 -- Forever marking is player-triggered. The retained queue is never armed in this mode.
 PTK.assistedMarking = true
 PTK.timerKeys = {"seal", "ground", "justice", "holy", "bulwark"}
@@ -26,6 +26,7 @@ PTK.defaults = { enabled = true, locked = true, scale = 1, horizon = 30,
     unitFrameRaidScale20=1,unitFrameRaidScale40=1,unitFrameRaidBuffs="off",unitFrameRaidDebuffs="off",unitFrameRaidActions=true,
     unitFrameRaidName=true,unitFrameRaidHealthText="off",unitFrameRaidManaText="off",
     unitFramesLocked=true,unitFrameBoP=false,unitFrameFreedom=false,unitFrameLayOnHands=false,unitFrameHealthText="number",
+    unitFrameDivineProtection=false,unitFrameCleanse=false,
     unitFrameBuffs="off",unitFrameDebuffs="off",unitFrameBuffTimers=true,unitFrameAuraLimit=15,
     unitFrameTargetBuffs="off",unitFrameTargetDebuffs="off",unitFrameTargetTargetBuffs="off",unitFrameTargetTargetDebuffs="off",
     unitFramePartyBuffs="off",unitFramePartyDebuffs="off",unitFrameManaRule=false }

@@ -1,4 +1,4 @@
-Paladin TankKit 3.0.2 - WoW Forever 1.60.1 (Interface 16001)
+Paladin TankKit 3.0.3 - WoW Forever 1.60.1 (Interface 16001)
 Mark. Track. Protect.
 
 /ptk opens Settings. /ptk version prints the installed version.

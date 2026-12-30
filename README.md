@@ -40,7 +40,7 @@ Enable the features you want. Adjust position, scale, glow and animation, or cho
 
 ## Latest build
 
-**3.0.2** fixes disappearing action bars in combat and keeps removable debuff icons visible on the player frame in Cleanse mode. Use **/ptk → Unit frames** to preview and position the Clique-compatible solo, party, and raid layouts. [Release notes](release/RELEASE_NOTES.md). [Gear plan details](PaladinTankKit/WARDROBE_PLAN.md).
+**3.0.3** adds opt-in Divine Protection / Divine Shield and Purify / Cleanse buttons, and hides the raid layout header when frames are locked. Use **/ptk → Unit frames** to preview and position the Clique-compatible solo, party, and raid layouts. [Release notes](release/RELEASE_NOTES.md). [Gear plan details](PaladinTankKit/WARDROBE_PLAN.md).
 
 ## Installation
 
