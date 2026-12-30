@@ -6,6 +6,8 @@ A clean tanking companion for **Protection Paladins in WoW Forever**. Get useful
 
 ## Arrange your frames and bars
 
+Use **/ptk → Settings transfer** to share TankKit preferences, bar visibility, and saved layouts between characters. New profiles start with the TankKit preset for unit frames, skinned action bars, and the Five-Second Rule.
+
 - **Unit frames.** Preview and position Solo, linked Party, and 20- and 40-player Raid layouts from **/ptk → Unit frames**. The frames work with Clique. The raid member you're targeting gets a bright gold edge.
 - **Action bars.** Turn on **Skin WoW action bars** under **/ptk → Action bars** for the optional forged artwork. Use **Unlock all bars** or `/ptk bars` to move the bars and XP track. Snap to the grid, to nearby bar edges, or use both.
 

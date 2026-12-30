@@ -1,7 +1,11 @@
-Paladin TankKit 3.0.0 - WoW Forever 1.60.1 (Interface 16001)
+Paladin TankKit 3.0.1 - WoW Forever 1.60.1 (Interface 16001)
 Mark. Track. Protect.
 
 /ptk opens Settings. /ptk version prints the installed version.
+
+Use Settings transfer to copy TankKit preferences, bar visibility, and saved
+layouts between characters. Import and reload applies the pasted settings.
+Fresh profiles use the TankKit starter layout.
 
 Under Unit frames, enable the Player, Target, Target of Target, Party or Raid
 replacements and set up the layouts in solo preview. The frames support Clique.

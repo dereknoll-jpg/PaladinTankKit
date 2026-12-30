@@ -25,6 +25,7 @@ function scenario(className, legacyQueue = false, inCombatAtLoad = false, before
   }
   run(fs.readFileSync(path.join(__dirname, 'wow-mock.lua'), 'utf8'), 'WoW mock');
   run(`CLASS = ${JSON.stringify(className)}`, 'Class selection');
+  run('PaladinTankKitDB = { enabled = true }', 'Existing-profile fixture');
   for (const file of files.filter(x => x.endsWith('.lua'))) {
     const source = fs.readFileSync(path.join(dir, file), 'utf8');
     parse(source, { luaVersion: '5.1' });
@@ -58,6 +59,7 @@ scenario('PALADIN')(unitFrames, 'Unit frames with ClickCastFrames available for 
 scenario('PALADIN')(fs.readFileSync(path.join(__dirname, 'layout-controls.lua'), 'utf8'), 'Unit frame preview toolbar');
 scenario('PALADIN')(fs.readFileSync(path.join(__dirname, 'action-bar-artwork.lua'), 'utf8'), 'Native action and aura bar artwork');
 scenario('PALADIN')(fs.readFileSync(path.join(__dirname, 'custom-action-bars.lua'), 'utf8'), 'Custom action bar layouts');
+scenario('PALADIN', false, false, 'PaladinTankKitDB=nil')(fs.readFileSync(path.join(__dirname, 'settings-transfer.lua'), 'utf8'), 'Fresh defaults and settings transfer');
 const cliqueFirst = scenario('PALADIN', false, true, `
   FIRST_CLIQUE = {}
   ClickCastFrames = setmetatable({}, {__newindex = function(_, frame, enabled)

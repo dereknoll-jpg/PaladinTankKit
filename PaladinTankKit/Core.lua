@@ -1,9 +1,11 @@
 local _, PTK = ...
 
-PTK.version = "3.0.0"
+PTK.version = "3.0.1"
 -- Forever marking is player-triggered. The retained queue is never armed in this mode.
 PTK.assistedMarking = true
 PTK.timerKeys = {"seal", "ground", "justice", "holy", "bulwark"}
+local freshFeatures={"actionBarArtwork","unitFramePlayer","unitFrameTarget","unitFrameTargetTarget",
+    "unitFrameParty","unitFrameRaid","unitFrameBoP","unitFrameFreedom","unitFrameLayOnHands","unitFrameManaRule"}
 PTK.defaults = { enabled = true, locked = true, scale = 1, horizon = 30,
     warnings = true, showForbearance = true, idleFade = true, groundDuration = 8,
     autoMark = true, bossNotes = true, effects = true, reducedMotion = false,
@@ -27,6 +29,7 @@ PTK.defaults = { enabled = true, locked = true, scale = 1, horizon = 30,
     unitFrameBuffs="off",unitFrameDebuffs="off",unitFrameBuffTimers=true,unitFrameAuraLimit=15,
     unitFrameTargetBuffs="off",unitFrameTargetDebuffs="off",unitFrameTargetTargetBuffs="off",unitFrameTargetTargetDebuffs="off",
     unitFramePartyBuffs="off",unitFramePartyDebuffs="off",unitFrameManaRule=false }
+for _,key in ipairs(freshFeatures) do PTK.defaults[key]=true end
 PTK.definitions = {
     seal = { label = "Seal", ids = {
         20154, 21084, 20287, 20288, 20289, 20290, 20291, 20292, 20293,
@@ -76,6 +79,14 @@ end
 function PTK:InitializeDB()
     if type(PaladinTankKitDB) ~= "table" then PaladinTankKitDB = {} end
     self.db = PaladinTankKitDB
+    if next(self.db) then
+        -- Older profiles treated missing options as off, including saves from before action-bar skinning.
+        for _,key in ipairs(freshFeatures) do
+            if self.db[key]==nil then self.db[key]=false end
+        end
+    else
+        self:InitializeStarterProfile()
+    end
     if self.db.unitFrameCastDefaultsMigrated~=true then
         -- Earlier builds wrote their off defaults even if the user never
         -- touched the controls. Apply the new defaults once to those saves.

@@ -322,7 +322,28 @@ function P:ToggleSettings()
         addSelectionMark(tab)
         self.actionBarViews[key]={button=tab,frame=entry[3]}
     end
-    for i,tab in ipairs({{"appearance","Appearance"},{"frames","Unit frames"},{"actionBars","Action bars"},{"general","Reminders"},{"gear","Gear"},{"timers","Ability timers"},{"protection","Protection"},{"emergency","Emergency DI"},{"marking","Marking & bosses"}}) do
+    local transfer=page("transfer","Settings transfer","Copy your TankKit preferences and layout to another character.")
+    local profileBox=CreateFrame("EditBox",nil,transfer,"InputBoxTemplate")
+    profileBox:SetSize(416,30)
+    profileBox:SetPoint("TOPLEFT",8,-102)
+    profileBox:SetAutoFocus(false)
+    profileBox:SetScript("OnEscapePressed",function(box) box:ClearFocus() end)
+    local transferStatus=label(transfer,"",12,unpack(skin.ivory))
+    transferStatus:SetPoint("TOPLEFT",0,-192)
+    label(transfer,"Export, then Ctrl+C to copy. Paste a string here to import.",12,unpack(skin.muted)):SetPoint("TOPLEFT",0,-68)
+    label(transfer,"Import replaces your TankKit settings and reloads the UI.",12,unpack(skin.muted)):SetPoint("TOPLEFT",0,-218)
+    label(transfer,"WoW Edit Mode layouts and keybinds are shared through WoW.",12,unpack(skin.muted)):SetPoint("TOPLEFT",0,-240)
+    self:QuietButton(transfer,"Export settings",132,28,function()
+        profileBox:SetText(self:ExportSettingsString())
+        profileBox:SetFocus()
+        profileBox:HighlightText()
+        transferStatus:SetText("Settings selected for copying.")
+    end):SetPoint("TOPLEFT",0,-149)
+    self:QuietButton(transfer,"Import and reload",146,28,function()
+        local ok,message=self:ImportSettingsString(profileBox:GetText())
+        if ok then ReloadUI() else transferStatus:SetText(message) end
+    end):SetPoint("TOPLEFT",146,-149)
+    for i,tab in ipairs({{"appearance","Appearance"},{"frames","Unit frames"},{"actionBars","Action bars"},{"general","Reminders"},{"gear","Gear"},{"timers","Ability timers"},{"protection","Protection"},{"emergency","Emergency DI"},{"marking","Marking & bosses"},{"transfer","Settings transfer"}}) do
         local key=tab[1]
         local b=self:QuietButton(panel,tab[2],150,32,function()
             self:SelectSettingsPage(key=="frames" and (self.unitFramePage or key) or key)
@@ -331,7 +352,6 @@ function P:ToggleSettings()
         addSelectionMark(b)
         b:SetPoint("TOPLEFT",22,-116-(i-1)*36); self.settingsTabs[key]=b
     end
-    label(panel,"/ptk help",11,unpack(skin.muted)):SetPoint("TOPLEFT",28,-448)
     local function toggle(parent,index,key,title,hint,width)
         local compact=parent~=timers
         local height=width and 28 or parent==frames and 27 or parent==appearance and 31 or compact and 34 or 44

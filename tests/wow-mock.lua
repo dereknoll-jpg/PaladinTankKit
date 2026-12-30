@@ -174,7 +174,7 @@ function methods:GetFrameLevel() return self.frameLevel or (self.parent and self
 function methods:SetFrameLevel(value) self.frameLevel=value end
 function methods:StartMoving() self.moving = true end
 function methods:StopMovingOrSizing() self.moving = false end
-local noop = {"SetAllPoints", "SetTexCoord",
+local noop = {"SetAllPoints", "SetTexCoord", "SetAutoFocus", "SetFocus", "ClearFocus", "HighlightText",
     "SetTextColor", "SetFrameStrata",
     "SetBlendMode", "SetShadowColor", "SetShadowOffset",
     "SetClampedToScreen", "SetMovable", "RegisterForDrag", "SetBackdrop",

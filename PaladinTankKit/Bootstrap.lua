@@ -152,14 +152,17 @@ events:SetScript("OnEvent", function(_, event, ...)
         PTK:UpdatePermissionAlert(); PTK:Render()
         PTK:Print("Loaded "..PTK.version..". /ptk for settings; bind Skull in WoW's Key Bindings.")
         if returningFromCombat then
+            PTK:ApplyStarterBarVisibility()
             scheduleUnitFrameRestore(PTK);PTK:RefreshPlayerCastBarStyle();PTK:RefreshActionBarArtwork()
         end
         return
     end
     if not PTK.isPaladin or not PTK.db then return end
+    local appliedStarterBars=(event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_REGEN_ENABLED")
+        and PTK:ApplyStarterBarVisibility()
     if event=="PLAYER_ENTERING_WORLD" or event=="UPDATE_SHAPESHIFT_FORMS"
         or event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED"
-        or (event=="PLAYER_REGEN_ENABLED" and PTK.actionBarArtworkPending) then
+        or appliedStarterBars or (event=="PLAYER_REGEN_ENABLED" and PTK.actionBarArtworkPending) then
         PTK:RefreshActionBarArtwork()
     elseif event=="UPDATE_BINDINGS" then
         PTK:RefreshActionBarPaging()

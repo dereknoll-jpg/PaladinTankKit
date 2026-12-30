@@ -25,7 +25,7 @@ local function nativeBar(index)
     return _G[spec.name] or (index==1 and MainMenuBar) or (index==9 and ShapeshiftBarFrame)
 end
 
-local function nativeSetting(index)
+function P:ActionBarVisibilitySetting(index)
     if index>1 and index<9 then return "PROXY_SHOW_ACTIONBAR_"..index end
 end
 
@@ -51,7 +51,7 @@ function P:CustomActionBarValue(index,key)
     local spec=bars[index]
     if key=="shown" then
         if cfg.shown==false then return false end
-        local setting=nativeSetting(index)
+        local setting=self:ActionBarVisibilitySetting(index)
         if setting then
             local visible=self:Call(Settings and Settings.GetValue,setting)
             if type(visible)=="boolean" then return visible end
@@ -249,7 +249,7 @@ local function hasLayoutOverrides(self,index,cfg)
     -- Older settings saved explicit "shown" values for otherwise unchanged bars.
     -- Leave those buttons in Blizzard's containers, including the protected Aura Bar.
     if cfg.shown~=false then return false end
-    local setting=nativeSetting(index)
+    local setting=self:ActionBarVisibilitySetting(index)
     return not setting or self:Call(Settings and Settings.GetValue,setting)~=false
 end
 
@@ -334,7 +334,7 @@ function P:SetCustomActionBarValue(index,key,value)
     local range=limits[key]
     if range then value=math.max(range[1],math.min(range[2],value)) end
     cfg[key]=value
-    local setting=key=="shown" and value and nativeSetting(index)
+    local setting=key=="shown" and value and self:ActionBarVisibilitySetting(index)
     if setting and self:Call(Settings and Settings.GetValue,setting)==false then
         if type(Settings.SetValue)=="function" then Settings.SetValue(setting,true) end
     end
